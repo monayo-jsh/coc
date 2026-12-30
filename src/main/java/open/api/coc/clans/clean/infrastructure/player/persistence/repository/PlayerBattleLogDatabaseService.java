@@ -36,8 +36,8 @@ public class PlayerBattleLogDatabaseService implements PlayerBattleLogRepository
     }
 
     @Override
-    public List<PlayerBattleLog> findRecent(String playerTag, int size) {
-        return jpaBattleLogRepository.findAllByPlayerTagOrderByBattleAtDesc(playerTag, Limit.of(size))
+    public List<PlayerBattleLog> findAllSince(String playerTag, LocalDateTime since) {
+        return jpaBattleLogRepository.findAllByPlayerTagAndBattleAtGreaterThanEqualOrderByBattleAtDesc(playerTag, since)
                                      .stream()
                                      .map(PlayerBattleLogEntity::toBattleLog)
                                      .toList();

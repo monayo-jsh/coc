@@ -15,7 +15,7 @@ public interface JpaPlayerBattleLogRepository extends JpaRepository<PlayerBattle
 
     List<PlayerBattleLogEntity> findAllByPlayerTagAndBattleAtGreaterThanEqual(String playerTag, LocalDateTime battleAt);
 
-    List<PlayerBattleLogEntity> findAllByPlayerTagOrderByBattleAtDesc(String playerTag, Limit limit);
+    List<PlayerBattleLogEntity> findAllByPlayerTagAndBattleAtGreaterThanEqualOrderByBattleAtDesc(String playerTag, LocalDateTime battleAt);
 
     @Query("""
         select new open.api.coc.clans.clean.domain.player.model.dto.PlayerAttackRankingDTO(

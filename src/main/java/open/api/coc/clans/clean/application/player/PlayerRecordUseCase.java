@@ -15,13 +15,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class PlayerRecordUseCase {
 
-    private static final int RECENT_BATTLE_LOG_SIZE = 200;
-
     private final PlayerBattleLogService battleLogService;
     private final LeagueService leagueService;
 
     public List<PlayerBattleLogResponse> getBattleLogs(String playerTag) {
-        return battleLogService.findRecent(playerTag, RECENT_BATTLE_LOG_SIZE)
+        return battleLogService.findRecent(playerTag)
                                .stream()
                                .map(PlayerBattleLogResponse::from)
                                .toList();

@@ -457,3 +457,17 @@
 
   &:disabled { color: var(--text-sub); }
 }
+
+/* 전투 기록·리그 이력 이어 보기 */
+.more-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background-color: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}

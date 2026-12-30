@@ -103,7 +103,7 @@ class PlayerBattleLogServiceTest {
         }
 
         @Override
-        public List<PlayerBattleLog> findRecent(String playerTag, int size) {
+        public List<PlayerBattleLog> findAllSince(String playerTag, LocalDateTime since) {
             return saved;
         }
 

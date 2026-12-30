@@ -13,7 +13,8 @@ public interface PlayerBattleLogRepository {
 
     Set<PlayerBattleLog.Key> findKeysSince(String playerTag, LocalDateTime since);
 
-    List<PlayerBattleLog> findRecent(String playerTag, int size);
+    /** since 이후 전투를 최신순으로 조회한다. */
+    List<PlayerBattleLog> findAllSince(String playerTag, LocalDateTime since);
 
     List<PlayerLeagueHistory> findLeagueHistories(String playerTag);
 

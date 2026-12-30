@@ -25,6 +25,7 @@
   <script>
     const playerTag = new URLSearchParams(location.search).get('tag');
     let group = null; // 진행 중인 토너먼트 (참여 중이 아니면 null)
+    const PAGE_SIZE = 10;
     let battleLogs = [];
     let groupCollectedAt;
 
@@ -249,6 +250,22 @@
     }
 
     // 이번 토너먼트 전투 기록
+    // 처음에는 일부만 보여주고 더보기를 누를 때마다 이어 붙인다
+    function appendPaged(target, items, createItems) {
+      let shown = 0;
+      const button = createElement('button', 'more-button');
+      button.type = 'button';
+      button.onclick = () => {
+        button.before(...items.slice(shown, shown + PAGE_SIZE).flatMap(createItems));
+        shown += PAGE_SIZE;
+        const remain = items.length - shown;
+        if (remain > 0) button.textContent = `더보기 (${remain}개 남음)`;
+        else button.remove();
+      };
+      target.appendChild(button);
+      button.click();
+    }
+
     function createTournamentLogs(title, logs, isAttack, view) {
       const section = createElement('section');
       const heading = createElement('h2', 'log-title');
@@ -261,14 +278,15 @@
         return section;
       }
 
-      for (const log of logs) {
+      const latestLogs = [...logs].sort((a, b) => b.battleAt - a.battleAt);
+      appendPaged(section, latestLogs, (log) => {
         const row = createElement('div', `log-row panel ${isBadBattle(log, isAttack) ? 'bad' : ''}`);
         row.append(createElement('div', 'name', log.opponentName ?? '공격받지 않음'),
                    createElement('span', 'percentage', `${log.destructionPercentage}%`),
                    createStars(log.stars),
                    createElement('span', 'trophy', signed(log.trophies)));
-        section.appendChild(row);
-      }
+        return [row];
+      });
 
       const remain = Math.max(0, group.maxBattles - logs.length);
       if (remain) section.appendChild(createElement('div', 'remain-battles', `남은 ${title} ${remain}회`));
@@ -285,17 +303,18 @@
     }
 
     // 서버에 수집된 전투 기록
-    function createCollectedLogs(logs) {
+    function createCollectedLogs(logs, emptyMessage) {
       const section = createElement('section', 'collected');
       if (!logs.length) {
-        section.appendChild(createElement('div', 'empty-message', '수집된 전투 기록이 없습니다'));
+        section.appendChild(createElement('div', 'empty-message', emptyMessage));
         return section;
       }
 
       let lastDate = '';
-      for (const log of logs) {
+      appendPaged(section, logs, (log) => {
+        const elements = [];
         const date = dayjs(log.battleAt).format('M월 D일');
-        if (date !== lastDate) section.appendChild(createElement('h2', 'log-title', date));
+        if (date !== lastDate) elements.push(createElement('h2', 'log-title', date));
         lastDate = date;
 
         const row = createElement('div', 'log-row panel');
@@ -315,8 +334,9 @@
           army.setAttribute('aria-label', '게임에서 군대 복사');
           row.appendChild(army);
         }
-        section.appendChild(row);
-      }
+        elements.push(row);
+        return elements;
+      });
       return section;
     }
 
@@ -332,7 +352,7 @@
       }
 
       const logs = battleLogs.filter(({ battleType }) => (battleType === 'homeVillage') === (type === 'normal'));
-      target.replaceChildren(createCollectedLogs(logs));
+      target.replaceChildren(createCollectedLogs(logs, `최근 3일 동안 ${type === 'normal' ? '일반전' : '리그전'} 기록이 없습니다`));
     }
 
     function initBattles() {
@@ -358,7 +378,8 @@
         return;
       }
 
-      target.replaceChildren(...histories.map((history) => {
+      target.replaceChildren();
+      appendPaged(target, histories, (history) => {
         const { league, endAt, placement, trophies, attackCount, defenseCount, maxBattles } = history;
         const result = getResult(history);
         const row = createElement('article', `history-row panel ${result.className}`);
@@ -377,8 +398,8 @@
         counts.append(createCount('공격', attackCount, maxBattles), createCount('방어', defenseCount, maxBattles));
         row.append(icon, identity, counts, createElement('div', 'trophy', Number(trophies).toLocaleString()));
         decorateLeagueIcon(icon, league);
-        return row;
-      }));
+        return [row];
+      });
     }
 
     window.onload = async () => {
@@ -482,8 +503,8 @@
     <div data-tab="battle" hidden>
       <div class="battle-type">
         <label><input type="radio" name="battle-type" value="tournament" onchange="renderBattles(this.value);"><span>이번 토너먼트</span></label>
-        <label><input type="radio" name="battle-type" value="league" onchange="renderBattles(this.value);"><span>리그전 전체</span></label>
-        <label><input type="radio" name="battle-type" value="normal" onchange="renderBattles(this.value);"><span>일반전</span></label>
+        <label><input type="radio" name="battle-type" value="league" onchange="renderBattles(this.value);"><span>리그전 (3일)</span></label>
+        <label><input type="radio" name="battle-type" value="normal" onchange="renderBattles(this.value);"><span>일반전 (3일)</span></label>
       </div>
       <div class="battle-logs"></div>
     </div>

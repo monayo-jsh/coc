@@ -22,6 +22,7 @@ public class PlayerBattleLogService {
 
     private static final List<String> LEAGUE_BATTLE_TYPES = List.of("ranked", "legend"); // 일반전은 상대를 고를 수 있어 제외
     private static final int RANKING_DAYS = 7;
+    private static final int RECENT_DAYS = 3;
     private static final int RANKING_MINIMUM_ATTACKS = 5; // 한두 번의 공격으로 순위에 오르지 않도록 제한
 
     private final PlayerBattleLogRepository battleLogRepository;
@@ -53,8 +54,8 @@ public class PlayerBattleLogService {
     }
 
     @Transactional(readOnly = true)
-    public List<PlayerBattleLog> findRecent(String playerTag, int size) {
-        return battleLogRepository.findRecent(playerTag, size);
+    public List<PlayerBattleLog> findRecent(String playerTag) {
+        return battleLogRepository.findAllSince(playerTag, LocalDateTime.now().minusDays(RECENT_DAYS));
     }
 
     /** 최근 7일 리그 공격 성적 순위 */

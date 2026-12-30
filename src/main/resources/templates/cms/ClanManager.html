@@ -33,6 +33,8 @@
   <!-- JavaScript Year and Month Picker -->
   <script src="https://jsuites.net/v4/jsuites.js"></script>
   <link rel="stylesheet" href="https://jsuites.net/v4/jsuites.css" type="text/css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/css/cms/cms.css" />
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script>
@@ -1105,7 +1107,11 @@
   </script>
 
 </head>
-<body>
+<body class="theme-dark cms cms-ClanManager">
+<header class="page-header">
+  <a class="back" href="/clan/cms">운영</a>
+  <h1>클랜 관리</h1>
+</header>
 <div class="clan-manager">
   <div id="wifi-loader" class="display-none">
     <svg class="circle-outer" viewBox="0 0 86 86">
@@ -1144,7 +1150,7 @@
     <div class="search-result"></div>
   </div>
 
-  <div class="form-button-area">
+  <div class="form-button-area" hidden>
     <div class="button-chip bg-green" onclick="displayUploadForm(this, 'clan'); return false;">
       <span>배정클랜 일괄등록</span>
       <i class="fa-solid fa-caret-up"></i>
@@ -1245,7 +1251,7 @@
     </div>
   </div>
 
-  <div class="support-filter">
+  <div class="support-filter" hidden>
     <div class="radio-inputs filter">
       <label class="radio">
         <input type="radio" name="all-filter-not-joined" onclick="switchFilterNotJoined('close');" checked>
@@ -1331,10 +1337,10 @@
         <div class="card-button" onclick="viewCurrentClanPlayers(this);">
           <span class="button-chip bg-black">현재 클랜원</span>
         </div>
-        <div class="card-button btn-view-clan-assigned-player" onclick="viewAssignedPlayer(this);">
+        <div class="card-button btn-view-clan-assigned-player" hidden onclick="viewAssignedPlayer(this);">
           <span class="button-chip bg-green">클랜 배정</span>
         </div>
-        <div class="card-button btn-view-league-assigned-player" onclick="viewLeagueAssignedPlayer(this);">
+        <div class="card-button btn-view-league-assigned-player" hidden onclick="viewLeagueAssignedPlayer(this);">
           <span class="button-chip bg-crimson">리그 배정</span>
         </div>
       </div>

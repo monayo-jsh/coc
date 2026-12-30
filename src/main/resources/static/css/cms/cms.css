@@ -1,0 +1,296 @@
+/* CMS 공용 스타일. 화면별 CSS 뒤에 불러와 색과 글자 크기를 통일한다 */
+body.cms {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 12px 40px;
+  background-color: var(--bg);
+  color: var(--text);
+
+  /* 제목은 공용 헤더가 대신한다 */
+  > .contents > .card.caption,
+  .capital-raid > .card.caption,
+  > .title { display: none; }
+
+  .contents, .capital-raid, .section-wrapper, .content-wrapper, .clan-manager { background: transparent; }
+
+  table, .table, .table-tr, .table-tr:nth-child(odd), .table-tr:nth-child(even), .table-td, .table-th {
+    background-color: transparent !important;
+    color: var(--text) !important;
+  }
+
+  .table {
+    border-color: var(--line) !important;
+    box-shadow: none;
+    font-size: 13px;
+  }
+
+  .table-thead, .table-tbody { font-size: 13px; border-color: var(--line) !important; }
+  .table-th { color: var(--text-sub) !important; font-weight: 600; }
+  .table-td, .table-th, td.attack-info, .table-tr.first { border-color: var(--line) !important; }
+
+  .table-caption {
+    border: 0 !important;
+    background-color: var(--surface-raised) !important;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  input:not([type="radio"], [type="checkbox"]), textarea, select {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+    color-scheme: dark;
+    font-family: inherit;
+    font-size: 16px;
+  }
+
+  .search-box, .search-field { border-color: var(--line); background: transparent; }
+  .search-icon svg, .icon-search { fill: var(--text-sub); }
+
+  .button-chip {
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background-color: var(--surface-raised) !important;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .button-chip button { background: transparent; color: inherit; font: inherit; }
+
+  .chip {
+    border: 1px solid var(--line);
+    background-color: transparent !important;
+    color: var(--text-sub) !important;
+    font-size: 12px;
+  }
+
+  .radio-inputs {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background-color: var(--surface);
+    box-shadow: none;
+  }
+
+  .radio-inputs .name { color: var(--text-sub); font-size: 13px; }
+  .radio-inputs input:checked + .name { background-color: var(--text) !important; color: var(--bg) !important; }
+
+  .radio-label {
+    border-color: var(--line);
+    background-color: var(--surface);
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  .radio-label:has(:checked) { border-color: var(--text); }
+  .radio-label input[type="radio"]:checked + span { color: var(--text); }
+
+  .calendar-icon, .picker-icon-wrapper { border-color: var(--line); color: var(--text); }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: none;
+    color: var(--text);
+  }
+
+  .card-footer { border-color: var(--line); }
+  .card .title, .regular-text, .small-text, .big-text { font-size: 13px; }
+
+  .color-orange { color: var(--text-sub); font-size: 12px; }
+}
+
+/* 메인 메뉴 */
+.cms-Admin {
+  section { margin-top: 20px; }
+
+  h2 {
+    margin-bottom: 8px;
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  .cms-menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+
+  .menu-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .menu-card b { font-size: 15px; }
+  .menu-card span { color: var(--text-sub); font-size: 12px; }
+}
+
+/* 로그인 */
+body.cms-Login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+
+  .login {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 340px;
+    padding: 28px 22px;
+  }
+
+  .login img { width: 110px; margin: 0 auto; }
+  .login h1 { font-size: 17px; text-align: center; }
+  .login > input { padding: 12px 14px; }
+  .login label { color: var(--text-sub); font-size: 13px; }
+
+  .login button {
+    padding: 13px;
+    border: 0;
+    border-radius: 10px;
+    background-color: var(--text);
+    color: var(--bg);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .login-message { min-height: 18px; color: var(--negative); font-size: 13px; text-align: center; }
+}
+
+/* 캘린더 - 좁은 화면은 달력만 옆으로 민다 */
+.cms-ClanWarCalendar .section-wrapper,
+.cms-ClanWarMissingCalendar .section-wrapper,
+.cms-ClanWarStatisticsPlayer .section-wrapper { max-width: 100%; overflow-x: auto; }
+
+.cms {
+  .toastui-calendar-layout,
+  .toastui-calendar-day-names { background-color: var(--surface) !important; }
+
+  .toastui-calendar-day-names,
+  .toastui-calendar-daygrid-cell,
+  .toastui-calendar-month-week-item,
+  .toastui-calendar-day-name-container { border-color: var(--line) !important; }
+
+  .toastui-calendar-day-name-item,
+  .toastui-calendar-grid-cell-date { color: var(--text) !important; }
+
+  .toastui-calendar-weekday-event-title,
+  .toastui-calendar-weekday-event * { color: var(--text) !important; }
+
+  .toastui-calendar-see-more-container > div,
+  .toastui-calendar-see-more {
+    border-color: var(--line) !important;
+    background-color: var(--surface-raised) !important;
+    color: var(--text) !important;
+  }
+}
+
+/* 공지 관리 */
+body.cms-NoticeManager {
+  .support-area { width: 100%; }
+  .buttons { box-sizing: border-box; padding: 8px 0; }
+  .notice-registration-wrapper, .notice-registration-form { width: 100%; }
+  .notice { border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--surface); }
+}
+
+/* 클랜원 관리 */
+body.cms-MemberManager {
+  .member, .member.row { border: 0; background: transparent; box-shadow: none; }
+  .member .trophies .icon { width: 20px; height: 20px; }
+  .toggle-button .layer { background-color: var(--surface-raised) !important; }
+  .toggle-button .knobs::before { background-color: var(--text) !important; color: var(--bg) !important; }
+  .additional-area { display: none; }
+
+  .radio-tile-group .input-container .radio-tile {
+    border: 1px solid var(--line);
+    background-color: var(--surface);
+  }
+
+  .radio-tile-group .input-container .radio-tile-label {
+    background-color: transparent;
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  .radio-tile-group .input-container .radio-button:checked + .radio-tile {
+    border-color: var(--text);
+    background-color: var(--surface-raised);
+  }
+
+  .radio-tile-group .input-container .radio-button:checked + .radio-tile .radio-tile-label {
+    background-color: transparent;
+    color: var(--text);
+  }
+
+  .member .card-front,
+  .member .card-back {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: none;
+    color: var(--text);
+  }
+
+  .member .cell { font-size: 12px; }
+  .member .user.chip { border: 0; color: var(--text) !important; font-size: 15px; font-weight: 700; }
+  .member .trophies .count, .member .trophies { background: transparent !important; color: var(--gold); font-size: 15px; font-weight: 700; }
+  .member .label { color: var(--text-sub); font-size: 12px; }
+  .member .level, .member .level-icon { font-size: 12px; }
+
+  .member .layout-donations .count {
+    border: 0;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .member .button-chip { font-size: 13px; }
+}
+
+/* 클랜 관리 - 클랜원 목록 */
+body.cms-ClanManager {
+  .player-info .chip, .player-info .regular-text, .player-info .small-text, .player-info .big-text,
+  .clan-list .chip { font-size: 12px; }
+  .player-info .name { font-size: 14px; font-weight: 600; }
+  .player-info { border-color: var(--line); }
+  .player-filter-wrapper, .player-filter { background-color: transparent; }
+}
+
+body.cms .member .level,
+body.cms .member .level-icon,
+body.cms .member .layout-donations .label,
+body.cms-ClanManager .card .chip,
+body.cms-ClanManager .card .name,
+body.cms-ClanManager .card .info .chip { font-size: 12px !important; }
+
+body.cms .member .xp .level { font-size: 12px !important; }
+
+body.cms .toastui-calendar-day-name-item *:not(.toastui-calendar-holiday) { color: inherit !important; }
+body.cms .toastui-calendar-layout * { border-color: var(--line) !important; }
+
+body.cms-NoticeManager .notice-wrapper { box-sizing: border-box; width: 100%; margin-right: 0; margin-left: 0; padding-right: 0; padding-left: 0; }
+
+/* 습격전 위반 현황 - 집계 기간은 제목 카드에 표시된다 */
+body.cms-Raid .capital-raid > .card.caption:has(.sub-title:not(.display-none)) {
+  display: block;
+  border: 0;
+  background: transparent;
+
+  .title { display: none; }
+}
+
+body.cms-ClanManager .player-info-item .regular-text { font-size: 12px !important; }

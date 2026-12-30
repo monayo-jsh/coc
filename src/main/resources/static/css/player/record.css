@@ -117,6 +117,30 @@
     border-left-width: 3px;
   }
 
+  .fold-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    width: 100%;
+    min-height: 40px;
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    background-color: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .fold-button small {
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+
   .promote.rank-row {
     border-left-color: var(--positive);
   }

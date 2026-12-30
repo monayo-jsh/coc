@@ -60,6 +60,50 @@
       document.querySelector('.banner .trophies').textContent = Number(player.trophies).toLocaleString();
     }
 
+    // 내 순위가 한 화면에 보이도록 상위 3명과 내 앞뒤 1명만 남기고 나머지는 접는다
+    function foldRanking(list, rows) {
+      const myIndex = rows.findIndex(row => row.classList.contains('me'));
+      if (myIndex < 0) return;
+
+      const isVisible = (index) => index < 3 || Math.abs(index - myIndex) <= 1;
+      const { members, promoteCount, demoteCount } = group;
+      const promoteTo = promoteCount - 1;
+      const demoteFrom = members.length - demoteCount;
+
+      for (let start = 0; start < rows.length; start++) {
+        if (isVisible(start)) continue;
+
+        let end = start;
+        while (end + 1 < rows.length && !isVisible(end + 1)) end++;
+
+        // 한두 명은 접어도 자리가 줄지 않는다
+        if (end - start >= 2) {
+          const folded = [];
+          for (let element = rows[start]; ; element = element.nextElementSibling) {
+            folded.push(element);
+            if (element === rows[end]) break;
+          }
+          folded.forEach(element => element.hidden = true);
+
+          const cutlines = [];
+          if (promoteCount && start <= promoteTo && promoteTo <= end) cutlines.push(`승급 ${promoteTo + 1}위까지 ${members[promoteTo].trophies.toLocaleString()}`);
+          if (demoteCount && start <= demoteFrom && demoteFrom <= end) cutlines.push(`강등 ${demoteFrom + 1}위부터 ${members[demoteFrom].trophies.toLocaleString()}`);
+
+          const button = createElement('button', 'fold-button', `${start + 1}위 ~ ${end + 1}위 펼치기`);
+          button.type = 'button';
+          if (cutlines.length) button.appendChild(createElement('small', '', cutlines.join(' · ')));
+          const item = createElement('li', 'fold');
+          item.appendChild(button);
+          button.onclick = () => {
+            folded.forEach(element => element.hidden = false);
+            item.remove();
+          };
+          list.insertBefore(item, rows[start]);
+        }
+        start = end;
+      }
+    }
+
     // 순위표
     function renderRanking({ league }) {
       const target = document.querySelector('[data-tab=ranking]');
@@ -73,6 +117,7 @@
       const { members, promoteCount, demoteCount, maxBattles } = group;
       const demoteFrom = members.length - demoteCount;
       const list = createElement('ol', 'ranking');
+      const rows = [];
 
       members.forEach((member, index) => {
         const zone = index < promoteCount ? 'promote' : index >= demoteFrom ? 'demote' : '';
@@ -91,8 +136,10 @@
         row.append(createElement('div', `no top${index + 1}`, index + 1), identity, counts,
                    createElement('div', 'trophy', member.trophies.toLocaleString()));
         list.appendChild(row);
+        rows.push(row);
       });
 
+      foldRanking(list, rows);
       target.replaceChildren(list);
     }
 

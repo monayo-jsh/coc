@@ -1,130 +1,86 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 
   <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/loader.css" />
-  <link rel="stylesheet" type="text/css" href="/css/button.css" />
-  <link rel="stylesheet" type="text/css" href="/css/clan/game.css" />
-
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/clan.js"></script>
+  <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/css/clan/game.css" />
 
   <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
+  <script src="/js/common.js"></script>
+  <script src="/js/util.js"></script>
+  <script src="/js/battle.js"></script>
+  <script src="/js/api/clan.js"></script>
   <title>클랜게임 현황</title>
 
   <script>
-    function makeClanGameRecord(no, completedPoint, record) {
-      let { name, point } = record;
-      const clanGameTemplate = copyTemplateById('clan-game-template');
-      const clanGameRow = clanGameTemplate.querySelector('.clan-game');
-
-      clanGameRow.innerHTML = clanGameRow.innerHTML
-                                         .replace(/{NO}/, no)
-                                         .replace(/{NAME}/, name)
-                                         .replace(/{POINT}/, point);
-
-      if (point >= completedPoint) {
-        clanGameRow.classList.add('completed');
-      }
-
-      return clanGameRow;
+    function createStat(label, value) {
+      const stat = createElement('div', 'stat');
+      stat.append(createElement('b', '', value), createElement('span', '', label));
+      return stat;
     }
 
-    function renderClanGameProgressDate(message) {
-      const target = document.querySelector('.clan-game-guide');
-      target.innerHTML = message;
+    function createSummary(progressDate, completedPoint, records) {
+      const [, year, month] = String(progressDate).match(/^(\d{4})-?(\d{2})/) ?? []; // yyyyMM
+      const summary = createElement('div', 'summary panel');
+      const title = createElement('div', 'summary-title');
+      title.append(createElement('div', 'game-logo'), createElement('h2', '', month ? `${year}년 ${Number(month)}월` : '최근 클랜게임'));
 
-      toggleDisplay(target);
+      const stats = createElement('div', 'stats');
+      stats.append(createStat('참여', `${records.filter(({ point }) => point > 0).length}명`),
+                   createStat('완료', `${records.filter(({ point }) => point >= completedPoint).length}명`),
+                   createStat('완료 점수', completedPoint.toLocaleString()),
+                   createStat('합계', records.reduce((sum, { point }) => sum + point, 0).toLocaleString()));
+      summary.append(title, stats);
+      return summary;
     }
 
-    function convertSortedAndCorrectionRecord(completedPoint, records) {
-      return records.map(record => {
-                      if (record.point > completedPoint) {
-                        record.point = completedPoint;
-                      }
-                      return record;
-                    })
-                    .sort((a, b) => b.point - a.point || new Date(a.achievementDate) - new Date(b.achievementDate));
-    }
+    function createRecordRow({ name, point }, rank, completedPoint) {
+      const isCompleted = point >= completedPoint;
+      const row = createElement('div', `game-record ${isCompleted ? 'completed' : ''}`);
 
-    function drawClanGameRecords(completedPoint, records) {
-      const target = document.querySelector('.clan-game-wrapper');
+      const content = createElement('div', 'content');
+      const title = createElement('div', 'title');
+      title.append(createElement('span', 'name', name), createElement('b', '', isCompleted ? `완료 ${point.toLocaleString()}` : point.toLocaleString()));
+      const progress = createElement('div', 'progress');
+      const bar = createElement('div');
+      bar.style.width = `${Math.min(100, point / completedPoint * 100)}%`;
+      progress.appendChild(bar);
 
-      const sortedRecordWithCorrection = convertSortedAndCorrectionRecord(completedPoint, records);
-      let no = 1;
-      for(const record of sortedRecordWithCorrection) {
-        const recordRow = makeClanGameRecord(no++, completedPoint, record);
-        target.appendChild(recordRow);
-      }
-    }
-
-    async function renderLatestClanGames() {
-      showWifiLoading(".content");
-      const latestClanGame = await fetchLatestClanGame();
-      hideWifiLoading(".content");
-
-      const { progressDate, completedPoint, records } = latestClanGame;
-      const formatProgressDate = formatYYYYMM(progressDate);
-      if (!records || !records.length) {
-        const displayGuide = `${formatProgressDate} 클랜 게임 정보 없음`;
-        renderClanGameProgressDate(displayGuide);
-        return;
-      }
-
-      const displayGuide = `${formatProgressDate} 클랜 게임 현황`;
-      renderClanGameProgressDate(displayGuide);
-      drawClanGameRecords(completedPoint, records);
+      content.append(title, progress);
+      row.append(createElement('span', 'no', rank), content);
+      return row;
     }
 
     window.onload = async () => {
-        await renderLatestClanGames();
+      const target = document.querySelector('.game');
+      const { progressDate, completedPoint, records } = await fetchLatestClanGame() ?? {};
+      if (!records?.length) {
+        target.replaceChildren(createElement('div', 'empty-message', '클랜게임 기록이 없습니다. 매월 22일부터 28일까지 집계합니다.'));
+        return;
+      }
+
+      // 완료 점수를 넘은 점수는 인정되지 않는다. 점수가 같으면 먼저 달성한 순서
+      const sortedRecords = records.map(record => ({ ...record, point: Math.min(record.point, completedPoint) }))
+                                   .sort((a, b) => b.point - a.point || new Date(a.achievementDate) - new Date(b.achievementDate));
+      const list = createElement('div', 'panel');
+      list.append(...sortedRecords.map((record, index) => createRecordRow(record, index + 1, completedPoint)));
+      target.replaceChildren(createSummary(progressDate, completedPoint, sortedRecords), list);
     }
   </script>
-
 </head>
-<body>
-<div class="content">
-  <div class="logo-wrapper">
-    <div class="clan-game-logo"></div>
-  </div>
-  <div class="section">
-    <div id="wifi-loader" class="display-none">
-      <svg class="circle-outer" viewBox="0 0 86 86">
-        <circle class="back" cx="43" cy="43" r="40"></circle>
-        <circle class="front" cx="43" cy="43" r="40"></circle>
-        <circle class="new" cx="43" cy="43" r="40"></circle>
-      </svg>
-      <svg class="circle-middle" viewBox="0 0 60 60">
-        <circle class="back" cx="30" cy="30" r="27"></circle>
-        <circle class="front" cx="30" cy="30" r="27"></circle>
-      </svg>
-      <svg class="circle-inner" viewBox="0 0 34 34">
-        <circle class="back" cx="17" cy="17" r="14"></circle>
-        <circle class="front" cx="17" cy="17" r="14"></circle>
-      </svg>
-      <div class="text" data-text="Searching"></div>
-    </div>
+<body class="theme-dark">
+<div class="page game-page">
+  <header class="page-header">
+    <a class="back" href="/">홈</a>
+    <h1>클랜게임</h1>
+  </header>
 
-    <div class="clan-game-guide description-label display-none"></div>
-    <div class="clan-game-wrapper"></div>
-  </div>
+  <div class="game"><div class="empty-message">불러오는 중</div></div>
 </div>
 </body>
-<template id="clan-game-template">
-  <div class="clan-game">
-    <div class="no">{NO}</div>
-    <div class="name">{NAME}</div>
-    <div class="point">{POINT}<div class="icon-clan-game-point"></div></div>
-  </div>
-</template>
 </html>

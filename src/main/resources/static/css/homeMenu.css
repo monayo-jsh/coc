@@ -98,10 +98,6 @@
   }
 }
 
-.menu-card.wide {
-  grid-column: 1 / -1;
-}
-
 .menu-card.gold {
   margin-top: 12px;
 

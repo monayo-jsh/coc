@@ -80,6 +80,7 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
+    min-height: 76px;
     padding: 9px;
     border-radius: 10px;
     background-color: var(--surface-raised);
@@ -112,9 +113,12 @@
 }
 
 .clan-card .contents {
+  overflow: hidden;
   padding: 0 14px 12px;
   color: var(--text-sub);
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .clan-actions {

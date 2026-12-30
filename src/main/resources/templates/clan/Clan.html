@@ -178,8 +178,9 @@
       card.append(head, leagues);
 
       const contents = Object.keys(CONTENTS).filter(key => clanContent?.[key] === 'Y').map(key => CONTENTS[key]);
-      if (contents.length) card.appendChild(createElement('div', 'contents', `참여 중 · ${contents.join(', ')}`));
-      if (!detail) card.appendChild(createElement('div', 'contents', '상세 정보를 불러오지 못했습니다'));
+      // 카드 높이가 같도록 내용이 없어도 한 줄을 차지한다
+      const contentText = contents.length ? `참여 중 · ${contents.join(', ')}` : '참여 중인 컨텐츠 없음';
+      card.appendChild(createElement('div', 'contents', detail ? contentText : '상세 정보를 불러오지 못했습니다'));
 
       const panel = createElement('div', 'clan-panel');
       panel.hidden = true;

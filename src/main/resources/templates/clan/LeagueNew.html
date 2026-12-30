@@ -884,13 +884,19 @@
       if (!state) {
         //조회 실패
         leagueWarClanContents.innerHTML = `<div class="fail"><div class="name">${name}</div><div class="reason">조회 실패</div></div>`;
-        return;
+        return false;
+      }
+
+      if (state === 'groupNotFound') {
+        //리그전 미참가
+        leagueWarClanContents.innerHTML = `<div class="fail"><div class="name">${name}</div><div class="reason">이번 달 리그전 미참가</div></div>`;
+        return false;
       }
 
       if (state === 'notInWar') {
         //전쟁중이 아님
         leagueWarClanContents.innerHTML = `<div class="fail"><div class="name">${name}</div><div class="reason color-yellow-green">상대 클랜 검색중</div></div>`;
-        return;
+        return false;
       }
 
       initLeagueClan(leagueClanMap, warLeague, clans, rounds.length);
@@ -914,6 +920,7 @@
       drawLeagueMemberRecord(leagueWarClanContents, drawClansMap, tag);
 
       drawMedalBonusQuantity(leagueWarClanContents, clanWarLeagueInfo);
+      return true;
     }
 
     function drawMedalBonusQuantity(leagueWarClanContents, clanWarLeagueInfo) {
@@ -1205,8 +1212,10 @@
         renderWarLeagueBadge(leagueWarClanContents, warLeague);
 
         renderingLeagueWarClanDetail(leagueWarClanContents, tag, name, warLeague)
-        .then(() => {
+        .then((isDrawn) => {
           hideClanWarCardLoader(leagueWarClanContents);
+          if (!isDrawn) return; // 표시할 리그전 정보가 없는 클랜
+
           settingTooltip(leagueWarClanContents.querySelector('.war-league .img-icon'), convLeagueName(warLeague.name));
 
           drawClanRank(tag);
@@ -1227,14 +1236,8 @@
 
     function sortByLeague(warLeagueClans) {
       for (const clan of warLeagueClans) {
-        const { warLeague } = clan;
-        if (!warLeague) {
-          const league = leagueMap.get("Unranked");
-          clan.warLeague = _.cloneDeep(league);
-          continue;
-        }
-
-        const league = leagueMap.get(warLeague.name)
+        // 리그가 아직 동기화되지 않았거나 목록에 없는 리그면 Unranked 로 처리
+        const league = leagueMap.get(clan.warLeague?.name) ?? leagueMap.get("Unranked");
         clan.warLeague = _.cloneDeep(league);
       }
 

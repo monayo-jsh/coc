@@ -23,7 +23,6 @@
 
   <script src="/js/common.js"></script>
   <script src="/js/util.js"></script>
-  <script src="/js/api/clan.js"></script>
   <script src="/js/api/notice.js"></script>
 
   <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
@@ -41,107 +40,6 @@
 
       renderPage(`/notice?id=${id}`);
   }
-
-    function renderLeagueAssignedPage() {
-      if (isNotLeagueAssigned) {
-        let formatDate = document.querySelector('.league-assigned-date').innerText;
-        formatDate = formatDate.replace(/[\(\)]/g, "").replace("배정 예정", "리그 배정 예정입니다.");
-        const message = `${formatDate}`;
-        alert(message);
-        return;
-      }
-
-      renderPage('/assigned-member?view=league');
-    }
-
-  function renderClanAssignedPage() {
-      if (isNotClanAssigned) {
-        const message = `${formatYYYYMM(dayjs())} 클랜 배정 예정입니다.`;
-        alert(message);
-        return;
-      }
-
-      renderPage('/assigned-member?view=none');
-    }
-
-  function formatDate(date) {
-      if (date) {
-        const parseDate = dayjs(String(date));
-        const formatDate = formatYYYYMM(parseDate)
-        return `(${formatDate})`;
-      }
-      return date;
-    }
-
-    let isNotClanAssigned = false;
-    async function displayClanAssignedDate() {
-      const latestClanAssignedSeasonDate = await latestClanAssignedDate();
-
-      const clanAssignedDateDisplay = document.querySelector('.clan-assigned-date');
-      let displayText = formatDate(latestClanAssignedSeasonDate);
-      if (isNotClanAssignedMonth(latestClanAssignedSeasonDate)) {
-        isNotClanAssigned = true;
-        displayText = `(${formatYYYYMM(dayjs())} 배정 예정)`;
-      }
-
-      clanAssignedDateDisplay.innerHTML = displayText;
-
-      function isNotClanAssignedMonth(latestClanAssignedSeasonDate) {
-        const latestSeasonMonth = dayjs(String(latestClanAssignedSeasonDate)).month();
-        const currentMonth = dayjs().month();
-
-        return latestSeasonMonth !== currentMonth;
-      }
-    }
-
-    let isNotLeagueAssigned = false;
-    async function displayLeagueAssignedDate() {
-      const latestLeagueAssignedSeasonDate = await latestLeagueAssignedDate();
-
-      const leagueAssignedDateDisplay = document.querySelector('.league-assigned-date');
-      let displayText = formatDate(latestLeagueAssignedSeasonDate);
-
-      if (isNotLeagueAssignedMonth(latestLeagueAssignedSeasonDate)) {
-        isNotLeagueAssigned = true;
-
-        const latestSeasonMonth = dayjs(String(latestLeagueAssignedSeasonDate)).month();
-        const now = dayjs();
-
-        let displayDate = dayjs();
-        if (latestSeasonMonth >= now.month()) {
-          // 최근 배정월이 이번달과 같거나 미래인 경우 다음달로 표기
-          displayDate = displayDate.add(1, 'month');
-        }
-        displayText = `(${formatYYYYMM(displayDate)} 배정 예정)`;
-      }
-
-      leagueAssignedDateDisplay.innerHTML = displayText;
-
-      function isNotLeagueAssignedMonth(latestLeagueAssignedSeasonDate) {
-        const latestSeasonMonth = dayjs(String(latestLeagueAssignedSeasonDate)).month();
-        const now = dayjs();
-
-        // 매달 15일 이후인 경우
-        if (now.date() >= 13) {
-          // 이번달 배정인 경우
-          if (latestSeasonMonth === now.month()) {
-            return true;
-          }
-        } else {
-          // 매달 14일까지 기준 지난달 리그전 배정인 경우
-          if (latestSeasonMonth < now.month()) {
-            return true;
-          }
-        }
-
-        return false;
-      }
-    }
-
-    async function initAssignedDate() {
-      await displayClanAssignedDate();
-      await displayLeagueAssignedDate();
-    }
 
     async function drawNotice() {
       const notices = await fetchPostingNotices();
@@ -244,7 +142,6 @@
     }
 
     window.onload = async () => {
-      await initAssignedDate();
       await drawNotice();
     }
   </script>
@@ -266,63 +163,12 @@
           <i class="fa-solid fa-medal"></i>
         </div>
       </div>
-      <div class="card-group align-items-center flex-row justify-content-center">
-        <div class="card bg-black-2 with-icon color-gold w90" onclick="renderPage('https://www.youtube.com/@nomicoc'); return false;">
-          <i class="fa-brands fa-youtube fa-lg" style="color: gold;"></i>
-          <p class="tip">뱃튜브</p>
-        </div>
-<!--        <div class="card bg-black-2 with-icon color-gold w90" onclick="renderPage('/event/team/legend'); return false;">-->
-        <div class="card bg-black-2 with-icon color-gold w90" onclick="alert('Coming Soon !'); return false;">
-          <i class="fa-solid fa-star" style="color: gold;"></i>
-          <p class="tip">이벤트</p>
-          <i class="fa-solid fa-star" style="color: gold;"></i>
-        </div>
-      </div>
-
-      <div class="card-group menu-rule">
-        <div class="title">아카데미 규칙</div>
-        <div class="sub-title color-red">소통방에서 "/ (슬러쉬)" 입력 시 바로 확인 가능</div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('https://docs.google.com/spreadsheets/d/1S7QI9UvUpgxv9ytxV_hiAH3yapDD8oPSnrONvkNyuAc/edit#gid=0'); return false;">
-            <p class="tip">클랜전 규칙</p>
-            <p class="second-text"></p>
-          </div>
-          <div class="card bg-black-2" onclick="renderPage('https://docs.google.com/spreadsheets/d/1FQ6Og-Q5Wybhk919dYaQsjpWjfgsUwwowHvhIBkJNi0/edit#gid=0'); return false;">
-            <p class="tip">리그전 규칙</p>
-            <p class="second-text"></p>
-          </div>
-        </div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('https://docs.google.com/spreadsheets/d/1Z5Ce9zDDIoUgian1aYOyV-STmme1-jLQLPKfA5-UvFc/edit#gid=0'); return false;">
-            <p class="tip">습격전 규칙</p>
-            <p class="second-text"></p>
-          </div>
-          <div class="card bg-black-2" onclick="renderPage('https://docs.google.com/spreadsheets/d/1cFbo-26Y6MDf2ioVjurMW4G3nvwYUZtgYGIjcoB1qgw/edit?usp=sharing'); return false;">
-            <p class="tip">클랜 링크</p>
-            <p class="second-text"></p>
-          </div>
-        </div>
-      </div>
       <div class="card-group menu-information">
         <div class="title">아카데미 정보</div>
         <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('/lab/links'); return false;">
-            <p class="tip">연구소</p>
-            <p class="second-text"></p>
-          </div>
           <div class="card bg-black-2" onclick="renderPage('/clan'); return false;">
             <p class="tip">클랜 목록</p>
             <p class="second-text"></p>
-          </div>
-        </div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderClanAssignedPage(); return false;">
-            <p class="tip">클랜 배정표</p>
-            <p class="second-text"><span class="clan-assigned-date">(조회중)</span></p>
-          </div>
-          <div class="card bg-black-2" onclick="renderLeagueAssignedPage(); return false;">
-            <p class="tip">리그 배정표</p>
-            <p class="second-text"><span class="league-assigned-date">(조회중)</span></p>
           </div>
         </div>
 
@@ -339,9 +185,6 @@
         <div class="cards">
           <div class="card bg-black-2" onclick="renderPage('/find/member'); return false;">
             <p class="tip">클랜원 검색</p>
-          </div>
-          <div class="card bg-black-2" onclick="renderPage('/legend/record'); return false;">
-            <p class="tip">전설 기록 검색</p>
           </div>
         </div>
       </div>
@@ -363,12 +206,6 @@
             <p class="tip">리그전 현황</p>
             <p class="second-text">(매월 초 진행)</p>
           </div>
-          <div class="card bg-black-2" onclick="renderPage('/clan/war?type=parallel'); return false;">
-            <p class="tip">병행클랜전 현황</p>
-            <p class="second-text">(매월 리그전 진행 시 공지)</p>
-          </div>
-        </div>
-        <div class="cards">
           <div class="card bg-black-2" onclick="renderPage('/clan-game'); return false;">
             <p class="tip">클랜게임 현황</p>
             <p class="second-text">(매월 22일 ~ 28일 진행)</p>

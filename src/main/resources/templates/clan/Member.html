@@ -21,6 +21,7 @@
 
   <script th:src="@{/js/common.js}"></script>
   <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/battle.js}"></script>
   <script th:src="@{/js/api/league.js}"></script>
   <script th:src="@{/js/api/clan.js}"></script>
   <script th:src="@{/js/api/player.js}"></script>
@@ -39,7 +40,7 @@
   <title>클랜원 현황</title>
 
   <script>
-    // 보유 장비·펫·마법 목록을 카드 아래로 펼치거나 접는다
+    // 보유 정보를 카드 아래로 펼치거나 접는다
     function toggleDetail(memberElement, isOpen) {
       const detailElement = memberElement.querySelector('.member-detail');
 
@@ -59,6 +60,10 @@
     function detailClick(button) {
       const memberElement = button.closest('.member');
       const isOpen = memberElement.querySelector('.member-detail').hidden;
+      const detailElement = memberElement.querySelector('.member-detail');
+
+      // 받기 전에는 불러오는 중만 표시한다
+      if (isOpen && !memberElement.player.isDetailLoaded && !detailElement.children.length) detailElement.appendChild(createMoreButton(memberElement));
       toggleDetail(memberElement, isOpen);
       if (isOpen) loadDetail(memberElement);
     }
@@ -325,27 +330,45 @@
       detailElement.appendChild(section);
     }
 
+    // 보유 정보 탭별 내용
+    const DETAIL_TABS = {
+      '진행률': renderProgress,
+      '영웅': (pane, { heroEquipments }) => {
+        const equipments = [...(heroEquipments ?? [])].sort((a, b) => a.heroCode - b.heroCode);
+        for (const [heroName, values] of convertArrayToMapByKey(equipments, 'heroName', true)) {
+          renderUnits(pane, convertHeroKoreanName(heroName), values.sort((a, b) => b.code - a.code));
+        }
+      },
+      '유닛': (pane, { units }) => {
+        const unitMap = convertArrayToMapByKey(units ?? [], 'type', true);
+        for (const [type, title] of Object.entries({ ELIXIR: '일반유닛', DARK_ELIXIR: '암흑유닛', SQUAD: '스쿼드' })) {
+          renderUnits(pane, title, sortedByOrder(unitMap.get(type) ?? []));
+        }
+      },
+      '펫·마법': (pane, { pets, siegeMachines, spells }) => {
+        renderUnits(pane, '펫', sortedByOrder(pets ?? []));
+        renderUnits(pane, '시즈머신', sortedByOrder(siegeMachines ?? []));
+
+        const spellMap = convertArrayToMapByKey(spells ?? [], 'type', true);
+        for (const [type, values] of Array.from(spellMap).reverse()) {
+          renderUnits(pane, `${convertNameByType(type)}마법`, sortedByOrder(values));
+        }
+      },
+    };
+
     function renderDetail(detailElement, player) {
-      const { heroEquipments, units, pets, siegeMachines, spells } = player;
-      renderProgress(detailElement, player);
-
-      const equipments = [...(heroEquipments ?? [])].sort((a, b) => a.heroCode - b.heroCode);
-      for (const [heroName, values] of convertArrayToMapByKey(equipments, 'heroName', true)) {
-        renderUnits(detailElement, convertHeroKoreanName(heroName), values.sort((a, b) => b.code - a.code));
+      // 내용이 있는 탭만 표시
+      const panes = new Map();
+      for (const [name, render] of Object.entries(DETAIL_TABS)) {
+        const pane = createElement('div', 'detail-pane');
+        render(pane, player);
+        if (pane.children.length) panes.set(name, pane);
       }
 
-      const unitMap = convertArrayToMapByKey(units ?? [], 'type', true);
-      for (const [type, title] of Object.entries({ ELIXIR: '일반유닛', DARK_ELIXIR: '암흑유닛', SQUAD: '스쿼드' })) {
-        renderUnits(detailElement, title, sortedByOrder(unitMap.get(type) ?? []));
-      }
-
-      renderUnits(detailElement, '펫', sortedByOrder(pets ?? []));
-      renderUnits(detailElement, '시즈머신', sortedByOrder(siegeMachines ?? []));
-
-      const spellMap = convertArrayToMapByKey(spells ?? [], 'type', true);
-      for (const [type, values] of Array.from(spellMap).reverse()) {
-        renderUnits(detailElement, `${convertNameByType(type)}마법`, sortedByOrder(values));
-      }
+      const showPane = (name) => panes.forEach((pane, key) => pane.hidden = key !== name);
+      if (panes.size > 1) detailElement.appendChild(createSegment(`detail-${player.tag}`, [...panes.keys()].map(name => [name, name]), showPane));
+      detailElement.append(...panes.values());
+      showPane(panes.keys().next().value);
 
       // 이름은 이미지가 없는 아이콘에만 대신 표시
       detailElement.querySelectorAll('.img-icon').forEach((icon) => {

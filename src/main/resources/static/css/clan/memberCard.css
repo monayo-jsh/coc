@@ -291,6 +291,12 @@
   padding: 12px 14px 4px;
   border-top: 1px solid var(--line);
 
+  .segment {
+    margin-bottom: 14px;
+
+    span { height: 32px; }
+  }
+
   h3 {
     margin-bottom: 6px;
     color: var(--text-sub);

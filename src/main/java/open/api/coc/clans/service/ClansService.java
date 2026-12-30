@@ -23,7 +23,6 @@ import open.api.coc.clans.database.entity.clan.ClanAssignedPlayerPK;
 import open.api.coc.clans.database.entity.clan.ClanContentEntity;
 import open.api.coc.clans.database.entity.clan.ClanEntity;
 import open.api.coc.clans.database.entity.clan.ClanLeagueAssignedPlayerEntity;
-import open.api.coc.clans.database.entity.clan.ClanWarEntity;
 import open.api.coc.clans.database.entity.clan.ClanWarType;
 import open.api.coc.clans.database.entity.common.YnType;
 import open.api.coc.clans.database.repository.clan.ClanAssignedPlayerQueryRepository;
@@ -84,8 +83,7 @@ public class ClansService {
         if (clanCurrentWar.isNotNotInWar()) {
             ClanWarType clanWarType = getClanWarType(clanTag);
             clanWarService.writeClanWarToFile(clanCurrentWar);
-            ClanWarEntity clanWarEntity = clanWarService.mergeClanWar(clanCurrentWar, clanWarType);
-            clanWarService.mergeClanWarMember(clanWarEntity, clanCurrentWar);
+            clanWarService.mergeClanWarWithMembers(clanCurrentWar, clanWarType);
         }
 
         return clanCurrentWarResConverter.convert(clanCurrentWar);

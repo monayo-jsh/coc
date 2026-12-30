@@ -111,6 +111,12 @@ public class ClanWarService {
         return clanWarEntity;
     }
 
+    /** 전쟁과 참가자를 한 트랜잭션에서 저장한다. 나누어 저장하면 화면 요청이 아닐 때 참가자를 지연 조회하지 못한다. */
+    @Transactional
+    public void mergeClanWarWithMembers(ClanWar clanWar, ClanWarType clanWarType) {
+        mergeClanWarMember(mergeClanWar(clanWar, clanWarType), clanWar);
+    }
+
     @Transactional
     public void mergeClanWarLeague(String clanTag, String warTag, ClanWar clanWar) {
         // 처리를 위한 데이터 설정

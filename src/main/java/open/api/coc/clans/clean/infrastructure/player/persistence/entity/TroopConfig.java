@@ -60,9 +60,11 @@ public enum TroopConfig {
     LOG_LAUNCHER(TroopType.SIEGE_MACHINE, 5, "Log Launcher", "통나무 발사기"),
     FLAME_FLINGER(TroopType.SIEGE_MACHINE, 6, "Flame Flinger", "화염 투척기"),
     BATTLE_DRILL(TroopType.SIEGE_MACHINE, 7, "Battle Drill", "배틀 드릴"),
+    TROOP_LAUNCHER(TroopType.SIEGE_MACHINE, 8, "Troop Launcher", "유닛 발사기"),
+    SKY_WAGON(TroopType.SIEGE_MACHINE, 9, "Sky Wagon", "하늘 마차"),
 
     LASSI(TroopType.PET, 1, "L.A.S.S.I",  "라씨"),
-    MIGHTY_YAK(TroopType.PET, 2, "Mighty Yak", "마이트 야크"),
+    MIGHTY_YAK(TroopType.PET, 2, "Mighty Yak", "마이티 야크"),
     ELECTRO_OWL(TroopType.PET, 3, "Electro Owl", "일렉트로 아울"),
     UNICORN(TroopType.PET, 4, "Unicorn",  "유니콘"),
     PHOENIX(TroopType.PET, 5, "Phoenix",  "피닉스"),
@@ -71,6 +73,8 @@ public enum TroopConfig {
     FROSTY(TroopType.PET, 8, "Frosty",  "프로스티"),
     SPIRIT_FOX(TroopType.PET, 9, "Spirit Fox", "스피릿 폭스"),
     ANGRY_JELLY(TroopType.PET, 10, "Angry Jelly", "앵그리 젤리"),
+    SNEEZY(TroopType.PET, 11, "Sneezy", "스니지"),
+    GREEDY_RAVEN(TroopType.PET, 12, "Greedy Raven", "그리디 레이븐"),
 
     UNKNOWN(TroopType.UNKNOWN, 99,"unknown", "알 수 없음");
 

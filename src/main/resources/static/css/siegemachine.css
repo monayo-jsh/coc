@@ -28,3 +28,9 @@
 .img-icon.battle_drill {
   background-image: url(/images/siegemachine/Battle_Drill.png);
 }
+.img-icon.troop_launcher {
+  background-image: url(/images/siegemachine/Troop_Launcher.png);
+}
+.img-icon.sky_wagon {
+  background-image: url(/images/siegemachine/Sky_Wagon.png);
+}

@@ -43,6 +43,7 @@ body::before {
       url(/images/hero/Grand_Warden.png);
       url(/images/hero/Royal_Champion.png);
       url(/images/hero/Minion_Prince.png);
+      url(/images/hero/Dragon_Duke.png);
 
       url(/images/hero/equipment/Archer_Puppet.png);
       url(/images/hero/equipment/Barbarian_Puppet.png);
@@ -70,6 +71,24 @@ body::before {
       url("/images/hero/equipment/Henchmen_Puppet.png");
       url("/images/hero/equipment/Dark_Orb.png");
       url("/images/hero/equipment/Electro_Boots.png");
+      url(/images/hero/equipment/Blizzard_Axe.png);
+      url(/images/hero/equipment/Snake_Bracelet.png);
+      url(/images/hero/equipment/Stick_Horse.png);
+      url(/images/hero/equipment/Monolith_Arrow.png);
+      url(/images/hero/equipment/Action_Figure.png);
+      url(/images/hero/equipment/Heroic_Torch.png);
+      url(/images/hero/equipment/Frost_Flake.png);
+      url(/images/hero/equipment/Metal_Pants.png);
+      url(/images/hero/equipment/Noble_Iron.png);
+      url(/images/hero/equipment/Dark_Crown.png);
+      url(/images/hero/equipment/Meteor_Staff.png);
+      url(/images/hero/equipment/Portal_Pendant.png);
+      url(/images/hero/equipment/Fire_Heart.png);
+      url(/images/hero/equipment/Stun_Blaster.png);
+      url(/images/hero/equipment/Flame_Blower.png);
+      url(/images/hero/equipment/Electro_Fangs.png);
+      url(/images/hero/equipment/Rocket_Backpack.png);
+      url(/images/hero/equipment/Revenge_Deck.png);
 
       url(/images/etc/trophies.png);
       url(/images/etc/max_level.png);
@@ -85,7 +104,11 @@ body::before {
       url(/images/pets/Diggy.png);
       url(/images/pets/Spirit_Fox.png);
       url(/images/pets/Angry_Jelly.png);
+      url(/images/pets/Sneezy.png);
+      url(/images/pets/Greedy_Raven.png);
 
+      url(/images/townhall/19.png);
+      url(/images/townhall/18.png);
       url(/images/townhall/17.png);
       url(/images/townhall/16.png);
       url(/images/townhall/15.png);
@@ -111,6 +134,8 @@ body::before {
       url(/images/siegemachine/Log_Launcher.png);
       url(/images/siegemachine/Flame_Flinger.png);
       url(/images/siegemachine/Battle_Drill.png);
+      url(/images/siegemachine/Troop_Launcher.png);
+      url(/images/siegemachine/Sky_Wagon.png);
 
       url(/images/spell/Bat_Spell.png);
       url(/images/spell/Clone_Spell.png);
@@ -126,6 +151,11 @@ body::before {
       url(/images/spell/Rage_Spell.png);
       url(/images/spell/Recall_Spell.png);
       url(/images/spell/Skeleton_Spell.png);
+      url(/images/spell/Revive_Spell.png);
+      url(/images/spell/Totem_Spell.png);
+      url(/images/spell/Heroic_Spell.png);
+      url(/images/spell/Ice_Block_Spell.png);
+      url(/images/spell/Angry_Spell.png);
 }
 
 .logo {

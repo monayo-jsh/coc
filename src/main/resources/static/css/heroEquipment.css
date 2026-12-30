@@ -25,6 +25,10 @@
   background-color: mediumpurple;
 }
 
+.img-icon.legendary {
+  background-color: goldenrod;
+}
+
 .img-icon.barbarian_puppet {
   background-image: url("/images/hero/equipment/Barbarian_Puppet.png");
   color: rgba(0, 0, 0, 0);
@@ -134,5 +138,77 @@
 }
 .img-icon.dark_orb {
   background-image: url("/images/hero/equipment/Dark_Orb.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.blizzard_axe {
+  background-image: url("/images/hero/equipment/Blizzard_Axe.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.snake_bracelet {
+  background-image: url("/images/hero/equipment/Snake_Bracelet.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.stick_horse {
+  background-image: url("/images/hero/equipment/Stick_Horse.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.monolith_arrow {
+  background-image: url("/images/hero/equipment/Monolith_Arrow.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.action_figure {
+  background-image: url("/images/hero/equipment/Action_Figure.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.heroic_torch {
+  background-image: url("/images/hero/equipment/Heroic_Torch.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.frost_flake {
+  background-image: url("/images/hero/equipment/Frost_Flake.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.metal_pants {
+  background-image: url("/images/hero/equipment/Metal_Pants.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.noble_iron {
+  background-image: url("/images/hero/equipment/Noble_Iron.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.dark_crown {
+  background-image: url("/images/hero/equipment/Dark_Crown.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.meteor_staff {
+  background-image: url("/images/hero/equipment/Meteor_Staff.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.portal_pendant {
+  background-image: url("/images/hero/equipment/Portal_Pendant.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.fire_heart {
+  background-image: url("/images/hero/equipment/Fire_Heart.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.stun_blaster {
+  background-image: url("/images/hero/equipment/Stun_Blaster.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.flame_blower {
+  background-image: url("/images/hero/equipment/Flame_Blower.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.electro_fangs {
+  background-image: url("/images/hero/equipment/Electro_Fangs.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.rocket_backpack {
+  background-image: url("/images/hero/equipment/Rocket_Backpack.png");
+  color: rgba(0, 0, 0, 0);
+}
+.img-icon.revenge_deck {
+  background-image: url("/images/hero/equipment/Revenge_Deck.png");
   color: rgba(0, 0, 0, 0);
 }

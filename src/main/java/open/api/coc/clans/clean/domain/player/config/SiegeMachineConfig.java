@@ -15,6 +15,8 @@ public enum SiegeMachineConfig {
     LOG_LAUNCHER(TroopType.SIEGE_MACHINE, 5, "Log Launcher", "통나무 발사기"),
     FLAME_FLINGER(TroopType.SIEGE_MACHINE, 6, "Flame Flinger", "화염 투척기"),
     BATTLE_DRILL(TroopType.SIEGE_MACHINE, 7, "Battle Drill", "배틀 드릴"),
+    TROOP_LAUNCHER(TroopType.SIEGE_MACHINE, 8, "Troop Launcher", "유닛 발사기"),
+    SKY_WAGON(TroopType.SIEGE_MACHINE, 9, "Sky Wagon", "하늘 마차"),
 
     UNKNOWN(TroopType.UNKNOWN, 99,"unknown", "알 수 없음");
 

@@ -13,7 +13,7 @@ public class PlayerHeroEquipmentResponse {
     @Schema(description = "코드")
     private Integer code;
 
-    @Schema(description = "등급 - normal: 일반, epic: 에픽, unknown: 매핑 필요")
+    @Schema(description = "등급 - normal: 일반, epic: 에픽, legendary: 전설, unknown: 매핑 필요")
     private String rarity;
 
     @Schema(description = "이름")

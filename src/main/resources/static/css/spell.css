@@ -49,3 +49,18 @@
 .img-icon.skeleton_spell {
   background-image: url(/images/spell/Skeleton_Spell.png);
 }
+.img-icon.revive_spell {
+  background-image: url(/images/spell/Revive_Spell.png);
+}
+.img-icon.totem_spell {
+  background-image: url(/images/spell/Totem_Spell.png);
+}
+.img-icon.heroic_spell {
+  background-image: url(/images/spell/Heroic_Spell.png);
+}
+.img-icon.ice_block_spell {
+  background-image: url(/images/spell/Ice_Block_Spell.png);
+}
+.img-icon.angry_spell {
+  background-image: url(/images/spell/Angry_Spell.png);
+}

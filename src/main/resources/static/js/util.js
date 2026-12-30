@@ -119,6 +119,7 @@ function convertHeroKoreanName(enName) {
     case 'Grand Warden': return '그랜드 워든';
     case 'Royal Champion': return '로얄 챔피언';
     case 'Minion Prince': return '미니언 프린스';
+    case 'Dragon Duke': return '드래곤 듀크';
   }
 
   // not mapping hero english name.

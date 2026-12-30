@@ -50,6 +50,7 @@
 
       const heroClassName = heroName.toLowerCase().replace(/\s/g, "_")
       const heroRankings = document.querySelector(`.${heroClassName} .rankings`);
+      if (!heroRankings) return; // 아직 매핑되지 않은 신규 영웅은 제외
 
       const rowRankingTemplate = document.querySelector('#row-ranking-template');
       const rowRanking = document.importNode(rowRankingTemplate.content, true);
@@ -157,8 +158,8 @@
         <div class="hero minion_prince"></div>
         <div class="rankings"></div>
       </div>
-      <div class="hero-wrapper empty" style="opacity: 0">
-        <div class="hero empty"></div>
+      <div class="hero-wrapper dragon_duke">
+        <div class="hero dragon_duke"></div>
         <div class="rankings"></div>
       </div>
     </div>

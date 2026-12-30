@@ -299,12 +299,12 @@
         clanMembersElement.appendChild(empty);
       }
 
-      members.forEach((player, index) => clanMembersElement.appendChild(renderMember(index + 1, player)));
+      members.forEach(player => clanMembersElement.appendChild(renderMember(player)));
 
       document.querySelector('.label.total .count').textContent = members.length.toLocaleString();
     }
 
-    function renderMember(no, player) {
+    function renderMember(player) {
       const memberHtml = copyTemplateById('member').querySelector('.member');
       const { name, tag, townHallLevel, expLevel, heroTotalLevel, league, trophies, donations, donationsReceived } = player;
 
@@ -313,7 +313,6 @@
       memberHtml.dataset.name = name;
 
       const settingText = (selector, value) => memberHtml.querySelector(selector).textContent = value;
-      settingText('.rank', no);
       settingText('.nickname', name);
       settingText('.trophies', Number(trophies).toLocaleString());
       settingText('.hall-level', townHallLevel);
@@ -504,7 +503,7 @@
     <div class="member-head layout-badge">
       <img class="cell league-icon" src="" alt="">
       <div class="identity">
-        <div class="name"><span class="rank"></span><span class="nickname"></span></div>
+        <div class="name"><span class="nickname"></span></div>
         <div class="player-labels"></div>
       </div>
       <div class="trophies"></div>

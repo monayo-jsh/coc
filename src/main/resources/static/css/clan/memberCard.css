@@ -129,12 +129,6 @@
     white-space: nowrap;
   }
 
-  .rank {
-    margin-right: 4px;
-    color: var(--text-sub);
-    font-weight: 600;
-  }
-
   .trophies {
     display: flex;
     flex: none;

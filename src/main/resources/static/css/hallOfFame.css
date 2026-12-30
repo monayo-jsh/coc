@@ -84,6 +84,7 @@
     margin-top: 2px;
     line-height: 16px;
     word-break: keep-all;
+    white-space: pre-line;
   }
 
   .value {
@@ -182,4 +183,15 @@
 .rank-item:has(.rate-bar) .value {
   width: 44px;
   text-align: right;
+}
+
+/* 리그 아이콘이 없는 시상대 */
+.podium.compact {
+  .podium-item { min-height: 128px; }
+
+  /* 2·3위 이름이 두 줄이 되어도 1위가 가장 높도록 여백을 더 둔다 */
+  .podium-item.rank-1 {
+    min-height: 152px;
+    padding-block: 22px;
+  }
 }

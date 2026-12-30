@@ -5,9 +5,9 @@ import open.api.coc.clans.clean.domain.capital.model.ClanCapitalRaid;
 import open.api.coc.clans.clean.domain.capital.model.ClanCapitalRaidMember;
 import open.api.coc.clans.clean.domain.capital.model.ClanCapitalRaidMemberRankingDTO;
 import open.api.coc.clans.clean.domain.clan.model.Clan;
-import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
 import open.api.coc.clans.clean.presentation.raid.dto.ClanCapitalRaidResponse;
 import open.api.coc.clans.clean.presentation.raid.dto.ClanCapitalRaidScoreResponse;
+import open.api.coc.clans.clean.presentation.raid.dto.RankingRaidResponse;
 import open.api.coc.clans.domain.clans.converter.TimeConverter;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -42,6 +42,7 @@ public abstract class RaidUseCaseMapper {
     }
 
     @Mapping(target = "score", source = "resourceLooted")
-    public abstract RankingHallOfFameResponse toRankingResponse(ClanCapitalRaidMemberRankingDTO clanCapitalRaidMemberRankingDTO);
+    @Mapping(target = "scorePerAttack", source = "resourceLootedPerAttack")
+    public abstract RankingRaidResponse toRankingResponse(ClanCapitalRaidMemberRankingDTO clanCapitalRaidMemberRankingDTO);
 
 }

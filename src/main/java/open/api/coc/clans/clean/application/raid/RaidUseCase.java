@@ -21,9 +21,9 @@ import open.api.coc.clans.clean.domain.clan.model.Clan;
 import open.api.coc.clans.clean.domain.clan.model.ClanContentType;
 import open.api.coc.clans.clean.domain.clan.service.ClanQueryService;
 import open.api.coc.clans.clean.domain.clan.service.ClanRegistrationService;
-import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
 import open.api.coc.clans.clean.presentation.raid.dto.ClanCapitalRaidResponse;
 import open.api.coc.clans.clean.presentation.raid.dto.ClanCapitalRaidScoreResponse;
+import open.api.coc.clans.clean.presentation.raid.dto.RankingRaidResponse;
 import open.api.coc.clans.common.config.HallOfFameConfig;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -99,7 +99,7 @@ public class RaidUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<RankingHallOfFameResponse> getRankingCurrentSeason() {
+    public List<RankingRaidResponse> getRankingCurrentSeason() {
         // 현재 서버에 수집된 최근 시즌 날짜를 조회한다.
         LocalDate latestStartDate = clanCapitalService.findLatestStartDate();
 
@@ -113,7 +113,7 @@ public class RaidUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<RankingHallOfFameResponse> getRankingAverageSeason() {
+    public List<RankingRaidResponse> getRankingAverageSeason() {
         // 현재 서버에 수집된 최근 시작 날짜 목록을 조회한다.
         int searchCountOfRecent = hallOfFameConfig.getAverage() + 1;
         List<LocalDate> latestStartDates = clanCapitalService.findAllLatestStartDateByCount(searchCountOfRecent);

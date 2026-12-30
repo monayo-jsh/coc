@@ -32,15 +32,17 @@
     // 완파하지 못한 공격이 있으면 반올림해도 100% 로 표시하지 않는다
     const getThreeStarRate = ({ threeStars, attackCount }) => threeStars === attackCount ? 100 : Math.min(99, Math.round(threeStars / attackCount * 100));
 
-    // load: 순위 조회, value: 기록, detail: 보조 설명, podiumDetail: 1~3위 보조 설명, rate: 막대로 표시할 비율(%)
+    // load: 순위 조회, value: 기록, detail: 보조 설명, podiumDetail: 1~3위 보조 설명, rate: 막대로 표시할 비율(%), hasLeague: 개인 리그 아이콘 표시
     const personalRankings = {
       league: {
+        hasLeague: true,
         note: '리그 등급이 높은 순, 같은 등급은 트로피순',
         load: fetchRankingPlayerTrophies,
         value: ({ score }) => toNumber(score),
         detail: ({ tag }) => getLeagueName(tag),
       },
       attack: {
+        hasLeague: true,
         note: '최근 7일 리그 공격 5회 이상, 완파율순 · 같으면 공격이 많은 순',
         load: fetchRankingPlayerAttacks,
         value: player => `${getThreeStarRate(player)}%`,
@@ -55,13 +57,15 @@
         note: '한 시즌 동안 획득한 자원',
         load: fetchRankingRaidCurrentSeason,
         value: ({ score }) => toNumber(score),
-        detail: ({ tag }) => getLeagueName(tag),
+        detail: ({ clanName, attacks, scorePerAttack }) => [clanName, `${attacks}회 공격`, `회당 ${toNumber(scorePerAttack)}`].filter(Boolean).join(' · '),
+        podiumDetail: ({ clanName, attacks }) => [clanName, `${attacks}회 공격`].filter(Boolean).join(' · '),
       },
       average: {
-        note: '지난 3주 동안 획득한 자원의 평균',
+        note: '지난 3주 모두 참여한 클랜원의 평균 획득 자원',
         load: fetchRankingRaidAverageSeason,
         value: ({ score }) => toNumber(score),
-        detail: ({ tag }) => getLeagueName(tag),
+        detail: ({ attacks, scorePerAttack }) => `총 ${attacks}회 공격 · 회당 ${toNumber(scorePerAttack)}`,
+        podiumDetail: ({ attacks }) => `총 ${attacks}회 공격`,
         emptyMessage: '아직 집계할 시즌이 부족합니다',
       },
     };
@@ -71,6 +75,7 @@
       load: async () => (await fetchRankingClanWarStars(month, clanTag)).filter(({ totalStars }) => totalStars),
       value: ({ totalStars }) => `★ ${totalStars}`,
       detail: ({ clanName, totalDestructionPercentage, avgDuration }) => `${clanName} · ${toNumber(totalDestructionPercentage)}% · ${formatMinuteSecond(avgDuration)}`,
+      podiumDetail: ({ clanName, totalDestructionPercentage, avgDuration }) => `${clanName}\n${toNumber(totalDestructionPercentage)}%\n${formatMinuteSecond(avgDuration)}`,
       emptyMessage: '이 달의 클랜전 기록이 없습니다',
     });
 
@@ -107,7 +112,7 @@
       return bar;
     }
 
-    function createEntry(player, rank, { value, detail, podiumDetail = detail, rate }) {
+    function createEntry(player, rank, { value, detail, podiumDetail = detail, rate, hasLeague }) {
       const entry = createElement('a', rank <= 3 ? `podium-item rank-${rank}` : 'rank-item');
       entry.href = `/player/record?tag=${encodeURIComponent(player.tag)}`;
 
@@ -115,10 +120,13 @@
       identity.appendChild(createElement('div', 'name', player.name));
       if (rate) identity.appendChild(createRateBar(rate(player)));
       identity.appendChild(createElement('div', 'detail', keepParts((rank <= 3 ? podiumDetail : detail)(player))));
-      const icon = createLeagueIcon(player.tag);
-      entry.append(createElement('span', 'rank', rank <= 3 ? `${rank}위` : rank), icon, identity,
+      entry.append(createElement('span', 'rank', rank <= 3 ? `${rank}위` : rank), identity,
                    createElement('strong', 'value', value(player)));
-      decorateLeagueIcon(icon, leagues.get(player.tag));
+      if (hasLeague) {
+        const icon = createLeagueIcon(player.tag);
+        identity.before(icon);
+        decorateLeagueIcon(icon, leagues.get(player.tag));
+      }
       return entry;
     }
 
@@ -138,7 +146,7 @@
       }
 
       const entries = players.map((player, index) => createEntry(player, index + 1, ranking));
-      const podium = createElement('div', 'podium');
+      const podium = createElement('div', `podium ${ranking.hasLeague ? '' : 'compact'}`);
       podium.append(...entries.slice(0, 3));
       target.replaceChildren(createElement('p', 'note', ranking.note), podium);
 

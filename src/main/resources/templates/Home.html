@@ -17,13 +17,16 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 
   <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/button.css" />
-  <link rel="stylesheet" type="text/css" href="/css/home.css" />
+  <link rel="stylesheet" type="text/css" href="/css/theme.css" />
+  <link rel="stylesheet" type="text/css" href="/css/homeMenu.css" />
   <link rel="stylesheet" type="text/css" href="/css/error.css" />
 
   <script src="/js/common.js"></script>
   <script src="/js/util.js"></script>
   <script src="/js/api/notice.js"></script>
+  <script src="/js/api/clan.js"></script>
+  <script src="/js/api/clanWar.js"></script>
+  <script src="/js/api/raid.js"></script>
 
   <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -125,8 +128,7 @@
     
     function initSwipeEvent() {
       const notices = document.querySelectorAll('.notices .notice');
-      if (!notices) return;
-      if (notices.length === 1) return;
+      if (notices.length <= 1) return;
 
       setInterval(() => showNextNotice(notices), 5000);
     }
@@ -141,89 +143,133 @@
       notices[currentNoticeIndex].classList.add('active');
     }
 
-    window.onload = async () => {
-      await drawNotice();
+    function drawStatus(id, summary, state, isLive) {
+      const status = document.getElementById(id);
+      status.querySelector('.summary').textContent = summary;
+
+      const stateElement = status.querySelector('.state');
+      stateElement.textContent = state;
+      stateElement.classList.toggle('live', isLive);
+    }
+
+    function formatRemain(time) {
+      const minutes = Math.max(1, dayjs(time).diff(dayjs(), 'minute'));
+      return minutes < 60 ? `${minutes}분` : `${Math.floor(minutes / 60)}시간`;
+    }
+
+    // 수집된 클랜전 중 준비 또는 진행 중인 전쟁을 표시
+    async function drawWarStatus() {
+      const now = dayjs();
+      const wars = await fetchClanWars(now.subtract(3, 'day').valueOf(), now.add(3, 'day').valueOf());
+      const activeWars = wars.filter(war => now.isBefore(war.endTime))
+                             .sort((a, b) => a.endTime - b.endTime);
+
+      if (!activeWars.length) {
+        drawStatus('war-status', '진행 중인 전쟁 없음', '', false);
+        return;
+      }
+
+      const { clanName, teamSize, startTime, endTime } = activeWars[0];
+      const others = activeWars.length > 1 ? ` 외 ${activeWars.length - 1}` : '';
+      const isStarted = !now.isBefore(startTime);
+      drawStatus('war-status', `${clanName} ${teamSize} vs ${teamSize}${others}`,
+                 isStarted ? `${formatRemain(endTime)} 남음` : `${formatRemain(startTime)} 후 시작`, isStarted);
+    }
+
+    // 습격전 기간은 모든 클랜이 같아 첫 번째 클랜으로 확인
+    async function drawRaidStatus() {
+      const [clan] = await fetchCapitalClans();
+      const season = clan ? await fetchClanCapitalRaidSeason(clan.tag) : {};
+
+      if (!season.startTime) {
+        drawStatus('raid-status', '시즌 정보 없음', '', false);
+        return;
+      }
+
+      const period = `${dayjs(season.startTime).format('M월 D일')} ~ ${dayjs(season.endTime).format('M월 D일')}`;
+      const isLive = season.state !== 'ended';
+      drawStatus('raid-status', period, isLive ? '진행 중' : '종료', isLive);
+    }
+
+    window.onload = () => {
+      drawNotice();
+      drawWarStatus().catch(() => drawStatus('war-status', '불러오지 못했습니다', '', false));
+      drawRaidStatus().catch(() => drawStatus('raid-status', '불러오지 못했습니다', '', false));
     }
   </script>
 </head>
-<body>
-
-  <div class="home-wrapper">
+<body class="theme-dark">
+  <main class="page home">
     <div class="logo"></div>
 
-    <div class="contents">
-      <div class="notice-area">
-        <div class="notices display-none"></div>
-      </div>
+    <div class="notices display-none"></div>
 
-      <div class="card-group align-items-center flex-row justify-content-center">
-        <div class="card bg-black-2 with-icon color-gold w100p" onclick="renderPage('/hall-of-fame'); return false;">
-          <i class="fa-solid fa-trophy"></i>
-          <p class="tip">명예의전당</p>
-          <i class="fa-solid fa-medal"></i>
-        </div>
-      </div>
-      <div class="card-group menu-information">
-        <div class="title">아카데미 정보</div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('/clan'); return false;">
-            <p class="tip">클랜 목록</p>
-            <p class="second-text"></p>
-          </div>
-        </div>
-
-        <div class="title">아카데미 클랜원</div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('/clan/member'); return false;">
-            <p class="tip">전체 클랜원</p>
-          </div>
-          <div class="card bg-black-2" onclick="renderPage('/hero/equipments'); return false;">
-            <p class="tip">영웅 장비 현황</p>
-            <p class="second-text"></p>
-          </div>
-        </div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('/find/member'); return false;">
-            <p class="tip">클랜원 검색</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-group menu-contents">
-        <div class="title">아카데미 컨텐츠</div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('/clan/war?type=none'); return false;">
-            <p class="tip">클랜전 현황</p>
-            <p class="second-text">(매주 토,월,수 매칭)</p>
-          </div>
-          <div class="card bg-black-2" onclick="renderPage('/capital/raid'); return false;">
-            <p class="tip">습격전 현황</p>
-            <p class="second-text">(매주 금요일 진행)</p>
-          </div>
-        </div>
-        <div class="cards">
-          <div class="card bg-black-2" onclick="renderPage('/clan/league/new'); return false;">
-            <p class="tip">리그전 현황</p>
-            <p class="second-text">(매월 초 진행)</p>
-          </div>
-          <div class="card bg-black-2" onclick="renderPage('/clan-game'); return false;">
-            <p class="tip">클랜게임 현황</p>
-            <p class="second-text">(매월 22일 ~ 28일 진행)</p>
-          </div>
-        </div>
-      </div>
-
+    <h2 class="section-title">지금</h2>
+    <div class="status-list panel">
+      <a class="status" id="war-status" href="/clan/war?type=none">
+        <span class="kind">클랜전</span>
+        <span class="summary">확인 중</span>
+        <span class="state"></span>
+      </a>
+      <a class="status" id="raid-status" href="/capital/raid">
+        <span class="kind">습격전</span>
+        <span class="summary">확인 중</span>
+        <span class="state"></span>
+      </a>
     </div>
 
-  </div>
+    <a class="menu-card panel gold" href="/hall-of-fame">
+        <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+        <span><strong>명예의전당</strong></span>
+      </a>
 
+    <h2 class="section-title">클랜</h2>
+    <nav class="menu">
+      <a class="menu-card panel" href="/clan">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span><strong>클랜 목록</strong></span>
+      </a>
+      <a class="menu-card panel" href="/clan/member">
+        <i class="fa-solid fa-users" aria-hidden="true"></i>
+        <span><strong>전체 클랜원</strong></span>
+      </a>
+      <a class="menu-card panel" href="/find/member">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <span><strong>클랜원 검색</strong></span>
+      </a>
+      <a class="menu-card panel" href="/hero/equipments">
+        <i class="fa-solid fa-hammer" aria-hidden="true"></i>
+        <span><strong>영웅 장비</strong></span>
+      </a>
+    </nav>
+
+    <h2 class="section-title">컨텐츠</h2>
+    <nav class="menu">
+      <a class="menu-card panel" href="/clan/war?type=none">
+        <i class="fa-solid fa-khanda" aria-hidden="true"></i>
+        <span><strong>클랜전</strong><small>매일 진행</small></span>
+      </a>
+      <a class="menu-card panel" href="/capital/raid">
+        <i class="fa-solid fa-chess-rook" aria-hidden="true"></i>
+        <span><strong>습격전</strong><small>매주 금요일 시작</small></span>
+      </a>
+      <a class="menu-card panel" href="/clan/league/new">
+        <i class="fa-solid fa-ranking-star" aria-hidden="true"></i>
+        <span><strong>리그전</strong><small>매월 초 진행</small></span>
+      </a>
+      <a class="menu-card panel" href="/clan-game">
+        <i class="fa-solid fa-dice" aria-hidden="true"></i>
+        <span><strong>클랜게임</strong><small>매월 22일 ~ 28일</small></span>
+      </a>
+    </nav>
+  </main>
 </body>
 <template id="notice-template">
   <div class="notice cursor-pointer" onclick="renderNoticeDetail(this);">
     <div class="slide-animation">
       <div class="label">{TYPE}</div>
       <div class="text">{TEXT}</div>
-      <div class="timer" style="margin-left: 3px; color: red; font-size: 12px;"></div>
+      <div class="timer"></div>
     </div>
   </div>
 </template>

@@ -15,7 +15,7 @@
 > 
 > Spring Boot 3.2.4<br/>
 > JDK 17<br/>
-> H2 Database<br/>
+> MySQL 8.4<br/>
 > JPA + QueryDSL<br/>
 > HTML, javascript, jQuery, CSS<br/>
 
@@ -37,19 +37,25 @@
 
 # 실행
 
-## step 1.
+## 서버 (Docker)
+가계부(household-ledger)의 MySQL 과 Cloudflare 터널을 함께 쓰므로 가계부를 먼저 켠다.
 ```bash
-gradle clean build -x test
+cp .env.example .env     # 값 입력
+./scripts/setup-db.sh    # coc 스키마와 전용 계정 생성
+docker compose up -d --build --wait
 ```
-## step 2.
+Cloudflare 설정
+1. `coc` 서브도메인에 Access 를 걸고 본인 이메일만 허용한다. (조회 화면은 로그인 없이 열리므로 터널 연결보다 먼저 한다)
+2. 기존 터널에 `coc` 서브도메인을 추가하고 서비스를 `http://coc-app:8080` 으로 지정한다.
+
+## 로컬
+MySQL 8.4 를 `127.0.0.1:3308` 에 `coc` 스키마로 띄운 뒤 실행한다. 다른 주소는 `DB_URL` 로 지정한다.
 ```bash
-java -jar -DCOC_API_KEY={COC_API_KEY} -DDB_USERNAME={DB_USERNAME} -DDB_PASSWORD={DB_PASSWORD} -DADMIN_ID={ADMIN_ID} -DADMIN_PASSWORD={ADMIN_PASSWORD} build/libs/clash-of-clan.jar
+./gradlew clean bootJar
+COC_API_KEY=... DB_USERNAME=... DB_PASSWORD=... ADMIN_ID=... ADMIN_PASSWORD=... java -jar build/libs/clash-of-clan.jar
 ```
-> COC_API_KEY: Clash of Clan API 연동 발급 키<br/>
-> DB_USERNAME: database username<br/>
-> DB_PASSWORD: database password<br/>
-> ADMIN_ID: 운영 기능 로그인 아이디<br/>
-> ADMIN_PASSWORD: 운영 기능 로그인 비밀번호
+> COC_API_KEY: Clash of Clan API 연동 발급 키 (등록한 공인 IP 에서만 동작)<br/>
+> ADMIN_ID, ADMIN_PASSWORD: 운영 기능 로그인 계정
 
 # 편의 기능 목록
 ![img.png](sample/img.png)

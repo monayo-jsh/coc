@@ -42,3 +42,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### 비밀값
+.env

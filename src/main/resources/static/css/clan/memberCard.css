@@ -382,3 +382,69 @@
   font-size: 13px;
   cursor: pointer;
 }
+
+/* 업그레이드 진행률 */
+.upgrade-summary {
+  margin-bottom: 14px;
+
+  .progress {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 4px 6px;
+  }
+
+  .name { color: var(--text-sub); font-size: 12px; }
+  .percent { color: var(--text); font-size: 13px; }
+  .complete .percent { color: var(--gold); }
+
+  .bar {
+    grid-column: 1 / -1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--line);
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background-color: var(--text);
+    }
+  }
+
+  .complete .bar span { background-color: var(--gold); }
+
+  .total-progress {
+    margin-bottom: 12px;
+
+    .name { color: var(--text); font-size: 13px; font-weight: 600; }
+    .percent { font-size: 20px; }
+    .bar { height: 8px; border-radius: 4px; }
+  }
+
+  .type-progress {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px 16px;
+  }
+
+  .progress-note {
+    margin: 10px 0 12px;
+    color: var(--text-sub);
+    font-size: 11px;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+  }
+
+  dt { color: var(--text-sub); font-size: 11px; }
+  dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; }
+}

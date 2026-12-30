@@ -54,6 +54,7 @@ public class Player {
     private List<PlayerHeroEquipment> heroEquipments; // 영웅장비 목록
 
     private List<PlayerSpell> spells; // 마법 목록
+    private List<PlayerUnit> units; // 유닛 목록
     private List<PlayerPet> pets; // 펫 목록
     private List<PlayerSiegeMachine> siegeMachines; // 시즈머신 목록
 
@@ -107,6 +108,7 @@ public class Player {
         changeHero(latestPlayer.getHeroes());
         changeHeroEquipments(latestPlayer.getHeroEquipments());
         changeSpells(latestPlayer.getSpells());
+        changeUnits(latestPlayer.getUnits());
         changePets(latestPlayer.getPets());
         changeSiegeMachines(latestPlayer.getSiegeMachines());
     }
@@ -126,6 +128,24 @@ public class Player {
 
             // 정보 현행화
             findOrigSiegeMachine.changeInfo(newSiegeMachine);
+        }
+    }
+
+    private void changeUnits(List<PlayerUnit> newUnits) {
+        Map<String, PlayerUnit> origUnitMap = this.units.stream()
+                                                     .collect(Collectors.toMap(PlayerUnit::getName, unit -> unit));
+
+        for(PlayerUnit newUnit : newUnits) {
+            // 기존 정보 조회
+            PlayerUnit findOrigUnit = origUnitMap.get(newUnit.getName());
+            if (findOrigUnit == null) {
+                // 기존 정보 없으면 추가
+                this.units.add(newUnit);
+                continue;
+            }
+
+            // 정보 현행화
+            findOrigUnit.changeInfo(newUnit);
         }
     }
 
@@ -269,6 +289,7 @@ public class Player {
         private List<PlayerHeroEquipment> heroEquipments = new ArrayList<>(); // 영웅장비 목록
 
         private List<PlayerSpell> spells = new ArrayList<>(); // 마법 목록
+        private List<PlayerUnit> units = new ArrayList<>(); // 유닛 목록
         private List<PlayerPet> pets = new ArrayList<>(); // 펫 목록
         private List<PlayerSiegeMachine> siegeMachines = new ArrayList<>(); // 시즈머신 목록
 
@@ -295,6 +316,7 @@ public class Player {
             this.heroes.forEach(hero -> hero.assignPlayerTagIfAbsent(tag));
             this.heroEquipments.forEach(heroEquipment -> heroEquipment.assignPlayerTagIfAbsent(tag));
             this.spells.forEach(spell -> spell.assignPlayerTagIfAbsent(tag));
+            this.units.forEach(unit -> unit.assignPlayerTagIfAbsent(tag));
             this.pets.forEach(pet -> pet.assignPlayerTagIfAbsent(tag));
             this.siegeMachines.forEach(siegeMachine -> siegeMachine.assignPlayerTagIfAbsent(tag));
         }

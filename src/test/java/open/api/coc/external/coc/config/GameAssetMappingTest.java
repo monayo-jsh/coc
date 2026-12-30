@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import open.api.coc.clans.clean.domain.player.config.PetConfig;
 import open.api.coc.clans.clean.domain.player.config.SiegeMachineConfig;
 import open.api.coc.clans.clean.domain.player.config.SpellConfig;
+import open.api.coc.clans.clean.domain.player.config.UnitConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +48,11 @@ class GameAssetMappingTest {
 
     private <T> List<String> names(T[] values, java.util.function.Function<T, String> getName) {
         return Arrays.stream(values).map(getName).filter(name -> !"unknown".equals(name)).toList();
+    }
+
+    @Test
+    void 유닛() throws IOException {
+        assertImages("unit.css", ".img-icon.", names(UnitConfig.values(), UnitConfig::getName));
     }
 
     private void assertImages(String cssFile, String selector, List<String> names) throws IOException {

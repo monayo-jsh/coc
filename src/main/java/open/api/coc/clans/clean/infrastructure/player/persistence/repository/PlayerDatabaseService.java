@@ -1,11 +1,14 @@
 package open.api.coc.clans.clean.infrastructure.player.persistence.repository;
 
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import open.api.coc.clans.clean.domain.player.model.Player;
+import open.api.coc.clans.clean.domain.player.model.UpgradeType;
 import open.api.coc.clans.clean.domain.player.model.dto.PlayerSearchQuery;
 import open.api.coc.clans.clean.domain.player.repository.PlayerRepository;
 import open.api.coc.clans.clean.infrastructure.clan.persistence.repository.JpaClanRepository;
@@ -20,6 +23,7 @@ import open.api.coc.clans.clean.infrastructure.player.persistence.mapper.PlayerH
 import open.api.coc.clans.clean.infrastructure.player.persistence.mapper.PlayerHeroEquipmentEntityMapper;
 import open.api.coc.clans.clean.infrastructure.player.persistence.mapper.PlayerSpellEntityMapper;
 import open.api.coc.clans.clean.infrastructure.player.persistence.mapper.PlayerTroopsEntityMapper;
+import open.api.coc.clans.clean.infrastructure.player.persistence.repository.JpaPlayerRepository.TroopMaxLevel;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -68,6 +72,31 @@ public class PlayerDatabaseService implements PlayerRepository {
     }
 
     @Override
+    public Map<UpgradeType, Integer> findUpgradeMaxLevels() {
+        Map<UpgradeType, Integer> maxLevels = new EnumMap<>(UpgradeType.class);
+        maxLevels.put(UpgradeType.HERO, sum(jpaPlayerRepository.findHeroMaxLevels()));
+        maxLevels.put(UpgradeType.HERO_EQUIPMENT, sum(jpaPlayerRepository.findHeroEquipmentMaxLevels()));
+        maxLevels.put(UpgradeType.SPELL, sum(jpaPlayerRepository.findSpellMaxLevels()));
+
+        for (TroopMaxLevel troop : jpaPlayerRepository.findTroopMaxLevels()) {
+            UpgradeType type = switch (troop.getType()) {
+                case ELIXIR, DARK_ELIXIR -> UpgradeType.UNIT;
+                case SQUAD -> UpgradeType.SQUAD;
+                case PET -> UpgradeType.PET;
+                case SIEGE_MACHINE -> UpgradeType.SIEGE_MACHINE;
+                case SUPER_TROOP, UNKNOWN -> null; // 진행률 대상 아님
+            };
+            if (type != null) maxLevels.merge(type, troop.getMaxLevel(), Integer::sum);
+        }
+
+        return maxLevels;
+    }
+
+    private int sum(List<Integer> levels) {
+        return levels.stream().mapToInt(Integer::intValue).sum();
+    }
+
+    @Override
     public boolean exists(String playerTag) {
         return jpaPlayerRepository.existsById(playerTag);
     }
@@ -102,9 +131,10 @@ public class PlayerDatabaseService implements PlayerRepository {
         playerEntity.changeSpells(spellEntities);
 
         // 플레이어 유닛 매핑
+        List<PlayerTroopsEntity> unitEntities = newPlayer.getUnits().stream().map(troopsEntityMapper::toPlayerUnitEntity).toList();
         List<PlayerTroopsEntity> petEntities = newPlayer.getPets().stream().map(troopsEntityMapper::toPlayerPetEntity).toList();
         List<PlayerTroopsEntity> siegeMachineEntities = newPlayer.getSiegeMachines().stream().map(troopsEntityMapper::toPlayerSiegeMachineEntity).toList();
-        List<PlayerTroopsEntity> troopsEntities = Stream.of(petEntities, siegeMachineEntities).flatMap(Collection::stream).toList();
+        List<PlayerTroopsEntity> troopsEntities = Stream.of(unitEntities, petEntities, siegeMachineEntities).flatMap(Collection::stream).toList();
         playerEntity.changeTroops(troopsEntities);
 
         // 플레이어 유무 확인

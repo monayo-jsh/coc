@@ -20,6 +20,7 @@ import open.api.coc.clans.clean.domain.league.model.League;
 import open.api.coc.clans.clean.domain.league.service.LeagueService;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
 import open.api.coc.clans.clean.domain.player.model.Player;
+import open.api.coc.clans.clean.domain.player.model.UpgradeProgress;
 import open.api.coc.clans.clean.domain.player.model.PlayerRecordHistory;
 import open.api.coc.clans.clean.domain.player.model.dto.PlayerLegendRecordTargetDTO;
 import open.api.coc.clans.clean.domain.player.model.dto.RankingHeroEquipmentDTO;
@@ -102,7 +103,7 @@ public class PlayerUseCase {
             league = leagueMap.get(player.getLeagueId());
         }
 
-        return playerUseCaseMapper.toPlayerResponse(player, clan, league);
+        return playerUseCaseMapper.toPlayerResponse(player, clan, league, null);
     }
 
     @Transactional(readOnly = true)
@@ -117,10 +118,14 @@ public class PlayerUseCase {
         Player player = playerService.findByIdOrThrow(playerTag);
 
         // 응답한다.
-        return mapToPlayerResponse(player);
+        return mapToPlayerResponse(player, playerService.getUpgradeProgress(player));
     }
 
     private PlayerResponse mapToPlayerResponse(Player player) {
+        return mapToPlayerResponse(player, null);
+    }
+
+    private PlayerResponse mapToPlayerResponse(Player player, UpgradeProgress upgradeProgress) {
         // 플레이어 클랜 정보를 조회한다.
         Clan clan = null;
         if (player.isJoinedClan()) {
@@ -136,7 +141,7 @@ public class PlayerUseCase {
             league = leagueService.findById(player.getLeagueId());
         }
 
-        return playerUseCaseMapper.toPlayerResponse(player, clan, league);
+        return playerUseCaseMapper.toPlayerResponse(player, clan, league, upgradeProgress);
     }
 
     @Transactional

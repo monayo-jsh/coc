@@ -9,6 +9,7 @@ import open.api.coc.clans.clean.domain.league.mapper.LeagueMapper;
 import open.api.coc.clans.clean.domain.league.model.League;
 import open.api.coc.clans.clean.domain.player.model.Player;
 import open.api.coc.clans.clean.domain.player.model.PlayerHeroEquipment;
+import open.api.coc.clans.clean.domain.player.model.UpgradeProgress;
 import open.api.coc.clans.clean.domain.player.model.PlayerRecordHistory;
 import open.api.coc.clans.clean.domain.player.model.dto.RankingHeroEquipmentDTO;
 import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
@@ -36,7 +37,8 @@ public interface PlayerUseCaseMapper {
     @Mapping(target = "name", source = "player.name")
     @Mapping(target = "clan", source = "clan")
     @Mapping(target = "league", source = "league")
-    PlayerResponse toPlayerResponse(Player player, Clan clan, League league);
+    @Mapping(target = "upgradeProgress", source = "upgradeProgress")
+    PlayerResponse toPlayerResponse(Player player, Clan clan, League league, UpgradeProgress upgradeProgress);
 
     @Mapping(target = "playerTag", source = "playerTag")
     @Mapping(target = "supportYn", source = "request.supportYn")

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import open.api.coc.clans.clean.domain.player.model.Player;
 import open.api.coc.clans.clean.domain.player.model.PlayerPet;
+import open.api.coc.clans.clean.domain.player.model.PlayerUnit;
 import open.api.coc.clans.clean.domain.player.model.PlayerSiegeMachine;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerTroopsEntity;
@@ -45,6 +46,7 @@ public abstract class PlayerEntityMapper {
     @Mapping(target = "heroes", ignore = true)
     @Mapping(target = "heroEquipments", ignore = true)
     @Mapping(target = "spells", ignore = true)
+    @Mapping(target = "units", ignore = true)
     @Mapping(target = "pets", ignore = true)
     @Mapping(target = "siegeMachines", ignore = true)
     public abstract Player toPlayerOnly(PlayerEntity playerEntity);
@@ -52,6 +54,7 @@ public abstract class PlayerEntityMapper {
     @Mapping(target = "tag", source = "playerTag")
     @Mapping(target = "clanTag", source = "clan.tag")
     @Mapping(target = "leagueId", source = "league.id")
+    @Mapping(target = "units", source = "troops", qualifiedByName = "mapUnits")
     @Mapping(target = "pets", source = "troops", qualifiedByName = "mapPets")
     @Mapping(target = "siegeMachines", source = "troops", qualifiedByName = "mapSiegeMachines")
     public abstract Player toPlayer(PlayerEntity playerEntity);
@@ -60,6 +63,7 @@ public abstract class PlayerEntityMapper {
     @Mapping(target = "clanTag", source = "clan.tag")
     @Mapping(target = "leagueId", source = "league.id")
     @Mapping(target = "spells", ignore = true)
+    @Mapping(target = "units", ignore = true)
     @Mapping(target = "pets", ignore = true)
     @Mapping(target = "siegeMachines", ignore = true)
     public abstract Player toSummarizedPlayer(PlayerEntity playerEntity);
@@ -68,6 +72,14 @@ public abstract class PlayerEntityMapper {
     protected void afterMappingToPlayer(PlayerEntity playerEntity, @MappingTarget Player.PlayerBuilder playerBuilder) {
         if (playerBuilder == null) return;
         playerBuilder.mappingHeroWearEquipments();
+    }
+
+    @Named(value = "mapUnits")
+    protected List<PlayerUnit> mapUnits(List<PlayerTroopsEntity> troopsEntities) {
+        return troopsEntities.stream()
+                             .filter(PlayerTroopsEntity::isUnit)
+                             .map(playerTroopsEntityMapper::toPlayerUnit)
+                             .collect(Collectors.toList());
     }
 
     @Named(value = "mapPets")

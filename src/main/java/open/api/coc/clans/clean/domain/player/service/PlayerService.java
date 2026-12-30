@@ -8,6 +8,7 @@ import open.api.coc.clans.clean.domain.player.exception.PlayerAlreadyExistsExcep
 import open.api.coc.clans.clean.domain.player.exception.PlayerNotFoundException;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
 import open.api.coc.clans.clean.domain.player.model.Player;
+import open.api.coc.clans.clean.domain.player.model.UpgradeProgress;
 import open.api.coc.clans.clean.domain.player.model.dto.PlayerSearchQuery;
 import open.api.coc.clans.clean.domain.player.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,11 @@ public class PlayerService {
         return playerTags.stream()
                          .filter(playerTag -> !existsPlayerTags.contains(playerTag))
                          .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public UpgradeProgress getUpgradeProgress(Player player) {
+        return UpgradeProgress.of(player, playerRepository.findUpgradeMaxLevels());
     }
 
     @Transactional(readOnly = true)

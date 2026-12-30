@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/css/townhall.css" />
   <link rel="stylesheet" href="/css/hero.css" />
   <link rel="stylesheet" href="/css/heroEquipment.css" />
+  <link rel="stylesheet" href="/css/unit.css" />
   <link rel="stylesheet" href="/css/pet.css" />
   <link rel="stylesheet" href="/css/siegemachine.css" />
   <link rel="stylesheet" href="/css/spell.css" />
@@ -263,12 +264,12 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'more-button';
-      button.textContent = '펫·시즈머신·마법 더 보기';
+      button.textContent = '진행률·유닛·펫·마법 더 보기';
       button.onclick = () => loadDetail(memberElement);
       return button;
     }
 
-    // 목록은 가볍게 받고, 펫·시즈머신·마법은 펼친 사람만 불러온다
+    // 목록은 가볍게 받고, 진행률·유닛·펫·시즈머신·마법은 펼친 사람만 불러온다
     async function loadDetail(memberElement) {
       const { player } = memberElement;
       const moreButton = memberElement.querySelector('.more-button');
@@ -280,8 +281,8 @@
       }
 
       try {
-        const { heroEquipments, pets, siegeMachines, spells } = await fetchPlayerDetail(player.tag);
-        Object.assign(player, { heroEquipments, pets, siegeMachines, spells, isDetailLoaded: true });
+        const { heroEquipments, units, pets, siegeMachines, spells, upgradeProgress } = await fetchPlayerDetail(player.tag);
+        Object.assign(player, { heroEquipments, units, pets, siegeMachines, spells, upgradeProgress, isDetailLoaded: true });
 
         const detailElement = memberElement.querySelector('.member-detail');
         detailElement.replaceChildren();
@@ -295,10 +296,50 @@
       }
     }
 
-    function renderDetail(detailElement, { heroEquipments, pets, siegeMachines, spells }) {
+    const UPGRADE_NAMES = { HERO: '영웅', HERO_EQUIPMENT: '장비', UNIT: '유닛', SQUAD: '스쿼드', PET: '펫', SIEGE_MACHINE: '시즈머신', SPELL: '마법' };
+
+    function createProgress(name, { percent, level, maxLevel }) {
+      const progress = copyTemplateById('member-progress').querySelector('.progress');
+      progress.classList.toggle('complete', percent >= 100);
+      progress.querySelector('.name').textContent = name;
+      progress.querySelector('.percent').textContent = `${percent}%`;
+
+      const bar = progress.querySelector('.bar');
+      bar.setAttribute('aria-label', `${name} 진행률`);
+      bar.setAttribute('aria-valuenow', percent);
+      bar.firstElementChild.style.width = `${percent}%`;
+      settingTooltip(progress, `레벨 ${level.toLocaleString()} / ${maxLevel.toLocaleString()}`);
+      return progress;
+    }
+
+    function renderProgress(detailElement, player) {
+      const { upgradeProgress, bestTrophies, warStars, attackWins, defenseWins } = player;
+      if (!upgradeProgress) return;
+
+      const section = copyTemplateById('upgrade-summary');
+      section.querySelector('.total-progress').appendChild(createProgress('업그레이드 진행률', upgradeProgress));
+      upgradeProgress.items.forEach((item) => section.querySelector('.type-progress').appendChild(createProgress(UPGRADE_NAMES[item.type] ?? item.type, item)));
+
+      const settingText = (selector, value) => section.querySelector(selector).textContent = Number(value ?? 0).toLocaleString();
+      settingText('.best-trophies', bestTrophies);
+      settingText('.war-stars', warStars);
+      settingText('.attack-wins', attackWins);
+      settingText('.defense-wins', defenseWins);
+      detailElement.appendChild(section);
+    }
+
+    function renderDetail(detailElement, player) {
+      const { heroEquipments, units, pets, siegeMachines, spells } = player;
+      renderProgress(detailElement, player);
+
       const equipments = [...(heroEquipments ?? [])].sort((a, b) => a.heroCode - b.heroCode);
       for (const [heroName, values] of convertArrayToMapByKey(equipments, 'heroName', true)) {
         renderUnits(detailElement, convertHeroKoreanName(heroName), values.sort((a, b) => b.code - a.code));
+      }
+
+      const unitMap = convertArrayToMapByKey(units ?? [], 'type', true);
+      for (const [type, title] of Object.entries({ ELIXIR: '일반유닛', DARK_ELIXIR: '암흑유닛', SQUAD: '스쿼드' })) {
+        renderUnits(detailElement, title, sortedByOrder(unitMap.get(type) ?? []));
       }
 
       renderUnits(detailElement, '펫', sortedByOrder(pets ?? []));
@@ -716,6 +757,28 @@
     </div>
   </div>
 </template>
+<template id="member-progress">
+  <div class="progress">
+    <span class="name"></span>
+    <strong class="percent"></strong>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  </div>
+</template>
+
+<template id="upgrade-summary">
+  <section class="upgrade-summary">
+    <div class="total-progress"></div>
+    <div class="type-progress"></div>
+    <p class="progress-note">게임 내 최고 레벨 기준 · 건물과 방어 시설 제외</p>
+    <dl>
+      <div><dt>최고 트로피</dt><dd class="best-trophies"></dd></div>
+      <div><dt>전쟁 별</dt><dd class="war-stars"></dd></div>
+      <div><dt>공격 승리</dt><dd class="attack-wins"></dd></div>
+      <div><dt>방어 승리</dt><dd class="defense-wins"></dd></div>
+    </dl>
+  </section>
+</template>
+
 <template id="member-units">
   <section>
     <h3></h3>

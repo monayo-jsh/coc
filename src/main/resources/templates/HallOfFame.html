@@ -184,6 +184,16 @@
   <header class="page-header">
     <a class="back" href="/">홈</a>
     <h1>명예의전당</h1>
+    <button class="info-button" type="button" popovertarget="data-info" aria-label="갱신 주기 안내">i</button>
+    <div id="data-info" class="data-info" popover>
+      <strong>갱신 주기</strong>
+      <dl>
+        <div><dt>개인 · 리그</dt><dd>5분마다</dd></div>
+        <div><dt>개인 · 공격</dt><dd>1시간마다</dd></div>
+        <div><dt>습격전</dt><dd>습격전 화면을 열 때, 종료 후</dd></div>
+        <div><dt>클랜전 · 리그전</dt><dd>10분마다</dd></div>
+      </dl>
+    </div>
   </header>
 
   <div class="segment tabs">
@@ -193,10 +203,10 @@
     <label><input type="radio" name="tab" value="league" onchange="showTab(this.value);"><span>리그전</span></label>
   </div>
 
-  <section data-tab="personal"><div class="filters"></div><p class="data-notice">트로피는 5분, 공격 성적은 1시간마다 갱신됩니다</p><div class="ranking"><div class="empty-message">불러오는 중</div></div></section>
-  <section data-tab="raid" hidden><div class="filters"></div><p class="data-notice">습격전 화면을 열 때와 종료 후에 갱신됩니다</p><div class="ranking"></div></section>
-  <section data-tab="war" hidden><div class="filters"></div><p class="data-notice">클랜전 화면을 열 때와 종료 후에 갱신됩니다</p><div class="ranking"></div></section>
-  <section data-tab="league" hidden><div class="filters"></div><p class="data-notice">리그전 화면을 열 때와 종료 후에 갱신됩니다</p><div class="ranking"></div></section>
+  <section data-tab="personal"><div class="filters"></div><div class="ranking"><div class="empty-message">불러오는 중</div></div></section>
+  <section data-tab="raid" hidden><div class="filters"></div><div class="ranking"></div></section>
+  <section data-tab="war" hidden><div class="filters"></div><div class="ranking"></div></section>
+  <section data-tab="league" hidden><div class="filters"></div><div class="ranking"></div></section>
 </div>
 </body>
 </html>

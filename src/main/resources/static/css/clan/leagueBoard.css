@@ -1,6 +1,6 @@
 /* 리그전 현황 (theme.css, warBoard.css 와 함께 사용) */
 .league-card {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   overflow: hidden;
 
   .identity {

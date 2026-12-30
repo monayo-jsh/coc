@@ -278,10 +278,18 @@
     }
 
     function render() {
-      const active = clans.filter(({ tag }) => leagues.get(tag).mine);
-      const cards = active.map(clan => createLeagueCard(clan, leagues.get(clan.tag)));
+      const active = clans.filter(({ tag }) => leagues.get(tag)?.mine);
+      const cards = active.map((clan) => {
+        // 다른 클랜이 도착해도 펼쳐 둔 카드는 그대로 둔다
+        const league = leagues.get(clan.tag);
+        league.card ??= createLeagueCard(clan, league);
+        return league.card;
+      });
 
-      const idleClans = clans.filter(({ tag }) => !leagues.get(tag).mine);
+      const pendingClans = clans.filter(({ tag }) => !leagues.has(tag));
+      cards.push(...pendingClans.map(clan => createClanLoadingCard(clan, clan.warLeague)));
+
+      const idleClans = clans.filter(({ tag }) => leagues.has(tag) && !leagues.get(tag).mine);
       if (idleClans.length) {
         const idle = createElement('div', 'idle-clans panel');
         for (const { tag, name } of idleClans) {
@@ -292,6 +300,7 @@
         cards.push(idle);
       }
       renderTab('progress', cards, '등록된 클랜이 없습니다');
+      if (pendingClans.length) return; // 나머지 탭은 모든 클랜을 합쳐 보여주므로 다 받은 뒤 그린다
 
       const missing = active.flatMap(({ tag }) => leagues.get(tag).mine.rounds.filter(({ state }) => state === 'inWar')
                                                          .map(round => createMissing(tag, { ...round, optionalTags: new Set() })))
@@ -317,6 +326,7 @@
       clans = (warClans ?? []).sort((a, b) => getLeagueId(b) - getLeagueId(a) || a.order - b.order);
 
       // 클랜마다 전쟁을 최대 28건 조회하므로 한 클랜씩 처리
+      render();
       for (const clan of clans) {
         try {
           leagues.set(clan.tag, await loadLeague(clan));
@@ -324,8 +334,8 @@
           console.error(error);
           leagues.set(clan.tag, { reason: '정보를 불러오지 못함' });
         }
+        render();
       }
-      render();
     }
   </script>
 </head>

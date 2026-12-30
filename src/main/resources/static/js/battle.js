@@ -44,3 +44,14 @@ function createSegment(name, options, onChange) {
   });
   return segment;
 }
+
+// 게임에서 조회하는 동안 자리를 잡아 두는 클랜 카드
+function createClanLoadingCard({ name }, league) {
+  const card = createElement('article', 'clan-loading panel');
+  card.setAttribute('aria-busy', true);
+  const identity = createElement('div', 'identity');
+  identity.appendChild(createElement('h2', 'name', name));
+  if (league) identity.appendChild(createElement('div', 'meta', convLeagueName(league.name)));
+  card.append(identity, createElement('span', 'loading-text', '불러오는 중'));
+  return card;
+}

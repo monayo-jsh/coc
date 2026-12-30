@@ -51,10 +51,16 @@
       const idleClans = clans.filter(({ tag }) => wars.has(tag) && !isActive(wars.get(tag)));
 
       const progress = document.querySelector('[data-tab=progress]');
-      progress.replaceChildren(...activeClans.map(({ tag }) => createWarCard(tag, wars.get(tag), async () => {
-        await loadWar(tag);
-        render();
-      })));
+      const pendingClans = clans.filter(({ tag }) => !wars.has(tag));
+      progress.replaceChildren(...activeClans.map(({ tag }) => {
+        // 다른 클랜이 도착해도 이미 그린 카드는 그대로 둔다
+        const war = wars.get(tag);
+        war.card ??= createWarCard(tag, war, async () => {
+          await loadWar(tag);
+          render();
+        });
+        return war.card;
+      }), ...pendingClans.map(clan => createClanLoadingCard(clan)));
 
       // 전쟁 중이 아닌 클랜은 한 줄로 표시
       if (idleClans.length) {
@@ -72,7 +78,7 @@
       const sections = activeClans.filter(({ tag }) => wars.get(tag).state !== 'preparation')
                                   .map(({ tag }) => createMissing(tag, wars.get(tag)))
                                   .filter(Boolean);
-      missing.replaceChildren(...(sections.length ? sections : [createElement('div', 'empty-message', '남은 공격이 없습니다')]));
+      missing.replaceChildren(...(sections.length ? sections : [createElement('div', 'empty-message', pendingClans.length ? '불러오는 중' : '남은 공격이 없습니다')]));
     }
 
     function showTab(tab) {
@@ -91,8 +97,8 @@
         return;
       }
 
-      await Promise.all(clans.map(({ tag }) => loadWar(tag)));
       render();
+      await Promise.all(clans.map(({ tag }) => loadWar(tag).then(render)));
     }
   </script>
 </head>

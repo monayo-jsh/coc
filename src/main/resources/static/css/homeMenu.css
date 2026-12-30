@@ -99,8 +99,6 @@
 }
 
 .menu-card.gold {
-  margin-top: 12px;
-
   i,
   strong {
     color: var(--gold);

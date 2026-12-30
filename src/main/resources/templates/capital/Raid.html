@@ -157,11 +157,15 @@
       leagueMap = Object.fromEntries((leagues ?? []).map(league => [league.name, league]));
 
       const clans = capitalClans ?? [];
-      const seasons = await Promise.all(clans.map(async ({ tag }) => await fetchClanCapitalRaidSeason(tag) ?? {}));
+      const loadingCards = clans.map(clan => createClanLoadingCard(clan, clan.capitalLeague));
+      renderTab('clans', loadingCards, '등록된 클랜이 없습니다');
 
-      const season = seasons.find(({ startTime }) => startTime);
-      if (season) renderSeason(season);
-      renderTab('clans', clans.map((clan, index) => createRaidCard(clan, seasons[index])), '등록된 클랜이 없습니다');
+      const seasons = await Promise.all(clans.map(async (clan, index) => {
+        const season = await fetchClanCapitalRaidSeason(clan.tag) ?? {};
+        if (season.startTime && document.querySelector('.season').hidden) renderSeason(season);
+        loadingCards[index].replaceWith(createRaidCard(clan, season));
+        return season;
+      }));
 
       const members = clans.flatMap(({ name }, index) => (seasons[index].members ?? []).map(member => ({ ...member, clanName: name })));
       const panel = createElement('div', 'panel');

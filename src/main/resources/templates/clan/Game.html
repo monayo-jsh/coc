@@ -78,9 +78,14 @@
   <header class="page-header">
     <a class="back" href="/">홈</a>
     <h1>클랜게임</h1>
+    <button class="info-button" type="button" popovertarget="data-info" aria-label="갱신 주기 안내">i</button>
+    <div id="data-info" class="data-info" popover>
+      <strong>갱신 주기</strong>
+      <dl>
+        <div><dt>클랜게임 점수</dt><dd>5분마다</dd></div>
+      </dl>
+    </div>
   </header>
-
-  <p class="data-notice">클랜게임 점수는 5분마다 갱신됩니다</p>
 
   <div class="game"><div class="empty-message">불러오는 중</div></div>
 </div>

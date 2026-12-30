@@ -662,6 +662,13 @@
   <header class="page-header">
     <a class="back" href="/">홈</a>
     <h1>클랜원</h1>
+    <button class="info-button" type="button" popovertarget="data-info" aria-label="갱신 주기 안내">i</button>
+    <div id="data-info" class="data-info" popover>
+      <strong>갱신 주기</strong>
+      <dl>
+        <div><dt>클랜원 정보</dt><dd>5분마다</dd></div>
+      </dl>
+    </div>
   </header>
 
   <div id="wifi-loader" class="display-none">
@@ -710,8 +717,6 @@
   <div class="member-summary">
     <div class="label total">전체 <span class="count">0</span></div>
   </div>
-
-  <p class="data-notice">클랜원 정보는 5분마다 갱신됩니다</p>
 
   <div class="clan-members"></div>
 </div>

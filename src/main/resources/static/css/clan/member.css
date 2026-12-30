@@ -428,6 +428,11 @@
   }
 }
 
+/* 착용 장비가 옆 영웅 이미지에 가려지지 않도록 위로 올린다 */
+.hero.active {
+  z-index: 10;
+}
+
 .hero.active .equipment-wrapper {
   display: flex;
 }

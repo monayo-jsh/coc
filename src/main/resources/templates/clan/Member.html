@@ -49,18 +49,21 @@
       // 펼칠 때 한 번만 그린다
       if (isOpen && !detailElement.children.length) {
         renderDetail(detailElement, memberElement.player);
+        if (!memberElement.player.isDetailLoaded) detailElement.appendChild(createMoreButton(memberElement));
       }
 
       detailElement.hidden = !isOpen;
 
       const button = memberElement.querySelector('.detail-button');
-      button.textContent = isOpen ? '접기' : '보유 장비';
+      button.textContent = isOpen ? '접기' : '보유 정보';
       button.setAttribute('aria-expanded', isOpen);
     }
 
     function detailClick(button) {
       const memberElement = button.closest('.member');
-      toggleDetail(memberElement, memberElement.querySelector('.member-detail').hidden);
+      const isOpen = memberElement.querySelector('.member-detail').hidden;
+      toggleDetail(memberElement, isOpen);
+      if (isOpen) loadDetail(memberElement);
     }
 
     // 선택한 영웅이 착용한 장비를 표시하고, 다시 누르면 닫는다
@@ -96,6 +99,8 @@
 
     // 클랜원 검색(/find/member)은 검색어를 입력했을 때만 결과를 표시
     const isSearchMode = location.pathname === '/find/member';
+    // 클랜원 관리(/clan/cms/member/manager)는 등록·삭제를 함께 제공
+    const isManageMode = location.pathname === '/clan/cms/member/manager';
 
     function clearClanMembers() {
       const clanMembers = document.querySelector('.clan-members');
@@ -254,6 +259,42 @@
       detailElement.appendChild(section);
     }
 
+    function createMoreButton(memberElement) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'more-button';
+      button.textContent = '펫·시즈머신·마법 더 보기';
+      button.onclick = () => loadDetail(memberElement);
+      return button;
+    }
+
+    // 목록은 가볍게 받고, 펫·시즈머신·마법은 펼친 사람만 불러온다
+    async function loadDetail(memberElement) {
+      const { player } = memberElement;
+      const moreButton = memberElement.querySelector('.more-button');
+      if (player.isDetailLoaded || moreButton?.disabled) return;
+
+      if (moreButton) {
+        moreButton.disabled = true;
+        moreButton.textContent = '불러오는 중';
+      }
+
+      try {
+        const { heroEquipments, pets, siegeMachines, spells } = await fetchPlayerDetail(player.tag);
+        Object.assign(player, { heroEquipments, pets, siegeMachines, spells, isDetailLoaded: true });
+
+        const detailElement = memberElement.querySelector('.member-detail');
+        detailElement.replaceChildren();
+        renderDetail(detailElement, player);
+      } catch (error) {
+        console.error(error);
+        if (moreButton) {
+          moreButton.disabled = false;
+          moreButton.textContent = '불러오지 못했습니다. 다시 시도';
+        }
+      }
+    }
+
     function renderDetail(detailElement, { heroEquipments, pets, siegeMachines, spells }) {
       const equipments = [...(heroEquipments ?? [])].sort((a, b) => a.heroCode - b.heroCode);
       for (const [heroName, values] of convertArrayToMapByKey(equipments, 'heroName', true)) {
@@ -267,6 +308,11 @@
       for (const [type, values] of Array.from(spellMap).reverse()) {
         renderUnits(detailElement, `${convertNameByType(type)}마법`, sortedByOrder(values));
       }
+
+      // 이름은 이미지가 없는 아이콘에만 대신 표시
+      detailElement.querySelectorAll('.img-icon').forEach((icon) => {
+        if (getComputedStyle(icon).backgroundImage !== 'none') delete icon.dataset.name;
+      });
 
       if (!detailElement.children.length) detailElement.textContent = '보유 정보가 없습니다';
     }
@@ -338,6 +384,7 @@
 
       members.forEach((player) => {
         const memberElement = renderMember(player);
+        if (isManageMode) memberElement.querySelector('.member-actions').appendChild(createActionButton('삭제', () => removeMember(player), 'remove-button'));
         memberElement.classList.add('effects-paused');
         clanMembersElement.appendChild(memberElement);
         effectObserver.observe(memberElement);
@@ -484,7 +531,78 @@
       });
     }
 
+    // 클랜원 등록·삭제 (관리 모드)
+    function createActionButton(text, onclick, className = '') {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `ghost-button ${className}`;
+      button.textContent = text;
+      button.onclick = onclick;
+      return button;
+    }
+
+    async function removeMember(player) {
+      if (!confirm(`${player.name}(${player.tag}) 클랜원을 삭제하시겠습니까 ?`)) return;
+
+      if (!await deleteMember(player.tag)) {
+        alert('삭제하지 못했습니다.');
+        return;
+      }
+      members.splice(members.findIndex(({ tag }) => tag === player.tag), 1);
+      refreshRenderingMembers();
+    }
+
+    async function addMember(tag) {
+      const player = await registerMember(tag);
+      if (!player) return;
+
+      document.querySelector('.register-result').replaceChildren();
+      document.querySelector('.register-form').reset();
+      members.push(player);
+      refreshRenderingMembers();
+    }
+
+    async function searchPlayer(event) {
+      event.preventDefault();
+      const tag = `#${event.target.elements.tag.value.trim().replace(/^#/, '').toUpperCase()}`;
+      const result = document.querySelector('.register-result');
+      const showMessage = (text) => {
+        const message = document.createElement('div');
+        message.className = 'empty-message';
+        message.textContent = text;
+        result.replaceChildren(message);
+      };
+
+      if (members.some(member => member.tag === tag)) {
+        showMessage('이미 등록된 클랜원입니다');
+        return;
+      }
+
+      showMessage('찾는 중');
+      try {
+        const memberElement = renderMember(await findPlayerFromExternal(tag));
+        const button = createActionButton('클랜원으로 등록', async () => {
+          button.disabled = true; // 중복 등록 방지
+          await addMember(tag);
+          button.disabled = false;
+        }, 'register-button');
+        memberElement.querySelector('.member-actions').replaceChildren(button);
+        result.replaceChildren(memberElement);
+      } catch (error) {
+        showMessage('플레이어를 찾지 못했습니다. 태그를 확인해주세요');
+      }
+    }
+
     window.onload = async () => {
+      if (isManageMode) {
+        document.title = '클랜원 관리';
+        document.querySelector('.page-header h1').textContent = '클랜원 관리';
+        const back = document.querySelector('.page-header .back');
+        back.href = '/clan/cms';
+        back.textContent = '운영';
+        document.querySelector('.member-register').hidden = false;
+      }
+
       if (isSearchMode) {
         document.title = '클랜원 검색';
         document.querySelector('.page-header h1').textContent = '클랜원 검색';
@@ -521,6 +639,14 @@
     </svg>
     <div class="text" data-text="Searching"></div>
   </div>
+
+  <section class="member-register" hidden>
+    <form class="register-form" onsubmit="searchPlayer(event);">
+      <input name="tag" placeholder="등록할 플레이어 태그 (#ABC123)" aria-label="등록할 플레이어 태그" autocomplete="off" required>
+      <button type="submit">찾기</button>
+    </form>
+    <div class="register-result"></div>
+  </section>
 
   <div class="member-toolbar">
     <div class="segment">
@@ -571,7 +697,7 @@
 
     <div class="member-detail" hidden></div>
     <div class="member-actions">
-      <button class="ghost-button detail-button" type="button" aria-expanded="false" onclick="detailClick(this);">보유 장비</button>
+      <button class="ghost-button detail-button" type="button" aria-expanded="false" onclick="detailClick(this);">보유 정보</button>
       <a class="ghost-button record-link">리그 기록</a>
     </div>
   </article>

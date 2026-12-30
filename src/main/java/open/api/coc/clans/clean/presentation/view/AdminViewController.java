@@ -35,7 +35,7 @@ public class AdminViewController {
     /** 클랜원 관리 */
     @GetMapping("/member/manager")
     public String memberManager() {
-        return "cms/MemberManager";
+        return "clan/Member"; // 클랜원 화면의 관리 모드
     }
 
     /** 지원계정 관리 */

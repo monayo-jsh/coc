@@ -60,6 +60,12 @@ async function fetchAllPlayerTags() {
                     });
 }
 
+async function fetchPlayerDetail(playerTag) {
+  // 펫·시즈머신·마법까지 포함한 한 명의 정보 조회
+  const { data } = await axios.get(URI_PLAYERS_DETAIL.replace(/{playerTag}/, encodeURIComponent(playerTag)));
+  return data;
+}
+
 async function fetchAllPlayersSummary() {
   // 전체 클랜원 요약 정보 조회
   const uri = `${URI_PLAYERS_ALL}?viewMode=summary`;

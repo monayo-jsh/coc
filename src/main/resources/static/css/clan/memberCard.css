@@ -326,3 +326,59 @@
   font-family: inherit;
   cursor: pointer;
 }
+
+/* 클랜원 관리 */
+.member-actions .remove-button { color: var(--negative); }
+.member-actions .register-button { color: var(--positive); }
+
+.register-form {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0 0;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px; /* iOS 입력 시 화면 확대 방지 */
+  }
+
+  input::placeholder {
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+
+  button {
+    flex: none;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--radius);
+    background-color: var(--text);
+    color: var(--bg);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.register-result:not(:empty) { margin-top: 8px; }
+
+.member .more-button {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background-color: transparent;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}

@@ -6,9 +6,9 @@
   <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 
   <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="/css/common.css" />
-  <link rel="stylesheet" href="/css/theme.css" />
-  <link rel="stylesheet" href="/css/clan/raidBoard.css" />
+  <link rel="stylesheet" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" th:href="@{/css/theme.css}" />
+  <link rel="stylesheet" th:href="@{/css/clan/raidBoard.css}" />
 
   <!-- toast-ui -->
   <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
@@ -18,12 +18,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script>dayjs.extend(dayjs_plugin_duration);</script>
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/battle.js"></script>
-  <script src="/js/api/league.js"></script>
-  <script src="/js/api/clan.js"></script>
-  <script src="/js/api/raid.js"></script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/battle.js}"></script>
+  <script th:src="@{/js/api/league.js}"></script>
+  <script th:src="@{/js/api/clan.js}"></script>
+  <script th:src="@{/js/api/raid.js}"></script>
   <title>습격전 현황</title>
 
   <script>

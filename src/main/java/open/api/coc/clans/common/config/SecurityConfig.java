@@ -4,7 +4,6 @@ import java.util.List;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -49,8 +48,7 @@ public class SecurityConfig {
                         .userDetailsService(users()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorize ->
-                        authorize.requestMatchers(PathRequest.toH2Console()).permitAll()
-                        .requestMatchers(BLACK_LIST).authenticated()
+                        authorize.requestMatchers(BLACK_LIST).authenticated()
                                  .requestMatchers(HttpMethod.GET, "/**").permitAll()
                                  .requestMatchers(HttpMethod.POST, "/api/players/{playerTag}/legend/record").permitAll()
                                  .requestMatchers(HttpMethod.PUT, "/api/players/{playerTag}/nickname").permitAll()

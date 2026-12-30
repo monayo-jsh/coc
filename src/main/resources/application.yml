@@ -21,15 +21,9 @@ spring:
     static-path-pattern: /static/**
   jackson:
     default-property-inclusion: non_null
-  h2:
-    console:
-      enabled: true
-      path: /cms-db-console
-      settings:
-        web-allow-others: true
   datasource:
-    driver-class-name: org.h2.Driver
-    url: jdbc:h2:~/database/h2
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3308/coc}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     hikari:
@@ -41,6 +35,12 @@ spring:
         format_sql: false
     hibernate:
       ddl-auto: update
+    # 테이블 생성 후 schema.sql, data.sql 실행
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
 
 external:
   coc:

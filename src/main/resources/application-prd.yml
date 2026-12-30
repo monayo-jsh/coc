@@ -1,5 +1,7 @@
 server:
   port: 8080
+  # Cloudflare Tunnel 뒤에서 https 주소로 리다이렉트
+  forward-headers-strategy: framework
 
 # jpa query log
 decorator:
@@ -11,12 +13,6 @@ decorator:
 spring:
   thymeleaf:
     cache: false
-  h2:
-    console:
-      enabled: true
-      path: /cms-db-console
-      settings:
-        web-allow-others: true
   datasource:
     hikari:
       connection-timeout: 1000

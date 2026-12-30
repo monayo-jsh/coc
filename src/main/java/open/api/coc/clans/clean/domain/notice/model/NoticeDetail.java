@@ -17,6 +17,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.Length;
 import org.hibernate.annotations.Comment;
 
 @Getter
@@ -40,7 +41,7 @@ public class NoticeDetail {
 
     @Comment("상세 내용")
     @Lob
-    @Column(name = "content", nullable = true)
+    @Column(name = "content", nullable = true, length = Length.LONG32) // 기본 길이(255)면 MySQL 에서 tinytext 로 생성됨
     private String content;
 
     @Builder(access = AccessLevel.PRIVATE)

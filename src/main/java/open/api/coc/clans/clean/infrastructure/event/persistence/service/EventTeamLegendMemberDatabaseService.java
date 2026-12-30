@@ -37,8 +37,8 @@ public class EventTeamLegendMemberDatabaseService implements EventTeamLegendMemb
                           (Date.valueOf((String) result[0])).toLocalDate(), // rankingDate
                           (Long) result[1], // teamId
                           (String) result[2], // teamName
-                          ((Long) result[3]).intValue(), // trophies
-                          ((Long) result[4]).intValue() // dailyRank
+                          ((Number) result[3]).intValue(), // trophies
+                          ((Number) result[4]).intValue() // dailyRank
                       ))
                       .collect(Collectors.toList());
     }

@@ -61,7 +61,8 @@ public class CLanWarMemberAttackQueryRepository {
                            .join(clanWarEntity.members, clanWarMemberEntity)
                            .leftJoin(clanWarMemberEntity.attacks, clanWarMemberAttackEntity)
                            .where(condition)
-                           .groupBy(clanWarMemberEntity.id.warId, clanWarMemberEntity.id.tag)
+                           // MySQL 은 having 에서 쓰는 컬럼이 groupBy 에 있어야 한다
+                           .groupBy(clanWarMemberEntity.id.warId, clanWarMemberEntity.id.tag, clanWarEntity.attacksPerMember)
                            .having(clanWarMemberAttackEntity.id.order.count().lt(clanWarEntity.attacksPerMember))
                            .orderBy(clanWarEntity.warId.asc(), clanWarMemberEntity.mapPosition.asc());
     }

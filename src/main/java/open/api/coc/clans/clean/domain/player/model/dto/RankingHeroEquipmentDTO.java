@@ -24,9 +24,9 @@ public record RankingHeroEquipmentDTO(
 
     public static RankingHeroEquipmentDTO create(Object[] result) {
         String heroName = (String) result[0];
-        List<String> equipmentNames = Arrays.asList((String[]) result[1]);
-        Long count = (Long) result[2];
-        Long totalCount = (Long) result[3];
+        List<String> equipmentNames = Arrays.asList(((String) result[1]).split("\\|"));
+        Long count = ((Number) result[2]).longValue();
+        Long totalCount = ((Number) result[3]).longValue();
         return RankingHeroEquipmentDTO.builder()
                                       .heroName(heroName)
                                       .equipmentNames(equipmentNames)

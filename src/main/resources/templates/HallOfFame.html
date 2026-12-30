@@ -29,7 +29,10 @@
 
     const toNumber = (value) => Number(value).toLocaleString();
 
-    // load: 순위 조회, value: 기록, detail: 보조 설명
+    // 완파하지 못한 공격이 있으면 반올림해도 100% 로 표시하지 않는다
+    const getThreeStarRate = ({ threeStars, attackCount }) => threeStars === attackCount ? 100 : Math.min(99, Math.round(threeStars / attackCount * 100));
+
+    // load: 순위 조회, value: 기록, detail: 보조 설명, podiumDetail: 1~3위 보조 설명, rate: 막대로 표시할 비율(%)
     const personalRankings = {
       league: {
         note: '리그 등급이 높은 순, 같은 등급은 트로피순',
@@ -38,10 +41,12 @@
         detail: ({ tag }) => getLeagueName(tag),
       },
       attack: {
-        note: '최근 7일 리그 공격 5회 이상, 평균 별과 파괴율순',
+        note: '최근 7일 리그 공격 5회 이상, 완파율순 · 같으면 공격이 많은 순',
         load: fetchRankingPlayerAttacks,
-        value: ({ averageStars }) => `★ ${averageStars.toFixed(2)}`,
-        detail: ({ averageDestruction, threeStars, attackCount }) => `평균 ${averageDestruction.toFixed(1)}% · 3별 ${threeStars}/${attackCount}`,
+        value: player => `${getThreeStarRate(player)}%`,
+        detail: ({ averageDestruction, threeStars, attackCount }) => `${threeStars}/${attackCount} 완파 · 파괴율 ${averageDestruction.toFixed(1)}%`,
+        podiumDetail: ({ threeStars, attackCount }) => `${threeStars}/${attackCount} 완파`,
+        rate: getThreeStarRate,
       },
     };
 
@@ -93,12 +98,23 @@
     // 좁은 시상대에서 항목 중간이 아니라 구분점에서 줄이 바뀌도록 한다
     const keepParts = (text) => text.split(' · ').map(part => part.replaceAll(' ', '\u00a0')).join(' · ');
 
-    function createEntry(player, rank, { value, detail }) {
+    function createRateBar(rate) {
+      const bar = createElement('div', `rate-bar ${rate === 100 ? 'perfect' : ''}`);
+      bar.setAttribute('aria-hidden', true);
+      const fill = createElement('span');
+      fill.style.width = `${rate}%`;
+      bar.appendChild(fill);
+      return bar;
+    }
+
+    function createEntry(player, rank, { value, detail, podiumDetail = detail, rate }) {
       const entry = createElement('a', rank <= 3 ? `podium-item rank-${rank}` : 'rank-item');
       entry.href = `/player/record?tag=${encodeURIComponent(player.tag)}`;
 
       const identity = createElement('div', 'identity');
-      identity.append(createElement('div', 'name', player.name), createElement('div', 'detail', keepParts(detail(player))));
+      identity.appendChild(createElement('div', 'name', player.name));
+      if (rate) identity.appendChild(createRateBar(rate(player)));
+      identity.appendChild(createElement('div', 'detail', keepParts((rank <= 3 ? podiumDetail : detail)(player))));
       const icon = createLeagueIcon(player.tag);
       entry.append(createElement('span', 'rank', rank <= 3 ? `${rank}위` : rank), icon, identity,
                    createElement('strong', 'value', value(player)));

@@ -152,3 +152,34 @@
 .rank-item + .rank-item {
   border-top: 1px solid var(--line);
 }
+
+/* 완파율 막대 */
+.rate-bar {
+  height: 4px;
+  margin: 6px 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--line);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--text);
+  }
+}
+
+.rate-bar.perfect span {
+  background-color: var(--gold);
+}
+
+.podium-item .rate-bar {
+  width: 72%;
+  margin: 8px auto 6px;
+}
+
+/* 숫자 폭이 달라도 막대 전체 길이를 같게 맞춘다 */
+.rank-item:has(.rate-bar) .value {
+  width: 44px;
+  text-align: right;
+}

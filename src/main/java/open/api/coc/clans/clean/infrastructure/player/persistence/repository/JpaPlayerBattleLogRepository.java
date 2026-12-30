@@ -28,7 +28,7 @@ public interface JpaPlayerBattleLogRepository extends JpaRepository<PlayerBattle
            and battle.battleAt >= :since
          group by player.playerTag, player.name, player.townHallLevel
         having count(battle) >= :minimumAttacks
-         order by avg(battle.stars) desc, avg(battle.destructionPercentage) desc, count(battle) desc
+         order by avg(case when battle.stars = 3 then 1.0 else 0.0 end) desc, count(battle) desc, avg(battle.destructionPercentage) desc
         """)
     List<PlayerAttackRankingDTO> findAttackRanking(@Param("since") LocalDateTime since, @Param("battleTypes") List<String> battleTypes,
                                                    @Param("minimumAttacks") long minimumAttacks, Limit limit);

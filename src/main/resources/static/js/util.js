@@ -199,7 +199,7 @@ const LEAGUE_TIER_NAMES = {
 };
 
 // 게임처럼 움직이는 리그 아이콘 효과 (effects.css 필요)
-// 전설 I: 훑고 지나가는 불꽃 + 불티, 전설 II·III: 불빛 + 불티, 일렉트로: 옅은 전기
+// 전설 I: 훑고 지나가는 불꽃 + 불티, 전설 II·III: 불빛 + 불티, 일렉트로: 빛나는 눈 + 옅은 냉기
 function getLeagueEffect(name = '') {
   if (name === 'Legend League I') return 'flame';
   if (name.startsWith('Legend League')) return 'ember';
@@ -214,10 +214,13 @@ function decorateLeagueIcon(icon, league) {
   const wrapper = document.createElement('span');
   wrapper.className = `league-flame ${effect}`;
   icon.replaceWith(wrapper);
+  const createParticles = (className, positions) =>
+    positions.map(([x, y, delay]) => `<i class="${className}" style="--x: ${x}%; --y: ${y}%; --delay: ${delay}s"></i>`).join('');
+
   wrapper.innerHTML = '<i class="glow"></i>'
                     + (effect === 'flame' ? '<i class="fire"></i>' : '')
-                    + (effect === 'electro' ? '<i class="arc"></i><i class="arc right"></i>' : '')
-                    + [[22, 0], [48, .7], [74, 1.2]].map(([x, delay]) => `<i class="spark" style="--x: ${x}%; --delay: ${delay}s"></i>`).join('');
+                    + (effect === 'electro' ? '<i class="eyes"></i>' + createParticles('mist', [[2, 40, 0], [38, 78, -1.3], [74, 38, -2.6]])
+                                            : createParticles('spark', [[20, 60, 0], [36, 74, -.9], [58, 66, -1.5], [76, 34, -.4], [84, 62, -2]]));
   wrapper.querySelector('.glow').after(icon);
   return wrapper;
 }

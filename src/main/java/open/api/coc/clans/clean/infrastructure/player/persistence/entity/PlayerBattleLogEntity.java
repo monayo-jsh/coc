@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import open.api.coc.clans.clean.domain.player.model.BattleLoot;
 import open.api.coc.clans.clean.domain.player.model.PlayerBattleLog;
 import open.api.coc.clans.database.entity.common.YnType;
 import org.hibernate.annotations.Comment;
@@ -125,6 +126,13 @@ public class PlayerBattleLogEntity {
         entity.extraLootElixir = battleLog.extraLoot().elixir();
         entity.extraLootDarkElixir = battleLog.extraLoot().darkElixir();
         return entity;
+    }
+
+    public PlayerBattleLog toBattleLog() {
+        return new PlayerBattleLog(playerTag, battleAt, YnType.Y.equals(attackYn), opponentTag, opponentName, opponentTownHallLevel,
+                                   battleType, stars, destructionPercentage, durationSeconds, armyShareCode,
+                                   new BattleLoot(lootGold, lootElixir, lootDarkElixir),
+                                   new BattleLoot(extraLootGold, extraLootElixir, extraLootDarkElixir));
     }
 
     public PlayerBattleLog.Key toKey() {

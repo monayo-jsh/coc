@@ -11,6 +11,7 @@ import open.api.coc.clans.clean.domain.player.model.PlayerLeagueHistory;
 import open.api.coc.clans.clean.domain.player.repository.PlayerBattleLogRepository;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerBattleLogEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerLeagueHistoryEntity;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -31,6 +32,22 @@ public class PlayerBattleLogDatabaseService implements PlayerBattleLogRepository
                                      .stream()
                                      .map(PlayerBattleLogEntity::toKey)
                                      .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    @Override
+    public List<PlayerBattleLog> findRecent(String playerTag, int size) {
+        return jpaBattleLogRepository.findAllByPlayerTagOrderByBattleAtDesc(playerTag, Limit.of(size))
+                                     .stream()
+                                     .map(PlayerBattleLogEntity::toBattleLog)
+                                     .toList();
+    }
+
+    @Override
+    public List<PlayerLeagueHistory> findLeagueHistories(String playerTag) {
+        return jpaLeagueHistoryRepository.findAllByIdPlayerTagOrderByIdLeagueSeasonIdDesc(playerTag)
+                                         .stream()
+                                         .map(PlayerLeagueHistoryEntity::toLeagueHistory)
+                                         .toList();
     }
 
     @Override

@@ -62,6 +62,12 @@ public class NormalViewController {
         return "clan/Clan";
     }
 
+    /** 플레이어 리그 기록 */
+    @GetMapping("/player/record")
+    public String playerRecord() {
+        return "player/Record";
+    }
+
     /** 클랜 배정표 */
     @GetMapping("/assigned-member")
     public String clanAssigned() {

@@ -80,6 +80,16 @@ class PlayerBattleLogServiceTest {
         }
 
         @Override
+        public List<PlayerBattleLog> findRecent(String playerTag, int size) {
+            return saved;
+        }
+
+        @Override
+        public List<PlayerLeagueHistory> findLeagueHistories(String playerTag) {
+            return List.of();
+        }
+
+        @Override
         public void saveAll(List<PlayerBattleLog> battleLogs) {
             saved.addAll(battleLogs);
         }

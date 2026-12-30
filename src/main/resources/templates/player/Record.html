@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
+
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="/css/townhall.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/css/player/record.css" />
+
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>dayjs.extend(dayjs_plugin_duration);</script>
+  <script src="/js/common.js"></script>
+  <script src="/js/util.js"></script>
+  <script src="/js/battle.js"></script>
+  <script src="/js/api/player.js"></script>
+  <title>리그 기록</title>
+
+  <script>
+    const playerTag = new URLSearchParams(location.search).get('tag');
+    let group = null; // 진행 중인 토너먼트 (참여 중이 아니면 null)
+    let battleLogs = [];
+
+    const signed = (value) => value > 0 ? `+${value}` : `${value}`;
+
+    function showTab(tab) {
+      document.querySelectorAll('[data-tab]').forEach(element => element.hidden = element.dataset.tab !== tab);
+    }
+
+    function renderEmpty(target, message) {
+      target.replaceChildren(createElement('div', 'empty-message', message));
+    }
+
+    function createCount(label, count, max) {
+      const element = createElement('span', 'battle-count', `${label} `);
+      element.appendChild(createElement('b', '', max ? `${count}/${max}` : count));
+      return element;
+    }
+
+    function renderBanner(player) {
+      const league = group?.league ?? player.league;
+      if (league) {
+        const icon = document.querySelector('.banner .tier-icon');
+        icon.src = league.iconUrls?.small ?? league.iconUrl?.small;
+        icon.hidden = false;
+      }
+
+      const rank = group ? group.members.findIndex(({ tag }) => tag === playerTag) + 1 : 0;
+      document.querySelector('.banner .player-name').textContent = player.name;
+      document.querySelector('.banner .tier').textContent = league ? convLeagueName(league.name) : '리그 없음';
+      document.querySelector('.banner .remain').textContent = group ? `종료까지 ${formatRemainTime(group.endAt)}` : '';
+      document.querySelector('.banner .rank').textContent = rank ? `${rank}위` : '';
+      document.querySelector('.banner .trophies').textContent = Number(player.trophies).toLocaleString();
+    }
+
+    // 순위표
+    function renderRanking() {
+      const target = document.querySelector('[data-tab=ranking]');
+      if (!group) {
+        renderEmpty(target, '참여 중인 토너먼트 순위표가 없습니다');
+        return;
+      }
+
+      const { members, promoteCount, demoteCount, maxBattles } = group;
+      const demoteFrom = members.length - demoteCount;
+      const list = createElement('ol', 'ranking');
+
+      members.forEach((member, index) => {
+        const zone = index < promoteCount ? 'promote' : index >= demoteFrom ? 'demote' : '';
+        if (index === promoteCount && promoteCount) list.appendChild(createElement('li', 'zone promote', '▲ 승급 구역'));
+        if (index === demoteFrom && demoteCount) list.appendChild(createElement('li', 'zone demote', '▼ 강등 구역'));
+
+        const row = createElement('li', `rank-row panel ${zone}`);
+        if (member.tag === playerTag) row.classList.add('me');
+
+        const identity = createElement('div', 'identity');
+        identity.append(createElement('div', 'name', member.name), createElement('div', 'clan', member.clanName ?? '클랜 없음'));
+
+        const counts = createElement('div', 'counts');
+        counts.append(createCount('공격', member.attackCount, maxBattles), createCount('방어', member.defenseCount, maxBattles));
+
+        row.append(createElement('div', `no top${index + 1}`, index + 1), identity, counts,
+                   createElement('div', 'trophy', member.trophies.toLocaleString()));
+        list.appendChild(row);
+      });
+
+      target.replaceChildren(list);
+    }
+
+    // 이번 토너먼트 전투 기록
+    function createTournamentLogs(title, logs, isAttack) {
+      const section = createElement('section');
+      const heading = createElement('h2', 'log-title');
+      heading.append(createCount(title, logs.length, group.maxBattles),
+                     createElement('span', 'trophy', signed(logs.reduce((sum, log) => sum + log.trophies, 0))));
+      section.appendChild(heading);
+
+      for (const log of logs) {
+        // 공격에 실패했거나 완파당한 전투를 구분
+        const isBad = isAttack ? log.stars === 0 : log.stars === 3;
+        const row = createElement('div', `log-row panel ${isBad ? 'bad' : ''}`);
+        row.append(createElement('div', 'name', log.opponentName ?? '공격받지 않음'),
+                   createElement('span', 'percentage', `${log.destructionPercentage}%`),
+                   createStars(log.stars),
+                   createElement('span', 'trophy', signed(log.trophies)));
+        section.appendChild(row);
+      }
+
+      const remain = Math.max(0, group.maxBattles - logs.length);
+      if (remain) section.appendChild(createElement('div', 'remain-battles', `남은 ${title} ${remain}회`));
+      return section;
+    }
+
+    function convBattleType(battleType) {
+      switch (battleType) {
+        case 'ranked': return '랭크전';
+        case 'legend': return '전설';
+        case 'homeVillage': return '일반전';
+      }
+      return battleType;
+    }
+
+    // 서버에 수집된 전투 기록
+    function createCollectedLogs(logs) {
+      const section = createElement('section', 'collected');
+      if (!logs.length) {
+        section.appendChild(createElement('div', 'empty-message', '수집된 전투 기록이 없습니다'));
+        return section;
+      }
+
+      let lastDate = '';
+      for (const log of logs) {
+        const date = dayjs(log.battleAt).format('M월 D일');
+        if (date !== lastDate) section.appendChild(createElement('h2', 'log-title', date));
+        lastDate = date;
+
+        const row = createElement('div', 'log-row panel');
+        const identity = createElement('div', 'identity');
+        identity.append(createElement('div', 'name', log.opponentName ?? '공격받지 않음'),
+                        createElement('div', 'meta', [dayjs(log.battleAt).format('HH:mm'), convBattleType(log.battleType),
+                                                      log.durationSeconds ? formatMinuteSecond(log.durationSeconds) : '']
+                                                      .filter(Boolean).join(' · ')));
+        row.append(createElement('span', `side ${log.attack ? 'attack' : ''}`, log.attack ? '공격' : '방어'), identity,
+                   createElement('span', 'percentage', `${log.destructionPercentage}%`), createStars(log.stars));
+
+        if (log.armyShareCode) {
+          const army = createElement('a', 'army-link', '군대');
+          army.href = `https://link.clashofclans.com/en?action=CopyArmy&army=${encodeURIComponent(log.armyShareCode)}`;
+          army.target = '_blank';
+          army.rel = 'noopener';
+          army.setAttribute('aria-label', '게임에서 군대 복사');
+          row.appendChild(army);
+        }
+        section.appendChild(row);
+      }
+      return section;
+    }
+
+    function renderBattles(type) {
+      const target = document.querySelector('.battle-logs');
+      if (type === 'tournament') {
+        const columns = createElement('div', 'log-columns');
+        columns.append(createTournamentLogs('공격', group.attackLogs, true), createTournamentLogs('방어', group.defenseLogs, false));
+        target.replaceChildren(columns);
+        return;
+      }
+
+      const logs = battleLogs.filter(({ battleType }) => (battleType === 'homeVillage') === (type === 'normal'));
+      target.replaceChildren(createCollectedLogs(logs));
+    }
+
+    function initBattles() {
+      // 순위표가 없는 전설 리그 I 등은 수집된 기록만 제공
+      const type = group ? 'tournament' : 'league';
+      document.querySelector('.battle-type [value=tournament]').closest('label').hidden = !group;
+      document.querySelector(`.battle-type [value=${type}]`).checked = true;
+      renderBattles(type);
+    }
+
+    // 리그 이력
+    function getResult({ placement, promotePercentage, demotePercentage }) {
+      if (promotePercentage == null || !placement) return { className: '', text: '' };
+      if (placement <= promotePercentage) return { className: 'promote', text: '▲ 승급' };
+      if (placement > 100 - demotePercentage) return { className: 'demote', text: '▼ 강등' };
+      return { className: '', text: '유지' };
+    }
+
+    function renderHistories(histories) {
+      const target = document.querySelector('[data-tab=history]');
+      if (!histories.length) {
+        renderEmpty(target, '수집된 리그 이력이 없습니다');
+        return;
+      }
+
+      target.replaceChildren(...histories.map((history) => {
+        const { league, endAt, placement, trophies, attackCount, defenseCount, maxBattles } = history;
+        const result = getResult(history);
+        const row = createElement('article', `history-row panel ${result.className}`);
+
+        const icon = createElement('img', 'tier-icon');
+        icon.alt = '';
+        if (league) icon.src = league.iconUrls?.small ?? league.iconUrl?.small;
+
+        const identity = createElement('div', 'identity');
+        const placementText = createElement('div', 'placement', placement ? `${placement.toLocaleString()}위` : '순위 없음');
+        if (result.text) placementText.appendChild(createElement('span', 'result', result.text));
+        identity.append(createElement('div', 'name', league ? convLeagueName(league.name) : '알 수 없는 리그'), placementText,
+                        createElement('div', 'meta', `${dayjs(endAt).format('YYYY년 M월 D일')} 종료`));
+
+        const counts = createElement('div', 'counts');
+        counts.append(createCount('공격', attackCount, maxBattles), createCount('방어', defenseCount, maxBattles));
+        row.append(icon, identity, counts, createElement('div', 'trophy', Number(trophies).toLocaleString()));
+        return row;
+      }));
+    }
+
+    window.onload = async () => {
+      if (!playerTag) {
+        renderEmpty(document.querySelector('.record'), '플레이어 태그가 없습니다');
+        return;
+      }
+
+      const [player, currentGroup, logs, histories] = await Promise.all([
+        fetchPlayerRecord('').catch(() => null),
+        fetchPlayerRecord('/league/group').catch(() => null),
+        fetchPlayerRecord('/battle/logs').catch(() => []),
+        fetchPlayerRecord('/league/histories').catch(() => []),
+      ]);
+
+      if (!player) {
+        renderEmpty(document.querySelector('.record'), '플레이어 정보를 불러오지 못했습니다');
+        return;
+      }
+
+      group = currentGroup || null;
+      battleLogs = logs;
+      renderBanner(player);
+      renderRanking();
+      initBattles();
+      renderHistories(histories);
+
+      const tab = group ? 'ranking' : 'battle';
+      document.querySelector(`.tabs [value=${tab}]`).checked = true;
+      showTab(tab);
+      document.querySelector('.record').classList.remove('loading');
+    }
+
+    async function fetchPlayerRecord(path) {
+      const { data } = await axios.get(`${PREFIX_PLAYER_API}/${encodeURIComponent(playerTag)}${path}`);
+      return data;
+    }
+  </script>
+</head>
+<body class="theme-dark">
+<div class="page record-page">
+  <header class="page-header">
+    <a class="back" href="/clan/member">클랜원</a>
+    <h1>리그 기록</h1>
+  </header>
+
+  <div class="record loading">
+    <div class="banner panel">
+      <img class="tier-icon" alt="" hidden>
+      <div class="identity">
+        <div class="player-name">불러오는 중</div>
+        <div class="tier"></div>
+        <div class="remain"></div>
+      </div>
+      <div class="score">
+        <div class="trophies trophy"></div>
+        <div class="rank"></div>
+      </div>
+    </div>
+
+    <div class="segment tabs">
+      <label><input type="radio" name="tab" value="ranking" checked onchange="showTab(this.value);"><span>순위표</span></label>
+      <label><input type="radio" name="tab" value="battle" onchange="showTab(this.value);"><span>전투 기록</span></label>
+      <label><input type="radio" name="tab" value="history" onchange="showTab(this.value);"><span>리그 이력</span></label>
+    </div>
+
+    <div data-tab="ranking"></div>
+    <div data-tab="battle" hidden>
+      <div class="battle-type">
+        <label><input type="radio" name="battle-type" value="tournament" onchange="renderBattles(this.value);"><span>이번 토너먼트</span></label>
+        <label><input type="radio" name="battle-type" value="league" onchange="renderBattles(this.value);"><span>리그전 전체</span></label>
+        <label><input type="radio" name="battle-type" value="normal" onchange="renderBattles(this.value);"><span>일반전</span></label>
+      </div>
+      <div class="battle-logs"></div>
+    </div>
+    <div data-tab="history" hidden></div>
+  </div>
+</div>
+</body>
+</html>

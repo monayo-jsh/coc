@@ -70,6 +70,7 @@ public class ClashOfClanConfig {
             private final String prefix;
             private final String leagues;
             private final String leagueTiers;
+            private final String leagueGroup;
 
             public String getLeagues() {
                 return prefix + leagues;
@@ -77,6 +78,10 @@ public class ClashOfClanConfig {
 
             public String getLeagueTiers() {
                 return prefix + leagueTiers;
+            }
+
+            public String getLeagueGroup() {
+                return prefix + leagueGroup;
             }
         }
 
@@ -122,6 +127,10 @@ public class ClashOfClanConfig {
 
     public String getLeagueTiersUri() {
         return getEndPoint().getLeagues().getLeagueTiers();
+    }
+
+    public String getLeagueGroupUri() {
+        return getEndPoint().getLeagues().getLeagueGroup();
     }
 
     public String getClanWarLeagueUri() { return getEndPoint().getClanWarLeagues().getClanWarLeagues();}

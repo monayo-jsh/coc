@@ -1,0 +1,29 @@
+// 전투 기록 화면 공통 함수
+
+function createElement(tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) element.textContent = text;
+  return element;
+}
+
+function createStars(stars) {
+  const element = createElement('span', 'stars');
+  element.setAttribute('role', 'img');
+  element.setAttribute('aria-label', `별 ${stars}개`);
+  for (let i = 0; i < 3; i++) {
+    element.appendChild(createElement('i', i < stars ? 'on' : '', '★'));
+  }
+  return element;
+}
+
+// 남은 시간 - 예) 5일 2시간, 9시간 22분, 3분
+function formatRemainTime(time) {
+  const minutes = Math.max(0, dayjs(time).diff(dayjs(), 'minute'));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes % 1440 / 60);
+
+  if (days) return `${days}일 ${hours}시간`;
+  if (hours) return `${hours}시간 ${minutes % 60}분`;
+  return `${minutes}분`;
+}

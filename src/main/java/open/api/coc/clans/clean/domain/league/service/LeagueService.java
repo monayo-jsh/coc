@@ -28,6 +28,13 @@ public class LeagueService {
 
     }
 
+    public Map<Integer, LeagueResponse> getPlayerTiers() {
+        return leagueRepository.findAll()
+                               .stream()
+                               .filter(League::isPlayerTier)
+                               .collect(Collectors.toMap(League::getId, leagueMapper::toResponse));
+    }
+
     @Transactional(readOnly = true)
     public Map<Integer, League> findAllMapByIds(List<Integer> leagueIds) {
         if (leagueIds == null || leagueIds.isEmpty()) {

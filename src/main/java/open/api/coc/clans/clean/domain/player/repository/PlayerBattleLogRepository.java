@@ -12,6 +12,10 @@ public interface PlayerBattleLogRepository {
 
     Set<PlayerBattleLog.Key> findKeysSince(String playerTag, LocalDateTime since);
 
+    List<PlayerBattleLog> findRecent(String playerTag, int size);
+
+    List<PlayerLeagueHistory> findLeagueHistories(String playerTag);
+
     void saveAll(List<PlayerBattleLog> battleLogs);
 
     void saveAllLeagueHistories(List<PlayerLeagueHistory> leagueHistories);

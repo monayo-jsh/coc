@@ -1,5 +1,9 @@
 package open.api.coc.clans.clean.domain.player.model;
 
+import java.time.Duration;
+import java.time.Instant;
+import open.api.coc.clans.clean.domain.league.model.LeagueTierRule;
+
 /**
  * 플레이어 리그 시즌 결과
  *
@@ -18,4 +22,24 @@ public record PlayerLeagueHistory(
     Integer defenseLosses,
     Integer defenseStars,
     Integer maxBattles
-) { }
+) {
+
+    private static final Duration WEEKLY_SEASON = Duration.ofDays(7);
+
+    public Instant endAt() {
+        Instant season = Instant.ofEpochSecond(leagueSeasonId);
+        return isWeekly() ? season.plus(WEEKLY_SEASON) : season;
+    }
+
+    public int attackCount() {
+        return attackWins + attackLosses;
+    }
+
+    public int defenseCount() {
+        return defenseWins + defenseLosses;
+    }
+
+    private boolean isWeekly() {
+        return LeagueTierRule.of(leagueTierId).isPresent();
+    }
+}

@@ -80,6 +80,12 @@ public class PlayerLeagueHistoryEntity {
         return entity;
     }
 
+    public PlayerLeagueHistory toLeagueHistory() {
+        return new PlayerLeagueHistory(id.getPlayerTag(), id.getLeagueSeasonId(), leagueTierId, leagueTrophies, placement,
+                                       attackWins, attackLosses, attackStars,
+                                       defenseWins, defenseLosses, defenseStars, maxBattles);
+    }
+
     @Getter
     @EqualsAndHashCode
     @NoArgsConstructor(access = AccessLevel.PROTECTED)

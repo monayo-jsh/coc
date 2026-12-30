@@ -1,0 +1,182 @@
+/*
+ * 블랙앤화이트 공통 테마
+ * - 금색(--gold)은 순위·트로피, 초록·빨강은 상태 표시에만 사용한다.
+ * - 글자는 12px 이상으로 사용한다.
+ */
+:root {
+  --bg: #000;
+  --surface: #141414;
+  --surface-raised: #1f1f1f;
+  --line: #2e2e2e;
+  --text: #fff;
+  --text-sub: #a6a6a6;
+  --gold: #ffd700;
+  --positive: #3ecf72;
+  --negative: #ff5c5c;
+  --radius: 12px;
+  --default-border: 1px solid var(--line);
+}
+
+body.theme-dark {
+  display: block;
+  min-height: 100vh;
+  padding: 0 12px 32px;
+  background-color: var(--bg);
+  color: var(--text);
+  color-scheme: dark;
+  font-size: 14px;
+}
+
+.theme-dark :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.page {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.page-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+
+  h1 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .back {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding-right: 12px;
+    color: var(--text-sub);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .back::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    margin: 0 6px 0 3px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+  }
+}
+
+/* 탭 */
+.segment {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+
+  label {
+    position: relative;
+    flex: 1;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    border-radius: 9px;
+    color: var(--text-sub);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  input:checked + span {
+    background-color: var(--text);
+    color: #000;
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+/* 카드 */
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+}
+
+.theme-dark .chip {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.ghost-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-decoration: none;
+  height: 40px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .ghost-button:hover {
+    color: var(--text);
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* 별 */
+.stars {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+
+  i {
+    color: #4a4a4a;
+    font-size: 15px;
+    font-style: normal;
+    line-height: 1;
+  }
+
+  i.on {
+    color: var(--text);
+  }
+}
+
+.empty-message {
+  padding: 48px 0;
+  color: var(--text-sub);
+  text-align: center;
+}

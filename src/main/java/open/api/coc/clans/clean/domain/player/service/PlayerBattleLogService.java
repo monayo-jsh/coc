@@ -46,6 +46,16 @@ public class PlayerBattleLogService {
         return newBattleLogs.size();
     }
 
+    @Transactional(readOnly = true)
+    public List<PlayerBattleLog> findRecent(String playerTag, int size) {
+        return battleLogRepository.findRecent(playerTag, size);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlayerLeagueHistory> findLeagueHistories(String playerTag) {
+        return battleLogRepository.findLeagueHistories(playerTag);
+    }
+
     @Transactional
     public void saveLeagueHistories(List<PlayerLeagueHistory> leagueHistories) {
         battleLogRepository.saveAllLeagueHistories(leagueHistories);

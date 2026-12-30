@@ -1,0 +1,317 @@
+/* 플레이어 리그 기록 (theme.css 와 함께 사용) */
+.record-page {
+  max-width: 760px;
+}
+
+.record.loading .tabs,
+.record.loading [data-tab] {
+  visibility: hidden;
+}
+
+.record {
+  .tier-icon {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+  }
+
+  .identity {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .meta,
+  .clan {
+    overflow: hidden;
+    color: var(--text-sub);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .trophy {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .trophy::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: url(/images/etc/trophies.png) center / contain no-repeat;
+  }
+
+  .counts {
+    display: flex;
+    flex: none;
+    gap: 2px 14px;
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+
+  .battle-count b {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 14px;
+
+  .player-name {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .tier {
+    font-size: 13px;
+  }
+
+  .remain,
+  .rank {
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  .score {
+    text-align: right;
+  }
+
+  .trophies {
+    font-size: 20px;
+  }
+}
+
+.tabs {
+  margin-bottom: 12px;
+}
+
+/* 순위표 */
+.ranking {
+  .rank-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    margin-bottom: 6px;
+    padding: 9px 12px 9px 9px;
+    border-left-width: 3px;
+  }
+
+  .promote.rank-row {
+    border-left-color: var(--positive);
+  }
+
+  .demote.rank-row {
+    border-left-color: var(--negative);
+  }
+
+  .me {
+    border-color: var(--text);
+    background-color: var(--surface-raised);
+  }
+
+  .no {
+    flex: none;
+    width: 30px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .top1 { color: var(--gold); }
+  .top2 { color: #c9d3da; }
+  .top3 { color: #d8935a; }
+
+  .trophy {
+    min-width: 58px;
+  }
+
+  .zone {
+    margin: 10px 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .zone.promote {
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--positive);
+    color: var(--positive);
+  }
+
+  .zone.demote {
+    padding-top: 6px;
+    border-top: 2px solid var(--negative);
+    color: var(--negative);
+  }
+}
+
+@media (max-width: 480px) {
+  .ranking .counts,
+  .history-row .counts {
+    flex-direction: column;
+  }
+}
+
+/* 전투 기록 */
+.battle-type {
+  display: flex;
+  gap: 6px;
+
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  span {
+    display: block;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  input:checked + span {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+.log-columns {
+  display: grid;
+  gap: 0 16px;
+}
+
+@media (min-width: 680px) {
+  .log-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.log-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 2px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  margin-bottom: 6px;
+  padding: 6px 12px;
+
+  > .name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .percentage {
+    flex: none;
+    font-weight: 600;
+  }
+
+  .trophy {
+    min-width: 50px;
+  }
+
+  .side {
+    flex: none;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .side.attack {
+    color: var(--text);
+  }
+
+  .army-link {
+    flex: none;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 12px;
+    text-decoration: none;
+  }
+}
+
+.log-row.bad {
+  border-color: rgba(255, 92, 92, .45);
+  background-color: rgba(255, 92, 92, .1);
+}
+
+.remain-battles {
+  padding: 13px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--text-sub);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 리그 이력 */
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 12px;
+  border-left-width: 3px;
+
+  .placement {
+    font-size: 13px;
+  }
+
+  .result {
+    margin-left: 6px;
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+}
+
+.history-row.promote {
+  border-left-color: var(--positive);
+
+  .result { color: var(--positive); }
+}
+
+.history-row.demote {
+  border-left-color: var(--negative);
+
+  .result { color: var(--negative); }
+}

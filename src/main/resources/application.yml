@@ -63,6 +63,7 @@ external:
         prefix: /v1
         leagues: /leagues
         league-tiers: /leaguetiers
+        league-group: /leaguegroup/{groupTag}/{seasonId}?playerTag={playerTag}
       clanwarleagues:
         prefix: /v1/clanwarleagues/wars
         round-tag: /{roundTag}

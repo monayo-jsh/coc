@@ -1,13 +1,18 @@
 package open.api.coc.clans.clean.infrastructure.player.external.service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
 import open.api.coc.clans.clean.domain.player.model.Player;
 import open.api.coc.clans.clean.domain.player.model.PlayerBattleLog;
+import open.api.coc.clans.clean.domain.player.model.PlayerLeagueGroup;
 import open.api.coc.clans.clean.domain.player.model.PlayerLeagueHistory;
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerBattleLogListResponse;
+import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerCurrentLeagueResponse;
+import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerLeagueGroupResponse;
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerLeagueHistoryListResponse;
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerResponse;
 import open.api.coc.clans.clean.infrastructure.player.external.exception.PlayerClientException;
@@ -65,6 +70,31 @@ public class PlayerClientService implements PlayerClient {
         }
 
         return response.toLeagueHistories(playerTag);
+    }
+
+    @Override
+    public Optional<PlayerLeagueGroup> findCurrentLeagueGroup(String playerTag) {
+        PlayerCurrentLeagueResponse current = restClient.get()
+                                                        .uri(clashOfClanConfig.getPlayerUri(), playerTag)
+                                                        .retrieve()
+                                                        .body(PlayerCurrentLeagueResponse.class);
+
+        if (Objects.isNull(current)) {
+            throw new PlayerClientException(playerTag);
+        }
+        if (!current.hasGroup()) {
+            return Optional.empty();
+        }
+
+        PlayerLeagueGroupResponse group = restClient.get()
+                                                    .uri(clashOfClanConfig.getLeagueGroupUri(),
+                                                         current.currentLeagueGroupTag(), current.currentLeagueSeasonId(), playerTag)
+                                                    .retrieve()
+                                                    .body(PlayerLeagueGroupResponse.class);
+
+        return Optional.ofNullable(group)
+                       .map(response -> response.toLeagueGroup(current.leagueTier().id(),
+                                                               Instant.ofEpochSecond(current.currentLeagueSeasonId())));
     }
 
 }

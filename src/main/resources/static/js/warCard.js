@@ -115,22 +115,6 @@ function createWarCard(clanTag, war, onRefresh) {
 }
 
 // 내 팀·적 팀 × 공격·방어
-function createSegment(name, options, onChange) {
-  const segment = createElement('div', 'segment');
-  options.forEach(([value, text], index) => {
-    const label = createElement('label');
-    const input = createElement('input');
-    input.type = 'radio';
-    input.name = name;
-    input.value = value;
-    input.checked = index === 0;
-    input.onchange = () => onChange(value);
-    label.append(input, createElement('span', '', text));
-    segment.appendChild(label);
-  });
-  return segment;
-}
-
 function renderDetail(detail, clanTag, war) {
   const view = { team: 'clan', side: 'attack' };
   const list = createElement('div', 'war-members');

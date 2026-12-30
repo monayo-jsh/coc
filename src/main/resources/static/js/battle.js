@@ -27,3 +27,20 @@ function formatRemainTime(time) {
   if (hours) return `${hours}시간 ${minutes % 60}분`;
   return `${minutes}분`;
 }
+
+// 라디오 탭 (options: [값, 이름] 목록)
+function createSegment(name, options, onChange) {
+  const segment = createElement('div', 'segment');
+  options.forEach(([value, text], index) => {
+    const label = createElement('label');
+    const input = createElement('input');
+    input.type = 'radio';
+    input.name = name;
+    input.value = value;
+    input.checked = index === 0;
+    input.onchange = () => onChange(value);
+    label.append(input, createElement('span', '', text));
+    segment.appendChild(label);
+  });
+  return segment;
+}

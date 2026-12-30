@@ -41,13 +41,13 @@
 
   <script>
     // 보유 정보를 카드 아래로 펼치거나 접는다
-    function toggleDetail(memberElement, isOpen) {
+    function toggleDetail(memberElement, isOpen, openType) {
       const detailElement = memberElement.querySelector('.member-detail');
 
       // 펼칠 때 한 번만 그린다
       if (isOpen && !detailElement.children.length) {
-        renderDetail(detailElement, memberElement.player);
-        if (!memberElement.player.isDetailLoaded) detailElement.appendChild(createMoreButton(memberElement));
+        renderDetail(detailElement, memberElement.player, openType);
+        if (!memberElement.player.isDetailLoaded) detailElement.appendChild(createMoreButton(memberElement, openType));
       }
 
       detailElement.hidden = !isOpen;
@@ -243,6 +243,7 @@
 
       const section = copyTemplateById('member-units');
       section.querySelector('h3').textContent = title;
+      section.querySelector('h3').hidden = !title;
 
       const unitsElement = section.querySelector('.units');
       for (const unit of homeUnits) {
@@ -260,17 +261,17 @@
       detailElement.appendChild(section);
     }
 
-    function createMoreButton(memberElement) {
+    function createMoreButton(memberElement, openType) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'more-button';
       button.textContent = '진행률·유닛·펫·마법 더 보기';
-      button.onclick = () => loadDetail(memberElement);
+      button.onclick = () => loadDetail(memberElement, openType);
       return button;
     }
 
     // 목록은 가볍게 받고, 진행률·유닛·펫·시즈머신·마법은 펼친 사람만 불러온다
-    async function loadDetail(memberElement) {
+    async function loadDetail(memberElement, openType) {
       const { player } = memberElement;
       const moreButton = memberElement.querySelector('.more-button');
       if (player.isDetailLoaded || moreButton?.disabled) return;
@@ -287,7 +288,7 @@
 
         const detailElement = memberElement.querySelector('.member-detail');
         detailElement.replaceChildren();
-        renderDetail(detailElement, player);
+        renderDetail(detailElement, player, openType);
       } catch (error) {
         console.error(error);
         if (moreButton) {
@@ -300,7 +301,7 @@
 
     const UPGRADE_NAMES = { HERO: '영웅', HERO_EQUIPMENT: '장비', UNIT: '유닛', SQUAD: '스쿼드', PET: '펫', SIEGE_MACHINE: '시즈머신', SPELL: '마법' };
 
-    function createProgress(name, { percent, level, maxLevel }) {
+    function createProgress(name, percent) {
       const progress = copyTemplateById('member-progress').querySelector('.progress');
       progress.classList.toggle('complete', percent >= 100);
       progress.querySelector('.name').textContent = name;
@@ -310,70 +311,102 @@
       bar.setAttribute('aria-label', `${name} 진행률`);
       bar.setAttribute('aria-valuenow', percent);
       bar.firstElementChild.style.width = `${percent}%`;
-      settingTooltip(progress, `레벨 ${level.toLocaleString()} / ${maxLevel.toLocaleString()}`);
       return progress;
     }
 
-    function renderProgress(detailElement, player) {
-      const { upgradeProgress, bestTrophies, warStars, attackWins, defenseWins } = player;
-      if (!upgradeProgress) return;
+    // 영웅은 카드 위쪽에 레벨이 있으므로 최고 레벨까지 남은 레벨을 보여준다
+    function renderHeroLevels(target, { heroes }) {
+      const list = createElement('div', 'hero-levels');
+      for (const hero of sortedByCode(heroes ?? [])) {
+        if (hero.village !== 'home') continue;
 
-      const section = copyTemplateById('upgrade-summary');
-      section.querySelector('.total-progress').appendChild(createProgress('업그레이드 진행률', upgradeProgress));
-      upgradeProgress.items.forEach((item) => section.querySelector('.type-progress').appendChild(createProgress(UPGRADE_NAMES[item.type] ?? item.type, item)));
-
-      const settingText = (selector, value) => section.querySelector(selector).textContent = Number(value ?? 0).toLocaleString();
-      settingText('.best-trophies', bestTrophies);
-      settingText('.war-stars', warStars);
-      settingText('.attack-wins', attackWins);
-      settingText('.defense-wins', defenseWins);
-      detailElement.appendChild(section);
+        const { name, koreanName, level, maxLevel } = hero;
+        const row = createElement('div', 'hero-level');
+        const isMax = level >= maxLevel;
+        row.append(createElement('span', `hero ${convImageClassName(name)}`),
+                   createElement('span', 'name', koreanName ?? name),
+                   createElement('span', 'levels', `${level} / ${maxLevel}`),
+                   createElement('strong', `remain ${isMax ? 'complete' : ''}`, isMax ? '최고 레벨' : `${maxLevel - level} 남음`));
+        list.appendChild(row);
+      }
+      if (list.children.length) target.appendChild(list);
     }
 
-    // 보유 정보 탭별 내용
-    const DETAIL_TABS = {
-      '진행률': renderProgress,
-      '영웅': (pane, { heroEquipments }) => {
-        const equipments = [...(heroEquipments ?? [])].sort((a, b) => a.heroCode - b.heroCode);
-        for (const [heroName, values] of convertArrayToMapByKey(equipments, 'heroName', true)) {
-          renderUnits(pane, convertHeroKoreanName(heroName), values.sort((a, b) => b.code - a.code));
-        }
-      },
-      '유닛': (pane, { units }) => {
-        const unitMap = convertArrayToMapByKey(units ?? [], 'type', true);
-        for (const [type, title] of Object.entries({ ELIXIR: '일반유닛', DARK_ELIXIR: '암흑유닛', SQUAD: '스쿼드' })) {
-          renderUnits(pane, title, sortedByOrder(unitMap.get(type) ?? []));
-        }
-      },
-      '펫·마법': (pane, { pets, siegeMachines, spells }) => {
-        renderUnits(pane, '펫', sortedByOrder(pets ?? []));
-        renderUnits(pane, '시즈머신', sortedByOrder(siegeMachines ?? []));
+    function renderEquipments(target, { heroEquipments }) {
+      const equipments = [...(heroEquipments ?? [])].sort((a, b) => a.heroCode - b.heroCode);
+      for (const [heroName, values] of convertArrayToMapByKey(equipments, 'heroName', true)) {
+        renderUnits(target, convertHeroKoreanName(heroName), values.sort((a, b) => b.code - a.code));
+      }
+    }
 
+    const filterByType = (values, type) => sortedByOrder((values ?? []).filter(value => value.type === type));
+
+    // 진행률 항목을 누르면 펼칠 목록
+    const DETAIL_LISTS = {
+      HERO: renderHeroLevels,
+      HERO_EQUIPMENT: renderEquipments,
+      UNIT: (target, { units }) => {
+        renderUnits(target, '일반유닛', filterByType(units, 'ELIXIR'));
+        renderUnits(target, '암흑유닛', filterByType(units, 'DARK_ELIXIR'));
+      },
+      SQUAD: (target, { units }) => renderUnits(target, '', filterByType(units, 'SQUAD')),
+      PET: (target, { pets }) => renderUnits(target, '', sortedByOrder(pets ?? [])),
+      SIEGE_MACHINE: (target, { siegeMachines }) => renderUnits(target, '', sortedByOrder(siegeMachines ?? [])),
+      SPELL: (target, { spells }) => {
         const spellMap = convertArrayToMapByKey(spells ?? [], 'type', true);
         for (const [type, values] of Array.from(spellMap).reverse()) {
-          renderUnits(pane, `${convertNameByType(type)}마법`, sortedByOrder(values));
+          renderUnits(target, `${convertNameByType(type)}마법`, sortedByOrder(values));
         }
       },
     };
 
-    function renderDetail(detailElement, player) {
-      // 내용이 있는 탭만 표시
-      const panes = new Map();
-      for (const [name, render] of Object.entries(DETAIL_TABS)) {
-        const pane = createElement('div', 'detail-pane');
-        render(pane, player);
-        if (pane.children.length) panes.set(name, pane);
-      }
-
-      const showPane = (name) => panes.forEach((pane, key) => pane.hidden = key !== name);
-      if (panes.size > 1) detailElement.appendChild(createSegment(`detail-${player.tag}`, [...panes.keys()].map(name => [name, name]), showPane));
-      detailElement.append(...panes.values());
-      showPane(panes.keys().next().value);
-
-      // 이름은 이미지가 없는 아이콘에만 대신 표시
-      detailElement.querySelectorAll('.img-icon').forEach((icon) => {
+    // 이름은 이미지가 없는 아이콘에만 대신 표시
+    function hideIconNames(target) {
+      target.querySelectorAll('.img-icon').forEach((icon) => {
         if (getComputedStyle(icon).backgroundImage !== 'none') delete icon.dataset.name;
       });
+    }
+
+    function renderProgress(detailElement, player, openType) {
+      const { upgradeProgress } = player;
+      const section = copyTemplateById('upgrade-summary');
+      section.querySelector('.total-progress').appendChild(createProgress('업그레이드 진행률', upgradeProgress.percent));
+
+      const listElement = section.querySelector('.progress-list');
+      const buttons = upgradeProgress.items.map((item) => {
+        const { type, percent, level, maxLevel } = item;
+        const name = UPGRADE_NAMES[type] ?? type;
+        const button = createElement('button', 'progress-button');
+        button.type = 'button';
+        button.setAttribute('aria-expanded', false);
+        button.appendChild(createProgress(name, percent));
+
+        // 한 자리에서 목록을 바꿔 보여주고, 같은 항목을 다시 누르면 접는다
+        button.onclick = () => {
+          const isOpen = button.getAttribute('aria-expanded') !== 'true';
+          buttons.forEach(element => element.setAttribute('aria-expanded', element === button && isOpen));
+          listElement.replaceChildren();
+          listElement.hidden = !isOpen;
+          if (!isOpen) return;
+
+          const head = createElement('div', 'list-head');
+          head.append(createElement('strong', '', name), createElement('span', '', `레벨 ${level.toLocaleString()} / ${maxLevel.toLocaleString()}`));
+          listElement.appendChild(head);
+          DETAIL_LISTS[type]?.(listElement, player);
+          hideIconNames(listElement);
+        };
+        return button;
+      });
+      section.querySelector('.type-progress').append(...buttons);
+      detailElement.appendChild(section);
+      buttons[upgradeProgress.items.findIndex(({ type }) => type === openType)]?.click();
+    }
+
+    // 상세 정보를 받기 전(장비 펼치기)에는 목록에 있는 장비만 보여준다
+    function renderDetail(detailElement, player, openType) {
+      if (player.upgradeProgress) renderProgress(detailElement, player, openType);
+      else renderEquipments(detailElement, player);
+      hideIconNames(detailElement);
 
       if (!detailElement.children.length) detailElement.textContent = '보유 정보가 없습니다';
     }
@@ -456,7 +489,8 @@
 
     function renderMember(player) {
       const memberHtml = copyTemplateById('member').querySelector('.member');
-      const { name, tag, townHallLevel, expLevel, heroTotalLevel, league, trophies, donations, donationsReceived } = player;
+      const { name, tag, townHallLevel, expLevel, heroTotalLevel, league, trophies, donations, donationsReceived,
+              bestTrophies, warStars, attackWins, defenseWins } = player;
 
       memberHtml.player = player;
       memberHtml.dataset.tag = tag;
@@ -470,6 +504,10 @@
       settingText('.hero-level-sum', heroTotalLevel);
       settingText('.donations', Number(donations).toLocaleString());
       settingText('.donations-received', Number(donationsReceived).toLocaleString());
+      settingText('.best-trophies', Number(bestTrophies ?? 0).toLocaleString());
+      settingText('.war-stars', Number(warStars ?? 0).toLocaleString());
+      settingText('.attack-wins', Number(attackWins ?? 0).toLocaleString());
+      settingText('.defense-wins', Number(defenseWins ?? 0).toLocaleString());
       memberHtml.querySelector('.town-hall').classList.add(`th${townHallLevel}`);
 
       memberHtml.querySelector('.record-link').href = `/player/record?tag=${encodeURIComponent(tag)}`;
@@ -575,7 +613,7 @@
 
     function switchCard() {
       const isOpen = getSwitchCardElement().checked;
-      document.querySelectorAll('.member').forEach((element) => toggleDetail(element, isOpen));
+      document.querySelectorAll('.member').forEach((element) => toggleDetail(element, isOpen, 'HERO_EQUIPMENT'));
     }
 
     function initSwitchCard() {
@@ -744,6 +782,13 @@
       <div><dt>받음</dt><dd class="donations-received"></dd></div>
     </dl>
 
+    <dl class="member-stats member-records">
+      <div><dt>최고 트로피</dt><dd class="best-trophies"></dd></div>
+      <div><dt>전쟁 별</dt><dd class="war-stars"></dd></div>
+      <div><dt>공격 승리</dt><dd class="attack-wins"></dd></div>
+      <div><dt>방어 승리</dt><dd class="defense-wins"></dd></div>
+    </dl>
+
     <div class="heroes"></div>
     <div class="worn-equipments" hidden></div>
 
@@ -769,24 +814,19 @@
   </div>
 </template>
 <template id="member-progress">
-  <div class="progress">
+  <span class="progress">
     <span class="name"></span>
     <strong class="percent"></strong>
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
-  </div>
+    <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></span>
+  </span>
 </template>
 
 <template id="upgrade-summary">
   <section class="upgrade-summary">
     <div class="total-progress"></div>
     <div class="type-progress"></div>
+    <div class="progress-list" hidden></div>
     <p class="progress-note">게임 내 최고 레벨 기준 · 건물과 방어 시설 제외</p>
-    <dl>
-      <div><dt>최고 트로피</dt><dd class="best-trophies"></dd></div>
-      <div><dt>전쟁 별</dt><dd class="war-stars"></dd></div>
-      <div><dt>공격 승리</dt><dd class="attack-wins"></dd></div>
-      <div><dt>방어 승리</dt><dd class="defense-wins"></dd></div>
-    </dl>
   </section>
 </template>
 

@@ -143,18 +143,83 @@
       target.replaceChildren(list);
     }
 
+    // 전투 기록 보기 형태(목록형/격자형)는 다음 방문에도 유지
+    const BATTLE_VIEW_KEY = 'battle-view';
+
+    function getBattleView() {
+      try {
+        return localStorage.getItem(BATTLE_VIEW_KEY) === 'grid' ? 'grid' : 'list';
+      } catch (error) {
+        return 'list'; // 저장소를 쓸 수 없는 브라우저
+      }
+    }
+
+    function createViewSwitch(view) {
+      const element = createElement('div', 'view-switch');
+      [['list', '목록으로 보기'], ['grid', '격자로 보기']].forEach(([value, label]) => {
+        const button = createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', label);
+        button.setAttribute('aria-pressed', view === value);
+        button.appendChild(createElement('i', `${value}-icon`));
+        button.onclick = () => {
+          try {
+            localStorage.setItem(BATTLE_VIEW_KEY, value);
+          } catch (error) {
+            console.warn(error);
+          }
+          renderBattles('tournament', value);
+        };
+        element.appendChild(button);
+      });
+      return element;
+    }
+
+    // 공격에 실패했거나 완파당한 전투를 구분
+    function isBadBattle({ stars }, isAttack) {
+      return isAttack ? stars === 0 : stars === 3;
+    }
+
+    // 격자형: 남은 전투까지 한눈에 보여주고, 칸을 누르면 상대와 파괴율을 표시
+    function createLogGrid(logs, isAttack) {
+      const wrapper = createElement('div');
+      const grid = createElement('div', 'log-grid');
+      const detail = createElement('div', 'log-detail', logs.length ? '칸을 누르면 상대와 파괴율이 표시됩니다' : '');
+
+      logs.forEach((log) => {
+        const name = log.opponentName ?? '공격받지 않음';
+        const cell = createElement('button', `log-cell ${isBadBattle(log, isAttack) ? 'bad' : ''}`);
+        cell.type = 'button';
+        cell.setAttribute('aria-label', `${name} ${log.destructionPercentage}% 별 ${log.stars}개 트로피 ${signed(log.trophies)}`);
+        cell.append(createElement('b', '', signed(log.trophies)), createStars(log.stars));
+        cell.onclick = () => {
+          grid.querySelector('.selected')?.classList.remove('selected');
+          cell.classList.add('selected');
+          detail.replaceChildren(createElement('b', '', name), ` ${log.destructionPercentage}%`);
+        };
+        grid.appendChild(cell);
+      });
+      for (let i = logs.length; i < group.maxBattles; i++) grid.appendChild(createElement('div', 'log-cell empty'));
+
+      wrapper.append(grid, detail);
+      return wrapper;
+    }
+
     // 이번 토너먼트 전투 기록
-    function createTournamentLogs(title, logs, isAttack) {
+    function createTournamentLogs(title, logs, isAttack, view) {
       const section = createElement('section');
       const heading = createElement('h2', 'log-title');
       heading.append(createCount(title, logs.length, group.maxBattles),
                      createElement('span', 'trophy', signed(logs.reduce((sum, log) => sum + log.trophies, 0))));
       section.appendChild(heading);
 
+      if (view === 'grid') {
+        section.appendChild(createLogGrid(logs, isAttack));
+        return section;
+      }
+
       for (const log of logs) {
-        // 공격에 실패했거나 완파당한 전투를 구분
-        const isBad = isAttack ? log.stars === 0 : log.stars === 3;
-        const row = createElement('div', `log-row panel ${isBad ? 'bad' : ''}`);
+        const row = createElement('div', `log-row panel ${isBadBattle(log, isAttack) ? 'bad' : ''}`);
         row.append(createElement('div', 'name', log.opponentName ?? '공격받지 않음'),
                    createElement('span', 'percentage', `${log.destructionPercentage}%`),
                    createStars(log.stars),
@@ -212,11 +277,13 @@
       return section;
     }
 
-    function renderBattles(type) {
+    function renderBattles(type, view = getBattleView()) {
       const target = document.querySelector('.battle-logs');
+      document.querySelector('.view-switch')?.remove();
       if (type === 'tournament') {
+        document.querySelector('.battle-type').appendChild(createViewSwitch(view));
         const columns = createElement('div', 'log-columns');
-        columns.append(createTournamentLogs('공격', group.attackLogs, true), createTournamentLogs('방어', group.defenseLogs, false));
+        columns.append(createTournamentLogs('공격', group.attackLogs, true, view), createTournamentLogs('방어', group.defenseLogs, false, view));
         target.replaceChildren(columns);
         return;
       }

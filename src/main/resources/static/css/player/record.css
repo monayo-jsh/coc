@@ -198,6 +198,7 @@
 /* 전투 기록 */
 .battle-type {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 
   label {
@@ -306,6 +307,95 @@
   color: var(--text-sub);
   font-size: 13px;
   text-align: center;
+}
+
+/* 전투 기록 보기 형태 */
+.view-switch {
+  display: flex;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--surface);
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background-color: transparent;
+    color: var(--text-sub);
+    cursor: pointer;
+  }
+
+  i {
+    width: 16px;
+    height: 14px;
+  }
+
+  .list-icon { background: linear-gradient(currentColor 0 0) 0 0 / 100% 3px, linear-gradient(currentColor 0 0) 0 50% / 100% 3px, linear-gradient(currentColor 0 0) 0 100% / 100% 3px; background-repeat: no-repeat; }
+  .grid-icon { background: linear-gradient(currentColor 0 0) 0 0, linear-gradient(currentColor 0 0) 100% 0, linear-gradient(currentColor 0 0) 0 100%, linear-gradient(currentColor 0 0) 100% 100%; background-repeat: no-repeat; background-size: 7px 6px; }
+
+  button[aria-pressed=true] {
+    background-color: var(--text);
+    color: var(--bg);
+  }
+}
+
+.log-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.log-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--surface-raised);
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+
+  .stars { font-size: 12px; }
+}
+
+.log-cell.bad {
+  border-color: rgba(255, 92, 92, .45);
+  background-color: rgba(255, 92, 92, .16);
+  color: var(--text);
+}
+
+.log-cell.selected { border-color: var(--text); }
+
+.log-cell.empty {
+  background-color: transparent;
+  cursor: default;
+}
+
+.log-detail {
+  min-height: 18px;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--text-sub);
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  b { color: var(--text); }
 }
 
 /* 리그 이력 */

@@ -219,6 +219,7 @@
         const counts = createElement('div', 'counts');
         counts.append(createCount('공격', attackCount, maxBattles), createCount('방어', defenseCount, maxBattles));
         row.append(icon, identity, counts, createElement('div', 'trophy', Number(trophies).toLocaleString()));
+        decorateLeagueIcon(icon, league);
         return row;
       }));
     }

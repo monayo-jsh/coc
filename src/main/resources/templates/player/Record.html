@@ -26,6 +26,7 @@
     const playerTag = new URLSearchParams(location.search).get('tag');
     let group = null; // 진행 중인 토너먼트 (참여 중이 아니면 null)
     let battleLogs = [];
+    let groupCollectedAt;
 
     const signed = (value) => value > 0 ? `+${value}` : `${value}`;
 
@@ -114,8 +115,41 @@
       }
     }
 
+    // 순위표의 기준 시각과 실시간 조회 버튼
+    function prependRefresh(player, message) {
+      const collectedAt = dayjs(groupCollectedAt);
+      const text = message ?? (groupCollectedAt ? `${collectedAt.format(collectedAt.isSame(dayjs(), 'day') ? 'HH:mm' : 'M월 D일 HH:mm')} 기준` : '');
+
+      const button = createElement('button', 'refresh-button', '실시간 조회');
+      button.type = 'button';
+      button.onclick = async () => {
+        button.disabled = true;
+        button.textContent = '조회 중';
+        try {
+          group = await fetchLeagueGroup(true) || null;
+        } catch (error) {
+          console.error(error);
+          document.querySelector('.ranking-refresh').remove();
+          prependRefresh(player, '실시간으로 조회하지 못했습니다');
+          return;
+        }
+        renderBanner(player);
+        renderRanking(player);
+        initBattles();
+      };
+
+      const refresh = createElement('div', 'ranking-refresh');
+      refresh.append(createElement('p', 'data-notice', text), button);
+      document.querySelector('[data-tab=ranking]').prepend(refresh);
+    }
+
     // 순위표
     function renderRanking(player) {
+      renderRankingRows(player);
+      if (!isRankingUnsupported(player)) prependRefresh(player);
+    }
+
+    function renderRankingRows(player) {
       const target = document.querySelector('[data-tab=ranking]');
       if (!group) {
         renderEmpty(target, isRankingUnsupported(player) ? '전설 리그 I은 순위표가 제공되지 않습니다'
@@ -298,7 +332,7 @@
       }
 
       const logs = battleLogs.filter(({ battleType }) => (battleType === 'homeVillage') === (type === 'normal'));
-      target.replaceChildren(createElement('p', 'data-notice', '전투 기록은 1시간마다 갱신됩니다'), createCollectedLogs(logs));
+      target.replaceChildren(createCollectedLogs(logs));
     }
 
     function initBattles() {
@@ -324,7 +358,7 @@
         return;
       }
 
-      target.replaceChildren(createElement('p', 'data-notice', '리그 이력은 6시간마다 갱신됩니다'), ...histories.map((history) => {
+      target.replaceChildren(...histories.map((history) => {
         const { league, endAt, placement, trophies, attackCount, defenseCount, maxBattles } = history;
         const result = getResult(history);
         const row = createElement('article', `history-row panel ${result.className}`);
@@ -353,8 +387,8 @@
         return;
       }
 
-      // 순위표는 게임에서 실시간으로 받아 느리므로, 서버에 수집된 정보를 먼저 보여준다
-      const groupRequest = fetchPlayerRecord('/league/group').catch(() => ({ failed: true }));
+      // 아직 수집되지 않은 순위표는 실시간으로 받아 느리므로, 다른 정보를 먼저 보여준다
+      const groupRequest = fetchLeagueGroup().catch(() => ({ failed: true }));
       const [player, logs, histories] = await Promise.all([
         fetchPlayerRecord('').catch(() => null),
         fetchPlayerRecord('/battle/logs').catch(() => []),
@@ -380,6 +414,7 @@
       renderRanking(player);
       if (currentGroup?.failed) {
         renderEmpty(document.querySelector('[data-tab=ranking]'), '순위표를 불러오지 못했습니다');
+        prependRefresh(player);
         return;
       }
 
@@ -394,6 +429,13 @@
       else initBattles();
     }
 
+    // 10분마다 수집된 순위표를 받고, realtime 이면 게임에서 바로 조회한다
+    async function fetchLeagueGroup(realtime = false) {
+      const { data, headers } = await axios.get(`${PREFIX_PLAYER_API}/${encodeURIComponent(playerTag)}/league/group`, { params: { realtime } });
+      groupCollectedAt = headers['x-collected-at'];
+      return data;
+    }
+
     async function fetchPlayerRecord(path) {
       const { data } = await axios.get(`${PREFIX_PLAYER_API}/${encodeURIComponent(playerTag)}${path}`);
       return data;
@@ -405,6 +447,15 @@
   <header class="page-header">
     <a class="back" href="/clan/member">클랜원</a>
     <h1>리그 기록</h1>
+    <button class="info-button" type="button" popovertarget="data-info" aria-label="갱신 주기 안내">i</button>
+    <div id="data-info" class="data-info" popover>
+      <strong>갱신 주기</strong>
+      <dl>
+        <div><dt>순위표</dt><dd>10분마다, 버튼으로 실시간 조회</dd></div>
+        <div><dt>전투 기록</dt><dd>1시간마다</dd></div>
+        <div><dt>리그 이력</dt><dd>6시간마다</dd></div>
+      </dl>
+    </div>
   </header>
 
   <div class="record loading">

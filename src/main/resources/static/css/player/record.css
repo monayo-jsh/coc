@@ -429,3 +429,31 @@
 
   .result { color: var(--negative); }
 }
+
+.ranking-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  .data-notice {
+    margin: 0;
+    text-align: left;
+  }
+}
+
+.refresh-button {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:disabled { color: var(--text-sub); }
+}

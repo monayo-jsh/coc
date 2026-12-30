@@ -3,6 +3,7 @@ package open.api.coc.clans.schedule;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import open.api.coc.clans.clean.application.player.PlayerBattleLogUseCase;
+import open.api.coc.clans.clean.application.player.PlayerLeagueGroupUseCase;
 import open.api.coc.clans.service.PlayersService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,13 @@ public class PlayerBattleLogScheduler {
 
     private final PlayersService playersService;
     private final PlayerBattleLogUseCase battleLogUseCase;
+    private final PlayerLeagueGroupUseCase leagueGroupUseCase;
+
+    // 주기를 바꾸면 리그 기록 화면의 갱신 주기 안내도 함께 바꾼다
+    @Scheduled(initialDelay = 30, fixedDelay = 600, timeUnit = TimeUnit.SECONDS)
+    public void collectLeagueGroups() {
+        leagueGroupUseCase.collectLeagueGroups(playersService.findAllPlayerTags());
+    }
 
     // API 는 최근 전투 50건만 제공하므로 밀려나기 전에 매시간 수집한다
     @Scheduled(initialDelay = 1, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)

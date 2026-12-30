@@ -47,7 +47,7 @@ public class NormalViewController {
     /** 클랜원 목록 */
     @GetMapping("/find/member")
     public String findClanMember() {
-        return "clan/FindMember";
+        return "clan/Member"; // 클랜원 화면의 검색 모드
     }
 
     /** 연구소 */

@@ -94,6 +94,9 @@
     // 사용자 목록
     const members = []
 
+    // 클랜원 검색(/find/member)은 검색어를 입력했을 때만 결과를 표시
+    const isSearchMode = location.pathname === '/find/member';
+
     function clearClanMembers() {
       const clanMembers = document.querySelector('.clan-members');
       clanMembers.innerHTML = '';
@@ -131,6 +134,8 @@
       const searchKeyword = getSearchKeyword();
       if (searchKeyword.value) {
         drawMembers = filterKeywordMatchedMembers(searchKeyword.value, drawMembers);
+      } else if (isSearchMode) {
+        drawMembers = [];
       }
 
       const sortedMembers = sortByTrophies(drawMembers);
@@ -142,6 +147,8 @@
       const searchKeyword = getSearchKeyword();
       if (searchKeyword.value) {
         drawMembers = filterKeywordMatchedMembers(searchKeyword.value, drawMembers);
+      } else if (isSearchMode) {
+        drawMembers = [];
       }
       const sortedMembers = sortByHeroLevelSum(drawMembers);
 
@@ -154,7 +161,7 @@
       members.push(...players);
 
       const sortedMembers = sortByTrophies(members);
-      drawMember(sortedMembers);
+      drawMember(isSearchMode ? [] : sortedMembers);
 
       hideWifiLoading('.clan-members');
     }
@@ -274,6 +281,23 @@
       return clanLabel;
     }
 
+    function createNicknameButton(player) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'nickname-button chip';
+      button.textContent = player.nickname || '별명 설정';
+      button.onclick = async () => {
+        const nickname = prompt(`${player.name}의 별명을 입력해주세요.`, player.nickname ?? '')?.trim();
+        if (!nickname || nickname === player.nickname) return;
+
+        if (await updatePlayerNickname(player.tag, nickname)) {
+          player.nickname = nickname;
+          button.textContent = nickname;
+        }
+      };
+      return button;
+    }
+
     function renderPlayerLabels(memberHtml, player) {
       const playerLabels = memberHtml.querySelector('.player-labels');
       const { tag } = player;
@@ -282,6 +306,8 @@
       tagLabel.classList.add("cursor-pointer");
       tagLabel.onclick = () => copyClipboard(tag, '플레이어 태그');
       playerLabels.appendChild(tagLabel);
+
+      if (player.nickname || isSearchMode) playerLabels.appendChild(createNicknameButton(player));
 
       // if (clan) {
       //   const clanLabel = createPlayerLabel(clan.name, '현재 클랜');
@@ -306,7 +332,7 @@
       if (!members.length) {
         const empty = document.createElement('div');
         empty.className = 'empty';
-        empty.textContent = '일치하는 클랜원이 없습니다';
+        empty.textContent = isSearchMode && !getSearchKeyword().value ? '이름이나 별명을 입력하세요' : '일치하는 클랜원이 없습니다';
         clanMembersElement.appendChild(empty);
       }
 
@@ -396,7 +422,7 @@
     function filterKeywordMatchedMembers(searchKeyword, members) {
       const regexp = createFuzzyMatcher(searchKeyword);
       return members.filter((member) => {
-        return regexp.test(member.name);
+        return regexp.test(member.name) || (member.nickname && regexp.test(member.nickname));
       });
       //               .map((member) => {
       //   const displayName = member.name;
@@ -459,6 +485,12 @@
     }
 
     window.onload = async () => {
+      if (isSearchMode) {
+        document.title = '클랜원 검색';
+        document.querySelector('.page-header h1').textContent = '클랜원 검색';
+        document.querySelector('.search-input').focus();
+      }
+
       await loadLeagues();
       await getClanMembers();
       initSearchKeyword();
@@ -501,7 +533,7 @@
         <span>영웅합순</span>
       </label>
     </div>
-    <input class="search-input" type="search" placeholder="이름 검색 (초성 가능)" aria-label="클랜원 이름 검색">
+    <input class="search-input" type="search" placeholder="이름·별명 검색 (초성 가능)" aria-label="클랜원 이름 또는 별명 검색">
     <label class="expand-all">
       <input class="switch-card" type="checkbox">
       <span>장비 펼치기</span>

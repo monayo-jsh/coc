@@ -320,3 +320,9 @@
     border-left: 1px solid var(--line);
   }
 }
+
+.member .nickname-button {
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+}

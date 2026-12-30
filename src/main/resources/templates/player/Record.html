@@ -59,10 +59,12 @@
     }
 
     // 순위표
-    function renderRanking() {
+    function renderRanking({ league }) {
       const target = document.querySelector('[data-tab=ranking]');
       if (!group) {
-        renderEmpty(target, '참여 중인 토너먼트 순위표가 없습니다');
+        // 전설 리그 I 은 그룹 없이 진행되어 API 가 순위표를 제공하지 않는다
+        renderEmpty(target, league?.name === 'Legend League I' ? '전설 리그 I은 순위표가 제공되지 않습니다'
+                                                               : '참여 중인 토너먼트가 없습니다');
         return;
       }
 
@@ -240,7 +242,7 @@
       group = currentGroup || null;
       battleLogs = logs;
       renderBanner(player);
-      renderRanking();
+      renderRanking(player);
       initBattles();
       renderHistories(histories);
 

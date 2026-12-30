@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import open.api.coc.clans.clean.domain.player.model.PlayerBattleLog;
 import open.api.coc.clans.clean.domain.player.model.PlayerLeagueHistory;
+import open.api.coc.clans.clean.domain.player.model.dto.PlayerAttackRankingDTO;
 import open.api.coc.clans.clean.domain.player.repository.PlayerBattleLogRepository;
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerBattleLogListResponse;
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +43,17 @@ class PlayerBattleLogServiceTest {
     }
 
     @Test
+    void 공격_성적_순위는_최근_7일의_리그_공격만_집계한다() {
+        FakeRepository rankingRepository = new FakeRepository();
+
+        new PlayerBattleLogService(rankingRepository).findAttackRanking(10);
+
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
+        assertThat(rankingRepository.rankingSince).isBetween(now.minusDays(7).minusMinutes(1), now.minusDays(7));
+        assertThat(rankingRepository.rankingBattleTypes).containsExactly("ranked", "legend");
+    }
+
+    @Test
     void 공격받지_않은_방어전도_한_번만_저장한다() throws Exception {
         PlayerBattleLogListResponse response = new ObjectMapper().readValue("""
             {"items":[{"battleType":"ranked","attack":false,"armyShareCode":null,"opponentPlayerTag":null,"opponentName":null,
@@ -65,6 +78,16 @@ class PlayerBattleLogServiceTest {
     }
 
     private class FakeRepository implements PlayerBattleLogRepository {
+
+        private LocalDateTime rankingSince;
+        private List<String> rankingBattleTypes;
+
+        @Override
+        public List<PlayerAttackRankingDTO> findAttackRanking(LocalDateTime since, List<String> battleTypes, int minimumAttacks, int size) {
+            rankingSince = since;
+            rankingBattleTypes = battleTypes;
+            return List.of();
+        }
 
         @Override
         public boolean existsByPlayerTag(String playerTag) {

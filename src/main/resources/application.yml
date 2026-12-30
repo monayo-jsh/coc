@@ -80,5 +80,5 @@ scheduling:
 
 # 명예의전당 랭킹 표기 설정값
 hall-of-fame:
-  ranking: 11
+  ranking: 10
   average: 3

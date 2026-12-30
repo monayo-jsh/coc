@@ -76,13 +76,6 @@ public class PlayerQueryRepository {
         return playerRepository.save(playerEntity);
     }
 
-    public long resetAllPlayerDonations() {
-        return queryFactory.update(playerEntity)
-                           .set(playerEntity.donations, 0)
-                           .set(playerEntity.donationsReceived, 0)
-                           .execute();
-    }
-
     public List<PlayerEntity> findAllWithoutRecordTarget() {
         return queryFactory.select(playerEntity)
                            .from(playerEntity)

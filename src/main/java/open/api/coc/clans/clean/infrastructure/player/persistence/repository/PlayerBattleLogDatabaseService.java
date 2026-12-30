@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import open.api.coc.clans.clean.domain.player.model.PlayerBattleLog;
 import open.api.coc.clans.clean.domain.player.model.PlayerLeagueHistory;
+import open.api.coc.clans.clean.domain.player.model.dto.PlayerAttackRankingDTO;
 import open.api.coc.clans.clean.domain.player.repository.PlayerBattleLogRepository;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerBattleLogEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerLeagueHistoryEntity;
@@ -48,6 +49,11 @@ public class PlayerBattleLogDatabaseService implements PlayerBattleLogRepository
                                          .stream()
                                          .map(PlayerLeagueHistoryEntity::toLeagueHistory)
                                          .toList();
+    }
+
+    @Override
+    public List<PlayerAttackRankingDTO> findAttackRanking(LocalDateTime since, List<String> battleTypes, int minimumAttacks, int size) {
+        return jpaBattleLogRepository.findAttackRanking(since, battleTypes, minimumAttacks, Limit.of(size));
     }
 
     @Override

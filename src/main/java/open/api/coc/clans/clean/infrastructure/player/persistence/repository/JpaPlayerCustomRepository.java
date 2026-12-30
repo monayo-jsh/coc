@@ -53,7 +53,7 @@ public class JpaPlayerCustomRepository {
     public List<PlayerEntity> findTrophiesRanking(Integer pageSize) {
         return queryFactory.select(playerEntity)
                            .from(playerEntity)
-                           .orderBy(playerEntity.trophies.desc())
+                           .orderBy(playerEntity.league.id.desc(), playerEntity.trophies.desc()) // 트로피는 리그 등급 안에서만 비교할 수 있다
                            .offset(0)
                            .limit(pageSize)
                            .fetch();

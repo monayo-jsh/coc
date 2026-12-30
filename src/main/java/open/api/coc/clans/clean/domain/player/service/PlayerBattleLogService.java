@@ -1,12 +1,14 @@
 package open.api.coc.clans.clean.domain.player.service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import open.api.coc.clans.clean.domain.player.model.PlayerBattleLog;
 import open.api.coc.clans.clean.domain.player.model.PlayerLeagueHistory;
+import open.api.coc.clans.clean.domain.player.model.dto.PlayerAttackRankingDTO;
 import open.api.coc.clans.clean.domain.player.repository.PlayerBattleLogRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlayerBattleLogService {
 
     private static final int API_MAX_SIZE = 50; // API 가 제공하는 최근 전투 수
+
+    private static final List<String> LEAGUE_BATTLE_TYPES = List.of("ranked", "legend"); // 일반전은 상대를 고를 수 있어 제외
+    private static final int RANKING_DAYS = 7;
+    private static final int RANKING_MINIMUM_ATTACKS = 5; // 한두 번의 공격으로 순위에 오르지 않도록 제한
 
     private final PlayerBattleLogRepository battleLogRepository;
 
@@ -49,6 +55,13 @@ public class PlayerBattleLogService {
     @Transactional(readOnly = true)
     public List<PlayerBattleLog> findRecent(String playerTag, int size) {
         return battleLogRepository.findRecent(playerTag, size);
+    }
+
+    /** 최근 7일 리그 공격 성적 순위 */
+    @Transactional(readOnly = true)
+    public List<PlayerAttackRankingDTO> findAttackRanking(int size) {
+        LocalDateTime since = LocalDateTime.now(ZoneId.of("Asia/Seoul")).minusDays(RANKING_DAYS);
+        return battleLogRepository.findAttackRanking(since, LEAGUE_BATTLE_TYPES, RANKING_MINIMUM_ATTACKS, size);
     }
 
     @Transactional(readOnly = true)

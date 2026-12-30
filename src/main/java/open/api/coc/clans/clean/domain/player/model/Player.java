@@ -59,8 +59,6 @@ public class Player {
 
     private Integer clanGamePoint; // 클랜게임 포인트
 
-    private PlayerAchievementDonationInfo donationInfo; // 업적 지원 정보
-
     public boolean isJoinedClan() {
         return StringUtils.hasText(this.clanTag);
     }

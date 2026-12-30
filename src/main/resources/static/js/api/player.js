@@ -17,10 +17,9 @@ const URI_PLAYERS_LEGEND_RECORD = `${PREFIX_PLAYER_API}/{playerTag}/legend/recor
 const URI_PLAYERS_RANKING_HERO_EQUIPMENTS = `${PREFIX_PLAYER_API}/ranking/hero/equipments`; //영웅 장비 랭킹
 
 const URI_PLAYERS_RANKING_CURRENT_TROPHIES = `${PREFIX_PLAYER_API}/ranking/trophies` //현재 트로피 순위
+const URI_PLAYERS_RANKING_ATTACKS = `${PREFIX_PLAYER_API}/ranking/attacks` //최근 7일 리그 공격 성적 순위
 const URI_PLAYERS_RANKING_ATTACK_WINS = `${PREFIX_PLAYER_API}/ranking/attack/wins` //현재 공성 순위
 
-const URI_PLAYERS_RANKING_DONATIONS = `${PREFIX_PLAYER_API}/ranking/donations` //현재 지원 순위
-const URI_PLAYERS_RANKING_DONATIONS_RECEIVED = `${PREFIX_PLAYER_API}/ranking/donations/received` //현재 지원 받은 순위
 
 async function findPlayerFromExternal(playerTag) {
   const uri = URI_PLAYERS_OPEN_API.replace(/{playerTag}/, encodeURIComponent(playerTag));
@@ -228,24 +227,9 @@ async function fetchRankingPlayerAttackWins() {
                     });
 }
 
-async function fetchRankingPlayerDonations() {
-  return await axios.get(URI_PLAYERS_RANKING_DONATIONS)
-                    .then((response) => {
-                      const { data } = response
-                      return data;
-                    })
-                    .catch((error) => {
-                      console.error(error);
-                      return [];
-                    });
-}
-
-async function fetchRankingPlayerDonationsReceived() {
-  return await axios.get(URI_PLAYERS_RANKING_DONATIONS_RECEIVED)
-                    .then((response) => {
-                      const { data } = response
-                      return data;
-                    })
+async function fetchRankingPlayerAttacks() {
+  return await axios.get(URI_PLAYERS_RANKING_ATTACKS)
+                    .then(({ data }) => data)
                     .catch((error) => {
                       console.error(error);
                       return [];

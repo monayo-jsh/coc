@@ -6,7 +6,6 @@ import open.api.coc.clans.clean.domain.player.config.PetConfig;
 import open.api.coc.clans.clean.domain.player.config.SiegeMachineConfig;
 import open.api.coc.clans.clean.domain.player.model.Player;
 import open.api.coc.clans.clean.domain.player.model.Player.PlayerBuilder;
-import open.api.coc.clans.clean.domain.player.model.PlayerAchievementDonationInfo;
 import open.api.coc.clans.clean.domain.player.model.PlayerHero;
 import open.api.coc.clans.clean.domain.player.model.PlayerHeroEquipment;
 import open.api.coc.clans.clean.domain.player.model.PlayerPet;
@@ -73,29 +72,16 @@ public abstract class PlayerClientMapper {
     }
 
     private void convertAchievements(PlayerResponse playerResponse, PlayerBuilder builder) {
-        Integer clanGamePoint = 0, donationTroopCount = 0, donationSpellCount = 0, donationSiegeMachineCount = 0;
+        Integer clanGamePoint = 0;
 
         for (PlayerAchievementProgressResponse achievementProgressResponse : playerResponse.getAchievements()) {
             if (achievementProgressResponse.isClanGameData()) {
                 clanGamePoint = achievementProgressResponse.getValue();
             }
-            if (achievementProgressResponse.isDonationTroops()) {
-                donationTroopCount = achievementProgressResponse.getValue();
-            }
-            if (achievementProgressResponse.isDonationSpell()) {
-                donationSpellCount = achievementProgressResponse.getValue();
-            }
-            if (achievementProgressResponse.isDonationSiege()) {
-                donationSiegeMachineCount = achievementProgressResponse.getValue();
-            }
         }
 
         // 클랜 게임 데이터
         builder.clanGamePoint(clanGamePoint);
-
-        // 지원 관련 데이터
-        PlayerAchievementDonationInfo donationInfo = PlayerAchievementDonationInfo.create(donationTroopCount, donationSpellCount, donationSiegeMachineCount);
-        builder.donationInfo(donationInfo);
     }
 
     @Named(value = "mapHeroes")

@@ -1,7 +1,6 @@
 package open.api.coc.clans.clean.application.player;
 
 
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +21,9 @@ import open.api.coc.clans.clean.domain.league.service.LeagueService;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
 import open.api.coc.clans.clean.domain.player.model.Player;
 import open.api.coc.clans.clean.domain.player.model.PlayerRecordHistory;
-import open.api.coc.clans.clean.domain.player.model.dto.PlayerDonationDTO;
-import open.api.coc.clans.clean.domain.player.model.dto.PlayerDonationReceiveDTO;
 import open.api.coc.clans.clean.domain.player.model.dto.PlayerLegendRecordTargetDTO;
 import open.api.coc.clans.clean.domain.player.model.dto.RankingHeroEquipmentDTO;
-import open.api.coc.clans.clean.domain.player.service.PlayerDonationService;
+import open.api.coc.clans.clean.domain.player.service.PlayerBattleLogService;
 import open.api.coc.clans.clean.domain.player.service.PlayerLegendRecordService;
 import open.api.coc.clans.clean.domain.player.service.PlayerRankingService;
 import open.api.coc.clans.clean.domain.player.service.PlayerService;
@@ -34,7 +31,7 @@ import open.api.coc.clans.clean.domain.player.service.PlayerSupportService;
 import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerLegendRecordResponse;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerResponse;
-import open.api.coc.clans.clean.presentation.player.dto.RankingHallOfFameDonationResponse;
+import open.api.coc.clans.clean.presentation.player.dto.RankingAttackResponse;
 import open.api.coc.clans.clean.presentation.player.dto.RankingHeroEquipmentResponse;
 import open.api.coc.clans.common.config.HallOfFameConfig;
 import org.springframework.stereotype.Service;
@@ -56,7 +53,7 @@ public class PlayerUseCase {
 
     private final ClanGameService clanGameService;
     private final PlayerLegendRecordService legendRecordService;
-    private final PlayerDonationService playerDonationService;
+    private final PlayerBattleLogService battleLogService;
 
     private final ClanRegistrationService clanService;
     private final ClanAssignService clanAssignService;
@@ -174,9 +171,6 @@ public class PlayerUseCase {
         // 플레이어의 트로피, 공/방 변화를 기록한다.
         legendRecordService.createHistoryIfNotLegendLeagueExcept(player, latestPlayer);
 
-        // 플레이어의 지원 통계를 기록한다.
-        playerDonationService.collect(player, latestPlayer);
-
         // 클랜 게임 수집
         clanGameService.collect(latestPlayer);
 
@@ -286,29 +280,11 @@ public class PlayerUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<RankingHallOfFameDonationResponse> getRankingDonations() {
-        // 현재 시즌 종료일을 가져온다.
-        LocalDate currentLeagueSeasonEndDate = playerDonationService.getLeagueSeasonEndDate();
-
-        // 플레이어 지원 랭킹 목록을 가져온다.
-        List<PlayerDonationDTO> donations = playerDonationService.findDonationRanking(currentLeagueSeasonEndDate, hallOfFameConfig.getRanking());
-
-        return donations.stream()
-                        .map(playerUseCaseMapper::toRankingDonationResponse)
-                        .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<RankingHallOfFameResponse> getRankingDonationReceived() {
-        // 현재 시즌 종료일을 가져온다.
-        LocalDate currentLeagueSeasonEndDate = playerDonationService.getLeagueSeasonEndDate();
-
-        // 플레이어 지원 랭킹 목록을 가져온다.
-        List<PlayerDonationReceiveDTO> donations = playerDonationService.findDonationReceivedRanking(currentLeagueSeasonEndDate, hallOfFameConfig.getRanking());
-
-        return donations.stream()
-                        .map(playerUseCaseMapper::toRankingDonationReceiveResponse)
-                        .toList();
+    public List<RankingAttackResponse> getRankingAttacks() {
+        return battleLogService.findAttackRanking(hallOfFameConfig.getRanking())
+                               .stream()
+                               .map(RankingAttackResponse::from)
+                               .toList();
     }
 
     public PlayerResponse getPlayerFromExternal(String playerTag) {

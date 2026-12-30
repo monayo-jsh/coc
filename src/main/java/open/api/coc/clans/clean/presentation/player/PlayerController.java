@@ -24,7 +24,7 @@ import open.api.coc.clans.clean.presentation.player.dto.PlayerNicknameUpdateRequ
 import open.api.coc.clans.clean.presentation.player.dto.PlayerResponse;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerSupportUpdateBulkRequest;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerSupportUpdateRequest;
-import open.api.coc.clans.clean.presentation.player.dto.RankingHallOfFameDonationResponse;
+import open.api.coc.clans.clean.presentation.player.dto.RankingAttackResponse;
 import open.api.coc.clans.clean.presentation.player.dto.RankingHeroEquipmentResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -268,33 +268,12 @@ public class PlayerController {
     }
 
     @Operation(
-        summary = "현재 플레이어 지원 순위 목록을 제공합니다. version: 1.00, Last Update: 24.10.28",
-        description = "이 API는 서버에 등록된 플레이어의 현재 지원 순위 목록을 제공합니다."
+        summary = "최근 7일 플레이어 리그 공격 성적 순위를 제공합니다.",
+        description = "리그 공격을 5회 이상 한 플레이어를 평균 별, 평균 파괴율 순으로 제공합니다. 일반전은 제외합니다."
     )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(array = @ArraySchema(arraySchema = @Schema(implementation = RankingHallOfFameDonationResponse.class)))),
-        @ApiResponse(responseCode = "404", description = "플레이어 정보 없음", content = @Content(schema = @Schema(implementation = String.class))),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
-    })
-    @GetMapping("/ranking/donations")
-    public ResponseEntity<List<RankingHallOfFameDonationResponse>> getRankingDonations() {
-        return ResponseEntity.status(HttpStatus.OK)
-                             .body(playerUseCase.getRankingDonations());
-    }
-
-    @Operation(
-        summary = "현재 플레이어 지원 받은 순위 목록을 제공합니다. version: 1.00, Last Update: 24.10.28",
-        description = "이 API는 서버에 등록된 플레이어의 현재 지원 받은 순위 목록을 제공합니다."
-    )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(array = @ArraySchema(arraySchema = @Schema(implementation = RankingHallOfFameResponse.class)))),
-        @ApiResponse(responseCode = "404", description = "플레이어 정보 없음", content = @Content(schema = @Schema(implementation = String.class))),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
-    })
-    @GetMapping("/ranking/donations/received")
-    public ResponseEntity<List<RankingHallOfFameResponse>> getRankingDonationReceived() {
-        return ResponseEntity.status(HttpStatus.OK)
-                             .body(playerUseCase.getRankingDonationReceived());
+    @GetMapping("/ranking/attacks")
+    public ResponseEntity<List<RankingAttackResponse>> getRankingAttacks() {
+        return ResponseEntity.ok(playerUseCase.getRankingAttacks());
     }
 
     @Operation(

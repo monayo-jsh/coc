@@ -32,7 +32,7 @@
     // 완파하지 못한 공격이 있으면 반올림해도 100% 로 표시하지 않는다
     const getThreeStarRate = ({ threeStars, attackCount }) => threeStars === attackCount ? 100 : Math.min(99, Math.round(threeStars / attackCount * 100));
 
-    // load: 순위 조회, value: 기록, detail: 보조 설명, podiumDetail: 1~3위 보조 설명, rate: 막대로 표시할 비율(%), hasLeague: 개인 리그 아이콘 표시
+    // load: 순위 조회, value: 기록, detail: 보조 설명, podiumDetail: 1~3위 보조 설명, rate: 막대로 표시할 비율(%), tooltip: 기록을 누르면 보이는 설명, hasLeague: 개인 리그 아이콘 표시
     const personalRankings = {
       league: {
         hasLeague: true,
@@ -46,8 +46,9 @@
         note: '최근 7일 리그 공격 5회 이상, 완파율순 · 같으면 공격이 많은 순',
         load: fetchRankingPlayerAttacks,
         value: player => `${getThreeStarRate(player)}%`,
-        detail: ({ averageDestruction, threeStars, attackCount }) => `${threeStars}/${attackCount} 완파 · 파괴율 ${averageDestruction.toFixed(1)}%`,
-        podiumDetail: ({ threeStars, attackCount }) => `${threeStars}/${attackCount} 완파`,
+        detail: ({ averageDestruction, attackCount }) => `${attackCount}회 공격 · 파괴율 ${averageDestruction.toFixed(1)}%`,
+        podiumDetail: ({ attackCount }) => `${attackCount}회 공격`,
+        tooltip: ({ threeStars, attackCount }) => `공격 ${attackCount}회 중 ${threeStars}회 완파`,
         rate: getThreeStarRate,
       },
     };
@@ -112,16 +113,41 @@
       return bar;
     }
 
-    function createEntry(player, rank, { value, detail, podiumDetail = detail, rate, hasLeague }) {
-      const entry = createElement('a', rank <= 3 ? `podium-item rank-${rank}` : 'rank-item');
-      entry.href = `/player/record?tag=${encodeURIComponent(player.tag)}`;
+    // 기록에 마우스를 올리거나 누르면 설명을 보여준다
+    function createTooltipValue(text, description) {
+      const button = createElement('button', 'value', text);
+      button.type = 'button';
+      const tooltip = createElement('div', 'value-tooltip', description);
+      tooltip.popover = 'auto';
+      button.popoverTargetElement = tooltip;
+
+      tooltip.addEventListener('beforetoggle', ({ newState }) => {
+        if (newState !== 'open') return;
+        const { left, width, top } = button.getBoundingClientRect();
+        const half = 90; // 툴팁 폭의 절반
+        const center = Math.min(Math.max(left + width / 2, half + 12), document.documentElement.clientWidth - half - 12);
+        tooltip.style.left = `${center - half}px`;
+        tooltip.style.bottom = `${document.documentElement.clientHeight - top + 8}px`;
+        window.addEventListener('scroll', () => tooltip.hidePopover(), { once: true });
+      });
+      button.addEventListener('pointerenter', ({ pointerType }) => pointerType === 'mouse' && tooltip.showPopover());
+      button.addEventListener('pointerleave', ({ pointerType }) => pointerType === 'mouse' && tooltip.hidePopover());
+      return [button, tooltip];
+    }
+
+    function createEntry(player, rank, { value, detail, podiumDetail = detail, rate, tooltip, hasLeague }) {
+      const entry = createElement('div', rank <= 3 ? `podium-item rank-${rank}` : 'rank-item');
+      const link = createElement('a', 'entry-link', player.name);
+      link.href = `/player/record?tag=${encodeURIComponent(player.tag)}`;
 
       const identity = createElement('div', 'identity');
-      identity.appendChild(createElement('div', 'name', player.name));
+      const name = createElement('div', 'name');
+      name.appendChild(link);
+      identity.appendChild(name);
       if (rate) identity.appendChild(createRateBar(rate(player)));
       identity.appendChild(createElement('div', 'detail', keepParts((rank <= 3 ? podiumDetail : detail)(player))));
       entry.append(createElement('span', 'rank', rank <= 3 ? `${rank}위` : rank), identity,
-                   createElement('strong', 'value', value(player)));
+                   ...(tooltip ? createTooltipValue(value(player), tooltip(player)) : [createElement('strong', 'value', value(player))]));
       if (hasLeague) {
         const icon = createLeagueIcon(player.tag);
         identity.before(icon);

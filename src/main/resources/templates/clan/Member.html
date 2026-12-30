@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/css/spell.css" />
   <link rel="stylesheet" href="/css/theme.css" />
   <link rel="stylesheet" href="/css/clan/memberCard.css" />
+  <link rel="stylesheet" href="/css/effects.css" />
 
   <script src="/js/common.js"></script>
   <script src="/js/util.js"></script>
@@ -178,7 +179,7 @@
 
     function settingLevel(levelElement, { level, maxLevel }, prefix = '') {
       levelElement.textContent = `${prefix}${level}`;
-      levelElement.classList.toggle('is-max', level === maxLevel);
+      levelElement.classList.toggle('max-level', level === maxLevel);
     }
 
     function convImageClassName(name) {
@@ -211,11 +212,15 @@
       const imgIcon = document.createElement('div');
       imgIcon.className = 'img-icon';
       imgIcon.classList.add(convImageClassName(name));
-      if (rarity) imgIcon.classList.add(rarity); // 장비 등급
-
       imgIcon.dataset.name = koreanName ?? 'coming soon';
       if (koreanName) settingTooltip(imgIcon, koreanName);
-      return imgIcon;
+      if (!rarity) return imgIcon;
+
+      // 장비는 등급별 배경 위에 표시
+      const tile = document.createElement('div');
+      tile.className = `equipment-tile ${rarity}`;
+      tile.appendChild(imgIcon);
+      return tile;
     }
 
     function renderUnits(detailElement, title, units) {
@@ -289,7 +294,13 @@
       // }
     }
 
+    // 화면에 보이는 카드만 효과를 재생한다
+    const effectObserver = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => target.classList.toggle('effects-paused', !isIntersecting));
+    });
+
     function renderMembers(members) {
+      effectObserver.disconnect();
       const clanMembersElement = document.querySelector('.clan-members');
 
       if (!members.length) {
@@ -299,7 +310,12 @@
         clanMembersElement.appendChild(empty);
       }
 
-      members.forEach(player => clanMembersElement.appendChild(renderMember(player)));
+      members.forEach((player) => {
+        const memberElement = renderMember(player);
+        memberElement.classList.add('effects-paused');
+        clanMembersElement.appendChild(memberElement);
+        effectObserver.observe(memberElement);
+      });
 
       document.querySelector('.label.total .count').textContent = members.length.toLocaleString();
     }
@@ -326,6 +342,7 @@
 
       renderPlayerLabels(memberHtml, player);
       renderLeagueTier(memberHtml, league ?? leagueMap['Unranked']);
+      decorateLeagueIcon(memberHtml.querySelector('.league-icon'), league);
       renderHeroes(memberHtml, player);
 
       return memberHtml;

@@ -198,6 +198,19 @@ const LEAGUE_TIER_NAMES = {
   'Legend': '전설',
 };
 
+// 전설 리그 I 아이콘에 게임과 같은 불꽃 효과를 입힌다 (effects.css 필요)
+function decorateLeagueIcon(icon, league) {
+  if (league?.name !== 'Legend League I') return icon;
+
+  const flame = document.createElement('span');
+  flame.className = 'league-flame';
+  icon.replaceWith(flame);
+  flame.innerHTML = '<i class="glow"></i><i class="fire"></i>'
+                  + [[22, 0], [48, .7], [74, 1.2]].map(([x, delay]) => `<i class="spark" style="--x: ${x}%; --delay: ${delay}s"></i>`).join('');
+  flame.querySelector('.glow').after(icon);
+  return flame;
+}
+
 // 플레이어 리그 티어명 변환 - 예) Electro League 33 → 일렉트로 리그 33, Legend League I → 전설 리그 I
 function convLeagueTierName(leagueName) {
   const [, tier, step] = leagueName.match(/^(.+) League (\d+|I{1,3})$/) ?? [];

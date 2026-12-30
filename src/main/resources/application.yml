@@ -77,6 +77,8 @@ cms:
 # 스케쥴링 활성화 여부
 scheduling:
   enabled: false
+  team-legend:
+    enabled: false # 팀 전설내기 기록 갱신·보관
 
 # 명예의전당 랭킹 표기 설정값
 hall-of-fame:

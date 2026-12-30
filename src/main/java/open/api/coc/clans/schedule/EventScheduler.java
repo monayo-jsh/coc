@@ -2,10 +2,13 @@ package open.api.coc.clans.schedule;
 
 import lombok.RequiredArgsConstructor;
 import open.api.coc.clans.clean.application.event.EventUseCase;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+// 팀 전설내기를 진행할 때만 scheduling.team-legend.enabled=true 로 켠다
 @Component
+@ConditionalOnProperty(name = "scheduling.team-legend.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class EventScheduler {
 

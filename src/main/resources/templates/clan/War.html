@@ -1,848 +1,325 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 
   <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
-  <link rel="stylesheet" href="/css/button.css" />
   <link rel="stylesheet" href="/css/townhall.css" />
-  <link rel="stylesheet" href="/css/card.css" />
-  <link rel="stylesheet" href="/css/loader.css" />
-  <link rel="stylesheet" href="/css/clan/war.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/css/clan/warBoard.css" />
 
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
-  <script>
-    //dayjs duration 확장
-    dayjs.extend(dayjs_plugin_duration)
-  </script>
-  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+  <script>dayjs.extend(dayjs_plugin_duration);</script>
   <script src="/js/common.js"></script>
-
-  <script src="https://unpkg.com/@popperjs/core@2"></script>
-  <script src="https://unpkg.com/tippy.js@6"></script>
-
+  <script src="/js/util.js"></script>
+  <script src="/js/battle.js"></script>
   <script src="/js/api/clan.js"></script>
   <script src="/js/api/clanWar.js"></script>
-  <script src="/js/util.js"></script>
-  <script type="text/javascript">
+  <title>클랜전 현황</title>
 
-    function refreshWarStatus(element) {
-      const sectionClanWar = element.closest('.section-clan-war');
+  <script>
+    const STATE_ORDER = ['inWar', 'preparation', 'warEnded'];
+    const wars = new Map(); // 클랜 태그별 조회 결과
 
-      const loader = sectionClanWar.querySelector('.loader-circle');
-      loader.classList.remove('display-none');
+    const isActive = (war) => STATE_ORDER.includes(war?.state) && war.opponent?.name;
 
-      const cardContentsElement = sectionClanWar.querySelector('.card-contents');
-      cardContentsElement.classList.add('opacity-01');
-
-      const clanWarContent = cardContentsElement.querySelector('.clan-war');
-
-      const { clanTag, clanName } = clanWarContent.dataset
-      const templateClanWar = document.importNode(document.getElementById('section-clan-war').content, true);
-      const clanWarContents = templateClanWar.querySelector('.card-contents');
-
-      clanWarContents.innerHTML = clanWarContents.innerHTML
-                                                 .replace(/{CLAN_TAG}/, clanTag)
-                                                 .replace(/{CLAN_NAME}/g, clanName);
-
-      const missingAttackTable = document.querySelector('.section.missing-attack .table');
-      // 갱신 대상 클랜 미공 현황 제거
-      for (const tbody of missingAttackTable.tBodies) {
-        const { tag } = tbody.dataset;
-        if (tag === clanTag) {
-          missingAttackTable.removeChild(tbody);
-          break;
-        }
+    function convWarState(state) {
+      switch (state) {
+        case 'preparation': return '준비일';
+        case 'inWar': return '전쟁 중';
+        case 'warEnded': return '전쟁 종료';
       }
-
-      settingClanWar(clanWarContents, clanTag)
-      .then(() => {
-        cardContentsElement.innerHTML = clanWarContents.innerHTML;
-        loader.classList.add('display-none');
-        cardContentsElement.classList.remove('opacity-01');
-
-        // 미공 현황 재정렬
-        sortedMissingAttackTableTbody();
-      });
-
+      return '전쟁 중이 아님';
     }
 
-    function makeMemberMapByTag(clanMembers) {
-      return clanMembers.reduce((memberMap, member) => {
-        memberMap[member.tag] = member
-        return memberMap
-      }, {});
-    }
-
-    function getSumByStars(attacks) {
-      return attacks.reduce((starsSum, attack) => {
-        starsSum += attack.stars
-        return starsSum
-      }, 0)
-    }
-
-    function appendAttackList(attackListElement, attacks, opponentMemberMap, attacksPerMember) {
-      const templateMember = document.getElementById('section-member-attack');
-      for (const attack of attacks) {
-
-        const cloneTemplateMemberAttack = document.importNode(templateMember.content, true);
-        const attackInfoElement = cloneTemplateMemberAttack.querySelector('.attack-info');
-
-        const { attackerTag, defenderTag, destructionPercentage, duration, stars} = attack;
-
-        const opponentMember = opponentMemberMap[defenderTag]
-
-        const { name, townHallLevel, mapPosition } = opponentMember
-
-        attackInfoElement.innerHTML = attackInfoElement.innerHTML
-                .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                .replace(/{OPPONENT_NAME}/, `${mapPosition}. ${name}`)
-                .replace(/{DESTRUCTION_PERCENTAGE}/, destructionPercentage)
-                .replace(/{DESTRUCTION_DURATION}/, formatMinuteSecond(duration))
-
-        const starElements = attackInfoElement.querySelectorAll('.fa-star');
-        for (let i=0; i<stars; i++) {
-          starElements[i].classList.add('fill');
-        }
-
-        attackListElement.appendChild(attackInfoElement);
-      }
-
-      appendNotAttackRows(attackListElement, attacksPerMember, attacks.length)
-    }
-
-    function appendNotAttackRows(attackListElement, attacksPerMember, attackLength) {
-      let no = getStartNo();
-
-      const templateMemberNotAttack = document.getElementById('section-member-not-attack');
-
-      const rowCount = getDrawRowCount();
-      for (let i=0; i<rowCount; i++) {
-        const memberNotAttackHtml = document.importNode(templateMemberNotAttack.content, true);
-        const attackInfoElement = memberNotAttackHtml.querySelector('.attack-info');
-        attackInfoElement.innerHTML = attackInfoElement.innerHTML
-                                                       .replace(/{ATTACK_NO}/, `공격${no++}`);
-
-        attackListElement.appendChild(attackInfoElement);
-      }
-
-      function getStartNo() {
-        if (attackLength === 0) return 1;
-        return getDrawRowCount() + 1;
-      }
-
-      function getDrawRowCount() {
-        return attacksPerMember - attackLength;
-      }
-    }
-
-    function settingMemberAttack(memberAttackHtml, clanMembers, opponentMembers, attacksPerMember) {
-      const opponentMemberMap = makeMemberMapByTag(opponentMembers);
-
-      const templateMember = document.getElementById('section-member');
-
-      for(const member of clanMembers) {
-
-        const cloneTemplateMember = document.importNode(templateMember.content, true);
-        const memberElement = cloneTemplateMember.querySelector('.member');
-
-        const { name, tag, townHallLevel, mapPosition, attacks } = member;
-        const totalStars = getSumByStars(attacks);
-        memberElement.innerHTML = memberElement.innerHTML
-                .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                .replace(/{USER_NAME}/, `${mapPosition}. ${name}`)
-                .replace(/{USER_STARS}/, totalStars)
-
-        const attackListElement = cloneTemplateMember.querySelector('.attack-list');
-        appendAttackList(attackListElement, attacks, opponentMemberMap, attacksPerMember);
-
-        memberAttackHtml.appendChild(memberElement)
-      }
-    }
-
-    function sortByMapPosition(members) {
-      return members.sort(function (a, b) {
-        if (a.mapPosition > b.mapPosition) {
-          return 1;
-        }
-        if (a.mapPosition < b.mapPosition) {
-          return -1;
-        }
-        // a must be equal to b
-        return 0;
-      });
-    }
-
-    function settingSummaryColor(clanWarContentsElement, clanWarResult) {
-      let summaryCard = clanWarContentsElement.querySelector('.summary');
-      summaryCard.classList.add(clanWarResult);
-    }
-
-    function isClanWarResult(clan, opponent) {
-      if (clan.stars > opponent.stars) return 'win';
-      if (opponent.stars > clan.stars) return 'lose';
-      if (clan.destructionPercentage > opponent.destructionPercentage) return 'win';
-      if (opponent.destructionPercentage > clan.destructionPercentage) return 'lose';
-      if (clan.stars === opponent.stars) return 'tie';
+    function getRemainText({ state, startTime, endTime }) {
+      if (state === 'preparation') return `${formatRemainTime(startTime)} 후 시작`;
+      if (state === 'inWar') return `${formatRemainTime(endTime)} 남음`;
       return '';
     }
 
-    function displayElementByClassName(clanWarContentsElement, className) {
-      let element = clanWarContentsElement.querySelector(`.${className}`);
-      if (element) {
-        element.classList.remove('display-none');
-      }
+    const getAttacks = (team) => team.members.flatMap(({ attacks }) => attacks ?? []);
+    const sortByMapPosition = (members) => [...members].sort((a, b) => a.mapPosition - b.mapPosition);
+
+    // 상대 홀 중 아직 완파하지 못한 수
+    function countRemainHalls(team, opponent) {
+      const destroyed = new Set(getAttacks(team).filter(({ stars }) => stars === 3).map(({ defenderTag }) => defenderTag));
+      return opponent.members.length - destroyed.size;
     }
 
-    function getRemainHall(clan, hallCount) {
-      if (!clan) return 0;
-
-      const { members } = clan;
-      if (!members) return 0;
-      if (!members.length) return 0;
-
-
-      return hallCount - members.filter(isNotCompletelyDestroyed).length;
-      function isNotCompletelyDestroyed(member) {
-        const { bestOpponentAttack } = member;
-
-        // 공격받지 않음
-        if (!bestOpponentAttack) return true;
-
-        // 완파되지 않음
-        return bestOpponentAttack.stars < 3
-      }
+    function getAverageDuration(team) {
+      const attacks = getAttacks(team);
+      if (!attacks.length) return '-';
+      return formatMinuteSecond(attacks.reduce((sum, { duration }) => sum + duration, 0) / attacks.length);
     }
 
-    function calcAverageDuration(clan) {
-      if (!clan) return formatMinuteSecond(0);
-
-      const { attacks, members } = clan;
-      const totalDuration = members.flatMap(member => member.attacks.map(attack => attack.duration)).reduce((total, duration) => total + duration, 0)
-
-      let averageDuration = Number(totalDuration / attacks);
-      if (Number.isNaN(averageDuration)) {
-        averageDuration = 0;
-      }
-
-      return formatMinuteSecond(averageDuration)
+    function getWinner({ clan, opponent }) {
+      const diff = clan.stars - opponent.stars || clan.destructionPercentage - opponent.destructionPercentage;
+      return diff > 0 ? 'clan' : diff < 0 ? 'opponent' : '';
     }
 
-    function settingTooltips(clanWarCardElement) {
-      let hallElements = clanWarCardElement.querySelectorAll('.hall .count');
-      hallElements.forEach(element => settingTooltip(element, '남은 홀'));
-
-      let starsElements = clanWarCardElement.querySelectorAll('.stars .count');
-      starsElements.forEach(element => settingTooltip(element, '남은 별'));
-
-      let attacksElements = clanWarCardElement.querySelectorAll('.attacks .count');
-      attacksElements.forEach(element => settingTooltip(element, '남은 공격'));
-
-      let destructionPercentageElements = clanWarCardElement.querySelectorAll('.destruction-percentage .count');
-      destructionPercentageElements.forEach(element => settingTooltip(element, '총 파괴율'));
-
-      let averageDurationElements = clanWarCardElement.querySelectorAll('.average-duration .count');
-      averageDurationElements.forEach(element => settingTooltip(element, '평균 공격시간'));
+    function createTeam(team) {
+      const element = createElement('div', 'team');
+      const badge = createElement('img', 'badge');
+      badge.alt = '';
+      if (team.badge?.small) badge.src = team.badge.small;
+      element.append(badge, createElement('div', 'team-name', team.name));
+      return element;
     }
 
-    function fetchFailed(clanWarContentsElement) {
-      clanWarContentsElement.innerHTML = clanWarContentsElement.innerHTML
-                                                               .replace(/{BATTLE_TYPE_COLOR}/g, "")
-                                                               .replace(/{BATTLE_TYPE}/g, "")
-                                                               .replace(/{TEAM_SIZE}/g, 0)
-                                                               .replace(/{TOTAL_STAR_COUNT}/g, 0)
-                                                               .replace(/{CLAN_STAR_COUNT}/, 0)
-                                                               .replace(/{CLAN_ATTACK}/, 0)
-                                                               .replace(/{CLAN_TOTAL_ATTACK}/, 0)
-                                                               .replace(/{CLAN_DESTRUCTION_PERCENTAGE}/, Number(0).toFixed(2))
-                                                               .replace(/{CLAN_AVERAGE_DURATION}/, calcAverageDuration(null))
-                                                               .replace(/{CLAN_REMAIN_HALL}/, 0)
-                                                               .replace(/{CLAN_TOTAL_HALL}/, 0)
-                                                               .replace(/{WAR_REMAIN_HOUR_MINUTE}/, "조회 실패")
-                                                               .replace(/{WAR_STATE}/, "다시 시도해주세요.")
-                                                               .replace(/{OPPONENT_NAME}/, "정보 없음")
-                                                               .replace(/{OPPONENT_STAR_COUNT}/, 0)
-                                                               .replace(/{OPPONENT_ATTACK}/, 0)
-                                                               .replace(/{OPPONENT_TOTAL_ATTACK}/, 0)
-                                                               .replace(/{OPPONENT_REMAIN_HALL}/, 0)
-                                                               .replace(/{OPPONENT_TOTAL_HALL}/, 0)
-                                                               .replace(/{OPPONENT_DESTRUCTION_PERCENTAGE}/, Number(0).toFixed(2))
-                                                               .replace(/{OPPONENT_AVERAGE_DURATION}/, calcAverageDuration(null));
+    function createCompareRow(label, clanValue, opponentValue) {
+      const row = createElement('div', 'compare-row');
+      row.append(createElement('b', '', clanValue), createElement('span', '', label), createElement('b', '', opponentValue));
+      return row;
     }
 
-    async function drawReportClanWarMissingAttack(clanWar) {
+    function createWarCard(clanTag, war) {
+      const { clan, opponent, state, teamSize, attacksPerMember, battleModifier } = war;
+      const card = createElement('article', `war-card panel ${state}`);
+      card.dataset.tag = clanTag;
 
-      const drawState = new Set(Array.from(['inWar', 'warEnded']));
-
-      const { clan, startTime, endTime, state, attacksPerMember } = clanWar;
-
-      // 전쟁중 또는 전쟁 종료 시에만 미공 목록 표기
-      if (!drawState.has(state)) return;
-
-      let formattedRemainTime = getLeftUntilByTime(endTime);
-      if (formattedRemainTime.seconds() === 0) {
-        formattedRemainTime = '전쟁 종료';
-      } else {
-        formattedRemainTime = formatTime(formattedRemainTime, "H시 mm분");
+      const center = createElement('div', 'versus');
+      center.append(createElement('div', 'state', convWarState(state)),
+                    createElement('div', 'remain', getRemainText(war)),
+                    createElement('div', 'size', `${teamSize} vs ${teamSize}`));
+      if (battleModifier && battleModifier !== 'none') {
+        center.appendChild(createElement('div', 'size', convBattleTypeName(battleModifier)));
       }
 
-      const clanData = ClanWarMap.get(clan.tag);
-      const forcedParticipatePlayers = await fetchClanWarParticipants(clan.tag, startTime, 'N');
-      const forcedParticipatePlayersSet = new Set(forcedParticipatePlayers.map(player => player.tag))
+      const header = createElement('div', 'war-header');
+      header.append(createTeam(clan), center, createTeam(opponent));
+      card.appendChild(header);
 
-      const tableTbodyTemplate = copyTemplateById('table-tbody-template');
-      const tableTbody = tableTbodyTemplate.querySelector('.table-tbody');
-
-      tableTbody.dataset.tag = clanData.tag;
-      tableTbody.dataset.name = clanData.name;
-      tableTbody.dataset.order = clanData.order;
-
-      for (const member of clan.members) {
-        const { tag, name, townHallLevel, attacks } = member;
-        const isForcedParticipatePlayer = forcedParticipatePlayersSet.has(tag);
-
-        if (attacks.length < attacksPerMember) {
-          const row = appendMissingAttack({
-            clan_name: clan.name,
-            player_tag: tag,
-            player_name: name,
-            remain_time: formattedRemainTime,
-            town_hall_level: townHallLevel,
-          });
-
-          if (!isForcedParticipatePlayer) {
-            row.querySelector('.chip.forced-participate').remove();
-          }
-          tableTbody.appendChild(row);
+      if (state !== 'preparation') {
+        const winner = getWinner(war);
+        const score = createElement('div', 'score');
+        for (const [side, team] of [ ['clan', clan], ['opponent', opponent] ]) {
+          const value = createElement('div', `score-value ${side === winner ? 'win' : ''}`);
+          value.append(createElement('strong', '', `★ ${team.stars}`),
+                       createElement('span', '', `${Number(team.destructionPercentage).toFixed(2)}%`));
+          score.appendChild(value);
         }
+
+        const maxAttacks = teamSize * attacksPerMember;
+        const compare = createElement('div', 'compare');
+        compare.append(createCompareRow('공격', `${clan.attacks}/${maxAttacks}`, `${opponent.attacks}/${maxAttacks}`),
+                       createCompareRow('남은 홀', countRemainHalls(clan, opponent), countRemainHalls(opponent, clan)),
+                       createCompareRow('평균 시간', getAverageDuration(clan), getAverageDuration(opponent)));
+        card.append(score, compare);
       }
 
-      if (tableTbody.children.length) {
-        const targetTable = document.querySelector('.section.missing-attack .table');
-        targetTable.appendChild(tableTbody);
+      const detail = createElement('div', 'war-detail');
+      detail.hidden = true;
 
-        const tableTbodyEmpty = targetTable.querySelector('.table-tbody.empty');
-        tableTbodyEmpty.classList.add('display-none');
-      }
+      const actions = createElement('div', 'war-actions');
+      const detailButton = createElement('button', 'ghost-button', '세부 정보');
+      detailButton.type = 'button';
+      detailButton.setAttribute('aria-expanded', false);
+      detailButton.onclick = () => {
+        detail.hidden = !detail.hidden;
+        if (!detail.children.length) renderDetail(detail, clanTag, war);
+        detailButton.textContent = detail.hidden ? '세부 정보' : '접기';
+        detailButton.setAttribute('aria-expanded', !detail.hidden);
+      };
 
+      const refreshButton = createElement('button', 'ghost-button', '새로고침');
+      refreshButton.type = 'button';
+      refreshButton.onclick = async () => {
+        refreshButton.disabled = true;
+        await loadWar(clanTag);
+        render();
+      };
+      actions.append(detailButton, refreshButton);
+      card.append(detail, actions);
+      return card;
     }
 
-    function sortedMissingAttackTableTbody() {
-      const table = document.querySelector('.section.missing-attack .table');
-      const tBodies = Array.from(table.tBodies);
-
-      tBodies.sort((a, b) => {
-        const aOrder = a.dataset.order;
-        const bOrder = b.dataset.order;
-
-        return aOrder - bOrder;
+    // 내 팀·적 팀 × 공격·방어
+    function createSegment(name, options, onChange) {
+      const segment = createElement('div', 'segment');
+      options.forEach(([value, text], index) => {
+        const label = createElement('label');
+        const input = createElement('input');
+        input.type = 'radio';
+        input.name = name;
+        input.value = value;
+        input.checked = index === 0;
+        input.onchange = () => onChange(value);
+        label.append(input, createElement('span', '', text));
+        segment.appendChild(label);
       });
-
-      // 기존 구성 삭제
-      for (const tbody of table.tBodies) {
-        table.removeChild(tbody);
-      }
-
-      // 추가
-      for (let i=0; i<tBodies.length; i++) {
-        table.appendChild(tBodies[i]);
-      }
-
+      return segment;
     }
 
-    function appendMissingAttack(row) {
-      const memberNotAttackRowTemplate = copyTemplateById('member-not-attack-row-template');
-      const memberNotAttackRow = memberNotAttackRowTemplate.querySelector('.row');
+    function renderDetail(detail, clanTag, war) {
+      const view = { team: 'clan', side: 'attack' };
+      const list = createElement('div', 'war-members');
+      const draw = () => {
+        const [team, enemy] = view.team === 'clan' ? [war.clan, war.opponent] : [war.opponent, war.clan];
+        const createRow = view.side === 'attack' ? createAttackRow : createDefenseRow;
+        list.replaceChildren(...sortByMapPosition(team.members).map(member => createRow(member, enemy, war)));
+      };
 
-      const { clan_name, player_tag, player_name, remain_time, town_hall_level } = row;
-
-      memberNotAttackRow.innerHTML = memberNotAttackRow.innerHTML
-                                                       .replace(/{TOWN_HALL_LEVEL}/, town_hall_level)
-                                                       .replace(/{NAME}/, player_name)
-                                                       .replace(/{TAG}/, player_tag)
-                                                       .replace(/{CLAN_NAME}/, clan_name)
-                                                       .replace(/{REMAIN_TIME}/, remain_time);
-
-      return memberNotAttackRow;
+      detail.append(createSegment(`team-${clanTag}`, [ ['clan', '내 팀'], ['opponent', '적 팀'] ], value => { view.team = value; draw(); }),
+                    createSegment(`side-${clanTag}`, [ ['attack', '공격'], ['defense', '방어'] ], value => { view.side = value; draw(); }),
+                    list);
+      draw();
     }
 
-    async function settingClanWar(clanWarContentsElement, clanTag) {
-      const uri = `/clans/${encodeURIComponent(clanTag)}/current/war`
+    function createMemberRow({ mapPosition, name, townHallLevel }) {
+      const row = createElement('div', 'war-member');
+      const member = createElement('div', 'member-title');
+      const hall = createElement('span', `town-hall th${townHallLevel}`);
+      hall.setAttribute('role', 'img');
+      hall.setAttribute('aria-label', `홀 ${townHallLevel}`);
+      member.append(createElement('span', 'no', mapPosition), hall, createElement('span', 'name', name));
+      row.appendChild(member);
+      return [row, member];
+    }
 
-      await axios.get(uri)
-                 .then(async (response) => {
-                   const { data } = response;
-                   const { clan, opponent, startTime, endTime, state, battleModifier, teamSize, attacksPerMember } = data
+    function createAttackLine(target, attack) {
+      const line = createElement('div', 'attack-line');
+      line.append(createElement('span', 'name', target ? `${target.mapPosition}. ${target.name}` : '알 수 없음'),
+                  createElement('span', 'percentage', `${attack.destructionPercentage}%`),
+                  createStars(attack.stars));
+      if (attack.duration) line.appendChild(createElement('span', 'duration', formatMinuteSecond(attack.duration)));
+      return line;
+    }
 
-                   const totalTownhallCount = teamSize * 1;
-                   const totalStarCount = teamSize * 3;
+    function createAttackRow(member, enemy, { attacksPerMember }) {
+      const attacks = member.attacks ?? [];
+      const [row, title] = createMemberRow(member);
+      title.appendChild(createElement('span', 'total', `★ ${attacks.reduce((sum, { stars }) => sum + stars, 0)}`));
 
-                   // 준비중일땐 시작시간까지, 전쟁중일땐 종료시간까지
-                   const warRemainHourMinutes = formatWarRemainHourMinute(state === 'preparation' ? startTime : endTime);
+      for (const attack of attacks) {
+        row.appendChild(createAttackLine(enemy.members.find(({ tag }) => tag === attack.defenderTag), attack));
+      }
+      for (let no = attacks.length + 1; no <= attacksPerMember; no++) {
+        const line = createElement('div', 'attack-line unused');
+        line.append(createElement('span', 'name', `공격 ${no}`), createElement('span', '', '사용 안 함'));
+        row.appendChild(line);
+      }
+      return row;
+    }
 
-                   clanWarContentsElement.innerHTML = clanWarContentsElement.innerHTML
-                                                                            .replace(/{BATTLE_TYPE_COLOR}/g, getBgColorByBattleType(battleModifier))
-                                                                            .replace(/{BATTLE_TYPE}/g, convBattleTypeName(battleModifier))
-                                                                            .replace(/{TEAM_SIZE}/g, teamSize)
-                                                                            .replace(/{TOTAL_STAR_COUNT}/g, totalStarCount)
-                                                                            .replace(/{CLAN_STAR_COUNT}/, clan.stars)
-                                                                            .replace(/{CLAN_ATTACK}/, clan.attacks)
-                                                                            .replace(/{CLAN_TOTAL_ATTACK}/, teamSize * attacksPerMember)
-                                                                            .replace(/{CLAN_DESTRUCTION_PERCENTAGE}/, Number(clan.destructionPercentage).toFixed(2))
-                                                                            .replace(/{CLAN_AVERAGE_DURATION}/, calcAverageDuration(clan))
-                                                                            .replace(/{CLAN_REMAIN_HALL}/, getRemainHall(opponent, teamSize))
-                                                                            .replace(/{CLAN_TOTAL_HALL}/, totalTownhallCount)
-                                                                            .replace(/{WAR_REMAIN_HOUR_MINUTE}/, warRemainHourMinutes)
-                                                                            .replace(/{WAR_STATE}/, convWarState(state))
-                                                                            .replace(/{OPPONENT_NAME}/, opponent.name ? opponent.name : "정보 없음")
-                                                                            .replace(/{OPPONENT_STAR_COUNT}/, opponent.stars)
-                                                                            .replace(/{OPPONENT_ATTACK}/, opponent.attacks)
-                                                                            .replace(/{OPPONENT_TOTAL_ATTACK}/, teamSize * attacksPerMember)
-                                                                            .replace(/{OPPONENT_REMAIN_HALL}/, getRemainHall(clan, teamSize))
-                                                                            .replace(/{OPPONENT_TOTAL_HALL}/, totalTownhallCount)
-                                                                            .replace(/{OPPONENT_DESTRUCTION_PERCENTAGE}/, Number(opponent.destructionPercentage).toFixed(2))
-                                                                            .replace(/{OPPONENT_AVERAGE_DURATION}/, calcAverageDuration(opponent));
+    function createDefenseRow(member, enemy) {
+      const received = getAttacks(enemy).filter(({ defenderTag }) => defenderTag === member.tag);
+      const [row, title] = createMemberRow(member);
+      title.appendChild(createElement('span', 'total', `3별 막음 ${received.filter(({ stars }) => stars < 3).length}/${received.length}`));
 
-                   if (teamSize)
-                     displayElementByClassName(clanWarContentsElement, 'team-size');
-
-                   settingSummaryColor(clanWarContentsElement, isClanWarResult(clan, opponent));
-
-                   const clanIcon = clanWarContentsElement.querySelector('.clan-icon .clan');
-                   clanIcon.src = clan.badge.small
-
-                   const opponentIcon = clanWarContentsElement.querySelector('.clan-icon .opponent');
-                   opponentIcon.src = opponent.badge.small
-
-                   let memberAttackHtml = clanWarContentsElement.querySelector('.member-attack');
-                   memberAttackHtml.dataset.attacksPerMember = attacksPerMember;
-                   settingMemberAttack(memberAttackHtml, sortByMapPosition(clan.members), opponent.members, attacksPerMember);
-
-                   settingTooltips(clanWarContentsElement);
-
-                   await drawReportClanWarMissingAttack(data);
-                 })
-                 .catch((error) => {
-                   console.error(error);
-                   fetchFailed(clanWarContentsElement);
-                 });
-
-      function convWarState(state) {
-        switch(state) {
-          case 'preparation': return '준비일';
-          case 'inWar': return '전쟁중';
-          case 'notInWar': return "전쟁중이 아님";
-          case 'warEnded': return '전쟁 종료';
-        }
-        return state;
+      if (!received.length) {
+        const line = createElement('div', 'attack-line unused');
+        line.appendChild(createElement('span', 'name', '공격받지 않음'));
+        row.appendChild(line);
+        return row;
       }
 
-      function formatWarRemainHourMinute(endTime) {
-        const now = dayjs();
-        const endDateTime = dayjs(endTime);
+      const best = [...received].sort((a, b) => b.stars - a.stars || b.destructionPercentage - a.destructionPercentage)[0];
+      row.append(createElement('div', 'line-label', '적의 최고 공격'),
+                 createAttackLine(enemy.members.find(({ tag }) => tag === best.attackerTag), best));
+      return row;
+    }
 
-        if (now > endDateTime) {
-          return "";
-        }
+    // 남은 공격 (미공)
+    function createMissing(clanTag, war) {
+      const { clan, attacksPerMember, optionalTags } = war;
+      const members = sortByMapPosition(clan.members).filter(({ attacks }) => (attacks ?? []).length < attacksPerMember);
+      if (!members.length) return null;
 
-        return dayjs.duration(endDateTime.diff(dayjs())).format("H시 mm분");
+      const section = createElement('section', 'missing panel');
+      const title = createElement('h2');
+      title.append(createElement('span', '', `${clan.name} ${members.length}명`),
+                   createElement('span', 'remain', war.state === 'warEnded' ? '전쟁 종료' : getRemainText(war)));
+      section.appendChild(title);
+
+      for (const member of members) {
+        const [row, memberTitle] = createMemberRow(member);
+        if (optionalTags.has(member.tag)) memberTitle.appendChild(createElement('span', 'chip', '강참'));
+        memberTitle.appendChild(createElement('span', 'total', `${attacksPerMember - (member.attacks ?? []).length}회 남음`));
+        section.appendChild(row);
       }
+      return section;
     }
 
-    function getUriForClanWarViewType() {
-      const urlSearchParams = new URLSearchParams(location.search);
-      return urlSearchParams.get('type');
-    }
-
-    let clanWarSize = -1;
-    const complatedDrawClanWarSet = new Set(); // 그리기 완료된 클랜 전쟁 셋
-
-    const ClanWarMap = new Map();
-
-    function getClans() {
-      showWifiLoading('.card-container');
-
-      const warType = getUriForClanWarViewType();
-      fetchWarClans(warType)
-      .then((clans) => {
-        if (!clans || !clans.length) {
-          hideWifiLoading('.card-container');
-          const clanWarCard = document.querySelector('.card-wrapper:not(.empty-clan)');
-          clanWarCard.classList.add('display-none');
-          const clanWarEmptyCard = document.querySelector('.empty-clan');
-          clanWarEmptyCard.classList.remove('display-none');
-          return;
+    async function loadWar(clanTag) {
+      try {
+        const { data } = await axios.get(`/clans/${encodeURIComponent(clanTag)}/current/war`);
+        data.optionalTags = new Set();
+        if (['inWar', 'warEnded'].includes(data.state)) {
+          const players = await fetchClanWarParticipants(clanTag, data.startTime, 'N');
+          data.optionalTags = new Set((players ?? []).map(({ tag }) => tag));
         }
-
-        clanWarSize = clans.length;
-
-        clans.forEach(clan => ClanWarMap.set(clan.tag, clan));
-
-        const carousel = document.querySelector(".carousel");
-        for (const clan of clans) {
-          const { tag, name } = clan;
-
-          const templateClanWar = document.importNode(document.getElementById('section-clan-war').content, true);
-          const clanWarContents = templateClanWar.querySelector('.card-contents');
-
-          clanWarContents.classList.add('display-none');
-          clanWarContents.innerHTML = clanWarContents.innerHTML
-                                                     .replace(/{CLAN_TAG}/, tag)
-                                                     .replace(/{CLAN_NAME}/g, name);
-
-          settingClanWar(clanWarContents, tag)
-          .then(() => {
-            clanWarContents.classList.remove('display-none');
-            complatedDrawClanWarSet.add(tag);
-          });
-
-          carousel.appendChild(templateClanWar);
-        }
-
-        //initCardSlide();
-        hideWifiLoading('.card-container');
-      })
-      .catch((error) => {
+        wars.set(clanTag, data);
+      } catch (error) {
         console.error(error);
-      });
-    }
-
-    function switchAttacks(element) {
-      const memberAttackElements = element.closest('.clan-war').querySelector('.member-attack');
-
-      const { dataset } = memberAttackElements;
-      const { attacksPerMember } = dataset;
-
-      for (const memberAttack of memberAttackElements.children) {
-        if (element.checked) {
-          if (memberAttack.querySelectorAll('.attack-info:not(.not)').length === Number(attacksPerMember)) {
-            memberAttack.classList.add('display-none');
-          }
-        } else {
-          memberAttack.classList.remove('display-none');
-        }
+        wars.set(clanTag, { failed: true });
       }
     }
 
-    function displayDetail(element) {
-        const clanWarCardElement = element.closest('.clan-war');
+    let clans = [];
+    function render() {
+      const activeClans = clans.filter(({ tag }) => isActive(wars.get(tag)))
+                               .sort((a, b) => STATE_ORDER.indexOf(wars.get(a.tag).state) - STATE_ORDER.indexOf(wars.get(b.tag).state));
+      const idleClans = clans.filter(({ tag }) => wars.has(tag) && !isActive(wars.get(tag)));
 
-        const { classList } = clanWarCardElement;
-        if (classList.contains('expand')) {
-          classList.remove('expand');
-        } else {
-          classList.add('expand');
+      const progress = document.querySelector('[data-tab=progress]');
+      progress.replaceChildren(...activeClans.map(({ tag }) => createWarCard(tag, wars.get(tag))));
+
+      // 전쟁 중이 아닌 클랜은 한 줄로 표시
+      if (idleClans.length) {
+        const idle = createElement('div', 'idle-clans panel');
+        for (const { tag, name } of idleClans) {
+          const row = createElement('div', 'idle-clan');
+          row.append(createElement('span', 'name', name),
+                     createElement('span', 'state', wars.get(tag).failed ? '정보를 불러오지 못함' : '전쟁 중이 아님'));
+          idle.appendChild(row);
         }
+        progress.appendChild(idle);
+      }
+
+      const missing = document.querySelector('[data-tab=missing]');
+      const sections = activeClans.filter(({ tag }) => wars.get(tag).state !== 'preparation')
+                                  .map(({ tag }) => createMissing(tag, wars.get(tag)))
+                                  .filter(Boolean);
+      missing.replaceChildren(...(sections.length ? sections : [createElement('div', 'empty-message', '남은 공격이 없습니다')]));
     }
 
-    function displayView(type) {
-      const sectionWrapper = document.querySelector('.section-wrapper');
-      const sections = sectionWrapper.querySelectorAll('.section');
-      sections.forEach(ele => ele.classList.add('display-none'));
-
-      const displayElement = sectionWrapper.querySelector(`.section.${type}`);
-      if (displayElement)
-        displayElement.classList.remove('display-none');
-    }
-
-    let intervalSortMissingAttack;
-    function setIntervalSortMissingAttack() {
-      intervalSortMissingAttack = setInterval(() => {
-        if (clanWarSize === complatedDrawClanWarSet.size) {
-          clearInterval(intervalSortMissingAttack);
-
-          // 모든 클랜 그리기가 종료되었으면 정렬
-          sortedMissingAttackTableTbody();
-        }
-      }, 1000);
+    function showTab(tab) {
+      document.querySelectorAll('[data-tab]').forEach(element => element.hidden = element.dataset.tab !== tab);
     }
 
     window.onload = async () => {
-      await getClans();
-      setIntervalSortMissingAttack();
+      const warType = new URLSearchParams(location.search).get('type') ?? undefined;
+      clans = await fetchWarClans(warType) ?? [];
+      if (!clans.length) {
+        document.querySelector('[data-tab=progress]').replaceChildren(createElement('div', 'empty-message', '등록된 클랜이 없습니다'));
+        return;
+      }
+
+      await Promise.all(clans.map(({ tag }) => loadWar(tag)));
+      render();
     }
   </script>
-  <title>클랜전 현황</title>
 </head>
-<body>
-<section class="card-wrapper empty-clan display-none">
-  <div>클랜 정보 없음</div>
-</section>
-<section class="card-wrapper">
-  <div id="wifi-loader" class="display-none">
-    <svg class="circle-outer" viewBox="0 0 86 86">
-      <circle class="back" cx="43" cy="43" r="40"></circle>
-      <circle class="front" cx="43" cy="43" r="40"></circle>
-      <circle class="new" cx="43" cy="43" r="40"></circle>
-    </svg>
-    <svg class="circle-middle" viewBox="0 0 60 60">
-      <circle class="back" cx="30" cy="30" r="27"></circle>
-      <circle class="front" cx="30" cy="30" r="27"></circle>
-    </svg>
-    <svg class="circle-inner" viewBox="0 0 34 34">
-      <circle class="back" cx="17" cy="17" r="14"></circle>
-      <circle class="front" cx="17" cy="17" r="14"></circle>
-    </svg>
-    <div class="text" data-text="Searching"></div>
+<body class="theme-dark">
+<div class="page war-page">
+  <header class="page-header">
+    <a class="back" href="/">홈</a>
+    <h1>클랜전</h1>
+  </header>
+
+  <div class="segment tabs">
+    <label><input type="radio" name="tab" value="progress" checked onchange="showTab(this.value);"><span>진행 현황</span></label>
+    <label><input type="radio" name="tab" value="missing" onchange="showTab(this.value);"><span>남은 공격</span></label>
   </div>
 
-  <div class="card-container">
-    <div class="card-title">클랜전 현황</div>
-    <div class="support-area">
-      <div class="radio-inputs">
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displayView('progress-status'); return false;" checked>
-          <span class="name">진행 현황</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displayView('missing-attack'); return false;">
-          <span class="name">미공 현황</span>
-        </label>
-      </div>
-    </div>
-    <div class="section-wrapper">
-      <div class="section carousel progress-status"></div>
-      <div class="section missing-attack display-none">
-        <table class="table">
-          <caption class="table-caption">미공 목록</caption>
-          <thead class="table-thead">
-          <tr class="table-tr">
-            <th class="table-th">이름</th>
-            <th class="table-th">참여 클랜</th>
-            <th class="table-th">남은 시간</th>
-          </tr>
-          </thead>
-          <tbody class="table-tbody empty" data-order="0">
-          <tr class="table-tr">
-            <td class="table-td" colspan="3">미공 없음</td>
-          </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</section>
+  <div data-tab="progress"><div class="empty-message">불러오는 중</div></div>
+  <div data-tab="missing" hidden></div>
+</div>
 </body>
-
-<template id="section-clan-war">
-  <div class="section-clan-war">
-
-    <div class="loader-circle display-none">
-      <div class="bar1"></div>
-      <div class="bar2"></div>
-      <div class="bar3"></div>
-      <div class="bar4"></div>
-      <div class="bar5"></div>
-      <div class="bar6"></div>
-      <div class="bar7"></div>
-      <div class="bar8"></div>
-      <div class="bar9"></div>
-      <div class="bar10"></div>
-      <div class="bar11"></div>
-      <div class="bar12"></div>
-    </div>
-
-    <div class="card-contents">
-
-      <div class="clan-war" data-clan-tag="{CLAN_TAG}" data-clan-name="{CLAN_NAME}">
-
-        <div class="summary">
-          <div class="button-wrapper">
-            <button class="refresh" onclick="refreshWarStatus(this); return false;">
-              <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  class="bi bi-arrow-repeat"
-                  viewBox="0 0 16 16"
-              >
-                <path
-                    d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"
-                ></path>
-                <path
-                    fill-rule="evenodd"
-                    d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z"
-                ></path>
-              </svg>
-            </button>
-          </div>
-          <div class="clan">
-
-            <div class="name">{CLAN_NAME}</div>
-
-            <div class="hall">
-              <div class="town-hall th16"></div>
-              <span class="count">{CLAN_REMAIN_HALL}/{CLAN_TOTAL_HALL}</span>
-            </div>
-
-            <div class="stars">
-              <i class="fa-solid fa-star"></i>
-              <span class="count">{CLAN_STAR_COUNT}/{TOTAL_STAR_COUNT}</span>
-            </div>
-
-            <div class="attacks">
-              <div class="icon-sword"></div>
-              <span class="count">{CLAN_ATTACK}/{CLAN_TOTAL_ATTACK}</span>
-            </div>
-
-            <div class="destruction-percentage">
-              <div class="icon-damage"></div>
-              <span class="count">{CLAN_DESTRUCTION_PERCENTAGE}%</span>
-            </div>
-
-            <div class="average-duration">
-              <div class="icon-clock"></div>
-              <span class="count">{CLAN_AVERAGE_DURATION}</span>
-            </div>
-
-          </div>
-
-          <div class="war-info">
-            <div class="battle-type {BATTLE_TYPE_COLOR}">
-              {BATTLE_TYPE}
-            </div>
-            <div class="clan-icon">
-              <img class="clan" alt="" />
-              <img class="opponent" alt="" />
-            </div>
-            <div class="team-size display-none">
-              {TEAM_SIZE} vs {TEAM_SIZE}
-            </div>
-            <div class="war-remaining-time">
-              {WAR_REMAIN_HOUR_MINUTE}
-            </div>
-            <div class="war-state">
-              {WAR_STATE}
-            </div>
-            <div class="button-chip" onclick="displayDetail(this); return false;">세부정보</div>
-          </div>
-
-          <div class="opponent">
-
-            <div class="name">{OPPONENT_NAME}</div>
-
-            <div class="hall">
-              <span class="count">{OPPONENT_REMAIN_HALL}/{OPPONENT_TOTAL_HALL}</span>
-              <div class="town-hall th16"></div>
-            </div>
-
-            <div class="stars">
-
-              <span class="count">{OPPONENT_STAR_COUNT}/{TOTAL_STAR_COUNT}</span>
-              <i class="fa-solid fa-star"></i>
-
-            </div>
-
-            <div class="attacks">
-              <span class="count">{OPPONENT_ATTACK}/{OPPONENT_TOTAL_ATTACK}</span>
-              <div class="icon-sword"></div>
-            </div>
-
-            <div class="destruction-percentage">
-              <span class="count">{OPPONENT_DESTRUCTION_PERCENTAGE}%</span>
-              <div class="icon-damage"></div>
-            </div>
-
-            <div class="average-duration">
-              <span class="count">{OPPONENT_AVERAGE_DURATION}</span>
-              <div class="icon-clock"></div>
-            </div>
-
-          </div>
-
-        </div>
-
-        <div class="sub-summary">
-          <div class="support-area">
-            <div class="toggle-button-cover">
-              <div class="toggle-button">
-                <input type="checkbox" class="checkbox switch-attacks" onchange="switchAttacks(this); return false;">
-                <div class="knobs" data-toggle-on="전체 공격" data-toggle-off="남은 공격"></div>
-                <div class="layer"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="member-attack"></div>
-      </div>
-    </div>
-
-  </div>
-</template>
-<template id="section-member">
-  <div class="member">
-
-    <div class="layout-title">
-      <div class="user">
-        <div class="town-hall th{USER_HALL_LEVEL}"></div>
-        <div class="title">
-          <div class="name">{USER_NAME}</div>
-          <!--          <div class="role">{USER_ROLE}</div>-->
-        </div>
-      </div>
-      <div class="info">
-        <div class="total-stars">
-          <i class="fa-solid fa-star"></i>
-          <span class="count">{USER_STARS}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="layout-body">
-      <div class="attack-list"></div>
-    </div>
-  </div>
-</template>
-<template id="section-member-attack">
-  <div class="attack-info">
-    <div class="user">
-      <div class="town-hall th{USER_HALL_LEVEL}"></div>
-      <div class="name">{OPPONENT_NAME}</div>
-    </div>
-    <div class="result">
-      <div class="stars">
-        <i class="fa-solid fa-star fa-xs"></i>
-        <i class="fa-solid fa-star fa-xs"></i>
-        <i class="fa-solid fa-star fa-xs"></i>
-      </div>
-      <div class="destruction-percentage">{DESTRUCTION_PERCENTAGE}%</div>
-      <div class="duration">{DESTRUCTION_DURATION}</div>
-    </div>
-  </div>
-</template>
-
-<template id="section-member-not-attack">
-  <div class="attack-info not">
-    <div class="name">{ATTACK_NO}</div>
-    <div class="message">사용 안함</div>
-  </div>
-</template>
-
-<template id="table-tbody-template">
-  <tbody class="table-tbody"></tbody>
-</template>
-<template id="member-not-attack-row-template">
-  <tr class="table-tr row">
-    <td class="table-td name" rowspan=1>
-      <div class="td-wrap display-flex align-items-center justify-content-center">
-        <div class="town-hall th{TOWN_HALL_LEVEL} w-25 h-25"></div>
-        {NAME}
-      </div>
-      <div class="chips mt-5">
-        <span class="chip border-none">{TAG}</span>
-        <span class="forced-participate chip border-none bg-orange">강참</span>
-      </div>
-    </td>
-    <td class="table-td"><span class="chip bg-green border-none">{CLAN_NAME}</span></td>
-    <td class="table-td">{REMAIN_TIME}</td>
-  </tr>
-</template>
 </html>

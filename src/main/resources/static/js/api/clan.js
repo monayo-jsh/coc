@@ -149,17 +149,15 @@ async function fetchClanDetailsFromExternal(clans) {
 
   let results = [];
 
-  // 클랜 상세 조회
-  await axios.all(requests)
-             .then((responses) => {
-               responses.forEach((response) => {
-                 const { data } = response;
-                 results.push(data);
-               });
-             })
-             .catch((error) => {
-               console.error(error);
-             });
+  // 클랜 상세 조회 (일부 클랜이 실패해도 나머지는 제공)
+  const responses = await Promise.allSettled(requests);
+  responses.forEach(({ status, value, reason }) => {
+    if (status === 'fulfilled') {
+      results.push(value.data);
+    } else {
+      console.error(reason);
+    }
+  });
 
   return results
 }

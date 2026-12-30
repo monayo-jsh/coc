@@ -22,7 +22,6 @@ public interface ClanLeagueAssignedPlayerRepository extends JpaRepository<ClanLe
         + " from ClanLeagueAssignedPlayerEntity clap "
         + " join PlayerEntity player on player.playerTag = clap.id.playerTag "
         + " join ClanEntity clan on clan.tag = clap.clan.tag "
-        + " join ClanBadgeEntity cb on cb.tag = clan.tag "
         + " where clap.id.seasonDate = :seasonDate ")
     List<ClanAssignedPlayerDTO> findBySeasonDate(String seasonDate);
 

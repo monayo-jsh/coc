@@ -567,10 +567,10 @@
       clans.forEach(clan => {
         // 객체 병합
         const clanDetail = clanDetailMap[clan.tag];
-        if (clanDetail) {
-          clanDetail.order = clan.order;
-          clanDetail.clanContent = clan.clanContent;
-        }
+        if (!clanDetail) return; // 상세 조회에 실패한 클랜은 제외
+
+        clanDetail.order = clan.order;
+        clanDetail.clanContent = clan.clanContent;
         clanList.push(clanDetail);
       });
 

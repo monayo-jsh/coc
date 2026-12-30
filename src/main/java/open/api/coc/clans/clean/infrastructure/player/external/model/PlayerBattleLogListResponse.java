@@ -39,7 +39,10 @@ public record PlayerBattleLogListResponse(List<Item> items) {
                                                    .atZoneSameInstant(SEOUL)
                                                    .toLocalDateTime();
 
-            return new PlayerBattleLog(playerTag, battleAt, attack, opponentPlayerTag, opponentName, opponentTownHallLevel,
+            // 공격받지 않은 방어전은 상대 정보가 없다 (고유 조건에 포함되는 값이라 빈 문자열로 저장)
+            String opponentTag = Objects.requireNonNullElse(opponentPlayerTag, "");
+
+            return new PlayerBattleLog(playerTag, battleAt, attack, opponentTag, opponentName, opponentTownHallLevel,
                                        battleType, stars, destructionPercentage, battleTime, armyShareCode,
                                        toLoot(lootedResources), toLoot(extraLootedResources));
         }

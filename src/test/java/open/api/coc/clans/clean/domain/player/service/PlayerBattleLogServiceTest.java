@@ -40,6 +40,18 @@ class PlayerBattleLogServiceTest {
         assertThat(saved).hasSize(3);
     }
 
+    @Test
+    void 공격받지_않은_방어전도_한_번만_저장한다() throws Exception {
+        PlayerBattleLogListResponse response = new ObjectMapper().readValue("""
+            {"items":[{"battleType":"ranked","attack":false,"armyShareCode":null,"opponentPlayerTag":null,"opponentName":null,
+             "opponentTownHallLevel":0,"stars":0,"destructionPercentage":0,"battleTime":0,"battleTimestamp":"20261228T175544.000Z"}]}
+            """, PlayerBattleLogListResponse.class);
+
+        assertThat(service.saveNew("#A", response.toBattleLogs("#A"))).isEqualTo(1);
+        assertThat(service.saveNew("#A", response.toBattleLogs("#A"))).isZero();
+        assertThat(saved.get(0).opponentTag()).isEmpty();
+    }
+
     private List<PlayerBattleLog> battleLogs(String... timestamps) throws Exception {
         String items = List.of(timestamps).stream().map("""
             {"battleType":"ranked","attack":true,"armyShareCode":"u1x0","opponentPlayerTag":"#B","opponentName":"상대",

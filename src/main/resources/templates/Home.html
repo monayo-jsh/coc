@@ -24,9 +24,7 @@
   <script src="/js/common.js"></script>
   <script src="/js/util.js"></script>
   <script src="/js/api/notice.js"></script>
-  <script src="/js/api/clan.js"></script>
   <script src="/js/api/clanWar.js"></script>
-  <script src="/js/api/raid.js"></script>
 
   <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -176,25 +174,29 @@
                  isStarted ? `${formatRemain(endTime)} 남음` : `${formatRemain(startTime)} 후 시작`, isStarted);
     }
 
-    // 습격전 기간은 모든 클랜이 같아 첫 번째 클랜으로 확인
-    async function drawRaidStatus() {
-      const [clan] = await fetchCapitalClans();
-      const season = clan ? await fetchClanCapitalRaidSeason(clan.tag) : {};
+    // 습격전은 매주 금요일 16시 ~ 월요일 16시(한국 시간). 목요일부터 예정으로 알리고 화·수요일에는 숨긴다
+    function drawRaidStatus() {
+      const HOUR = 60 * 60 * 1000;
+      const FIRST_START = Date.UTC(2026, 11, 25, 7); // 금요일 16시(한국 시간)
+      const NOTICE = 40 * HOUR; // 시작 전날(목요일) 0시부터
 
-      if (!season.startTime) {
-        drawStatus('raid-status', '시즌 정보 없음', '', false);
-        return;
-      }
+      const now = Date.now();
+      const week = Math.floor((now + NOTICE - FIRST_START) / (7 * 24 * HOUR));
+      const startTime = FIRST_START + week * 7 * 24 * HOUR;
+      const endTime = startTime + 72 * HOUR;
+      if (now >= endTime + 8 * HOUR) return; // 화요일 0시부터 숨김
 
-      const period = `${dayjs(season.startTime).format('M월 D일')} ~ ${dayjs(season.endTime).format('M월 D일')}`;
-      const isLive = season.state !== 'ended';
-      drawStatus('raid-status', period, isLive ? '진행 중' : '종료', isLive);
+      const isStarted = now >= startTime;
+      const isLive = isStarted && now < endTime;
+      const state = isLive ? `${formatRemain(endTime)} 남음` : isStarted ? '종료' : `예정 · ${formatRemain(startTime)} 후 시작`;
+      drawStatus('raid-status', `${dayjs(startTime).format('M월 D일')} ~ ${dayjs(endTime).format('M월 D일')}`, state, isLive);
+      document.getElementById('raid-status').hidden = false;
     }
 
     window.onload = () => {
       drawNotice();
       drawWarStatus().catch(() => drawStatus('war-status', '불러오지 못했습니다', '', false));
-      drawRaidStatus().catch(() => drawStatus('raid-status', '불러오지 못했습니다', '', false));
+      drawRaidStatus();
     }
   </script>
 </head>
@@ -211,7 +213,7 @@
         <span class="summary">확인 중</span>
         <span class="state"></span>
       </a>
-      <a class="status" id="raid-status" href="/capital/raid">
+      <a class="status" id="raid-status" href="/capital/raid" hidden>
         <span class="kind">습격전</span>
         <span class="summary">확인 중</span>
         <span class="state"></span>
@@ -233,13 +235,9 @@
         <i class="fa-solid fa-users" aria-hidden="true"></i>
         <span><strong>전체 클랜원</strong></span>
       </a>
-      <a class="menu-card panel" href="/find/member">
+      <a class="menu-card panel wide" href="/find/member">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <span><strong>클랜원 검색</strong></span>
-      </a>
-      <a class="menu-card panel" href="/hero/equipments">
-        <i class="fa-solid fa-hammer" aria-hidden="true"></i>
-        <span><strong>영웅 장비</strong></span>
       </a>
     </nav>
 

@@ -198,17 +198,28 @@ const LEAGUE_TIER_NAMES = {
   'Legend': '전설',
 };
 
-// 전설 리그 I 아이콘에 게임과 같은 불꽃 효과를 입힌다 (effects.css 필요)
-function decorateLeagueIcon(icon, league) {
-  if (league?.name !== 'Legend League I') return icon;
+// 게임처럼 움직이는 리그 아이콘 효과 (effects.css 필요)
+// 전설 I: 훑고 지나가는 불꽃 + 불티, 전설 II·III: 불빛 + 불티, 일렉트로: 옅은 전기
+function getLeagueEffect(name = '') {
+  if (name === 'Legend League I') return 'flame';
+  if (name.startsWith('Legend League')) return 'ember';
+  if (name.startsWith('Electro')) return 'electro';
+  return null;
+}
 
-  const flame = document.createElement('span');
-  flame.className = 'league-flame';
-  icon.replaceWith(flame);
-  flame.innerHTML = '<i class="glow"></i><i class="fire"></i>'
-                  + [[22, 0], [48, .7], [74, 1.2]].map(([x, delay]) => `<i class="spark" style="--x: ${x}%; --delay: ${delay}s"></i>`).join('');
-  flame.querySelector('.glow').after(icon);
-  return flame;
+function decorateLeagueIcon(icon, league) {
+  const effect = getLeagueEffect(league?.name);
+  if (!effect) return icon;
+
+  const wrapper = document.createElement('span');
+  wrapper.className = `league-flame ${effect}`;
+  icon.replaceWith(wrapper);
+  wrapper.innerHTML = '<i class="glow"></i>'
+                    + (effect === 'flame' ? '<i class="fire"></i>' : '')
+                    + (effect === 'electro' ? '<i class="arc"></i><i class="arc right"></i>' : '')
+                    + [[22, 0], [48, .7], [74, 1.2]].map(([x, delay]) => `<i class="spark" style="--x: ${x}%; --delay: ${delay}s"></i>`).join('');
+  wrapper.querySelector('.glow').after(icon);
+  return wrapper;
 }
 
 // 플레이어 리그 티어명 변환 - 예) Electro League 33 → 일렉트로 리그 33, Legend League I → 전설 리그 I

@@ -65,7 +65,9 @@
       }
 
       const rank = group ? group.members.findIndex(({ tag }) => tag === playerTag) + 1 : 0;
-      document.querySelector('.banner .player-name').textContent = player.name;
+      const nameElement = document.querySelector('.banner .player-name');
+      nameElement.classList.remove('loading-text');
+      nameElement.textContent = player.name;
       document.querySelector('.banner .tier').textContent = league ? convLeagueName(league.name) : '리그 없음';
       document.querySelector('.banner .remain').textContent = group ? `종료까지 ${formatRemainTime(group.endAt)}` : '';
       document.querySelector('.banner .rank').textContent = rank ? `${rank}위` : '';
@@ -125,7 +127,8 @@
       button.type = 'button';
       button.onclick = async () => {
         button.disabled = true;
-        button.textContent = '조회 중';
+        button.textContent = '불러오는 중';
+        button.classList.add('loading-text');
         try {
           group = await fetchLeagueGroup(true) || null;
         } catch (error) {
@@ -423,7 +426,7 @@
 
       battleLogs = logs;
       renderBanner(player);
-      renderEmpty(document.querySelector('[data-tab=ranking]'), '순위표를 불러오는 중');
+      document.querySelector('[data-tab=ranking]').replaceChildren(createElement('div', 'empty-message loading-text', '불러오는 중'));
       initBattles();
       renderHistories(histories);
       selectTab(isRankingUnsupported(player) ? 'battle' : 'ranking');
@@ -483,7 +486,7 @@
     <div class="banner panel">
       <img class="tier-icon" alt="" hidden>
       <div class="identity">
-        <div class="player-name">불러오는 중</div>
+        <div class="player-name loading-text">불러오는 중</div>
         <div class="tier"></div>
         <div class="remain"></div>
       </div>

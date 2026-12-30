@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 
   <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
-  <link rel="stylesheet" type="text/css" th:href="@{/css/loader.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/townhall.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/warLeague.css}" />
@@ -506,7 +505,6 @@
     }
 
     async function getClans() {
-      showWifiLoading('.clan-manager');
       let clans = await fetchClans();
       let clanDetailMap = makeClanMapByTag(await fetchClanDetailsFromExternal(clans));
 
@@ -523,7 +521,7 @@
 
       renderClans(resultClans);
 
-      hideWifiLoading('.clan-manager');
+      hidePageLoading('.clan-manager');
     }
 
     function closeCurrentPlayer(element) {
@@ -535,7 +533,7 @@
       const cardCurrentPlayerWrapper = cardElement.querySelector('.card-current-player-wrapper');
       cardCurrentPlayerWrapper.classList.add('display-none');
 
-      const loaderElement = cardCurrentPlayerWrapper.querySelector('.loader-circle');
+      const loaderElement = cardCurrentPlayerWrapper.querySelector('.loading-text');
       loaderElement.classList.remove('display-none');
 
       // 필터 초기화
@@ -551,7 +549,7 @@
       const cardAssignedPlayerWrapper = cardElement.querySelector('.card-assigned-player-wrapper');
       cardAssignedPlayerWrapper.classList.add('display-none');
 
-      const loaderElement = cardAssignedPlayerWrapper.querySelector('.loader-circle');
+      const loaderElement = cardAssignedPlayerWrapper.querySelector('.loading-text');
       loaderElement.classList.remove('display-none');
 
       // 필터 초기화
@@ -567,7 +565,7 @@
       const cardAssignedPlayerWrapper = cardElement.querySelector('.card-league-assigned-player-wrapper');
       cardAssignedPlayerWrapper.classList.add('display-none');
 
-      const loaderElement = cardAssignedPlayerWrapper.querySelector('.loader-circle');
+      const loaderElement = cardAssignedPlayerWrapper.querySelector('.loading-text');
       loaderElement.classList.remove('display-none');
 
       // 필터 초기화
@@ -677,7 +675,7 @@
       renderCurrentPlayer(clanMembers, allPlayerTagSet, supportPlayerMap, cardElement);
 
       // 로딩바 숨김
-      const loaderElement = cardCurrentPlayerWrapper.querySelector('.loader-circle');
+      const loaderElement = cardCurrentPlayerWrapper.querySelector('.loading-text');
       loaderElement.classList.add('display-none');
 
       // 현재클랜원 노출
@@ -809,7 +807,7 @@
       renderAssignedPlayer(clanAssignedPlayers, clanMembersMap, cardElement);
 
       // 로딩바 숨김
-      const loaderElement = cardAssignedPlayerWrapper.querySelector('.loader-circle');
+      const loaderElement = cardAssignedPlayerWrapper.querySelector('.loading-text');
       loaderElement.classList.add('display-none');
 
       // 배정클랜원 노출
@@ -1009,7 +1007,7 @@
       renderLeagueAssignedPlayer(clanAssignedPlayers, clanMembersMap, cardElement);
 
       // 로딩바 숨김
-      const loaderElement = cardLeagueAssignedPlayerWrapper.querySelector('.loader-circle');
+      const loaderElement = cardLeagueAssignedPlayerWrapper.querySelector('.loading-text');
       loaderElement.classList.add('display-none');
 
       // 배정클랜원 노출
@@ -1101,6 +1099,7 @@
 
     window.onload = async () => {
       initMonthPicker();
+      showPageLoading('.clan-manager');
       await loadLeagues();
       await getClans();
     }
@@ -1113,23 +1112,6 @@
   <h1>클랜 관리</h1>
 </header>
 <div class="clan-manager">
-  <div id="wifi-loader" class="display-none">
-    <svg class="circle-outer" viewBox="0 0 86 86">
-      <circle class="back" cx="43" cy="43" r="40"></circle>
-      <circle class="front" cx="43" cy="43" r="40"></circle>
-      <circle class="new" cx="43" cy="43" r="40"></circle>
-    </svg>
-    <svg class="circle-middle" viewBox="0 0 60 60">
-      <circle class="back" cx="30" cy="30" r="27"></circle>
-      <circle class="front" cx="30" cy="30" r="27"></circle>
-    </svg>
-    <svg class="circle-inner" viewBox="0 0 34 34">
-      <circle class="back" cx="17" cy="17" r="14"></circle>
-      <circle class="front" cx="17" cy="17" r="14"></circle>
-    </svg>
-    <div class="text" data-text="Searching"></div>
-  </div>
-
   <div class="form-register-clan">
 
     <div class="search w270">
@@ -1348,20 +1330,7 @@
     </div>
 
     <div class="player-wrapper card-current-player-wrapper display-none">
-      <div class="loader-circle">
-        <div class="bar1"></div>
-        <div class="bar2"></div>
-        <div class="bar3"></div>
-        <div class="bar4"></div>
-        <div class="bar5"></div>
-        <div class="bar6"></div>
-        <div class="bar7"></div>
-        <div class="bar8"></div>
-        <div class="bar9"></div>
-        <div class="bar10"></div>
-        <div class="bar11"></div>
-        <div class="bar12"></div>
-      </div>
+      <div class="loading-text">불러오는 중</div>
 
       <div class="player-card card-current-player">
         <div class="caption">
@@ -1410,20 +1379,7 @@
     </div>
 
     <div class="player-wrapper card-assigned-player-wrapper display-none">
-      <div class="loader-circle">
-        <div class="bar1"></div>
-        <div class="bar2"></div>
-        <div class="bar3"></div>
-        <div class="bar4"></div>
-        <div class="bar5"></div>
-        <div class="bar6"></div>
-        <div class="bar7"></div>
-        <div class="bar8"></div>
-        <div class="bar9"></div>
-        <div class="bar10"></div>
-        <div class="bar11"></div>
-        <div class="bar12"></div>
-      </div>
+      <div class="loading-text">불러오는 중</div>
 
       <div class="player-card card-assigned-player assigned-card">
         <div class="caption">
@@ -1488,20 +1444,7 @@
     </div>
 
     <div class="player-wrapper card-league-assigned-player-wrapper display-none">
-      <div class="loader-circle">
-        <div class="bar1"></div>
-        <div class="bar2"></div>
-        <div class="bar3"></div>
-        <div class="bar4"></div>
-        <div class="bar5"></div>
-        <div class="bar6"></div>
-        <div class="bar7"></div>
-        <div class="bar8"></div>
-        <div class="bar9"></div>
-        <div class="bar10"></div>
-        <div class="bar11"></div>
-        <div class="bar12"></div>
-      </div>
+      <div class="loading-text">불러오는 중</div>
 
       <div class="player-card card-league-assigned-player assigned-card">
         <div class="caption">

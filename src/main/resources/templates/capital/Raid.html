@@ -10,10 +10,6 @@
   <link rel="stylesheet" th:href="@{/css/theme.css}" />
   <link rel="stylesheet" th:href="@{/css/clan/raidBoard.css}" />
 
-  <!-- toast-ui -->
-  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
-
   <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -52,7 +48,7 @@
       const title = createElement('button', 'name', name);
       title.type = 'button';
       title.setAttribute('aria-label', `${name} 플레이어 태그 복사`);
-      title.onclick = () => copyClipboard(tag, '플레이어 태그');
+      title.onclick = () => copyClipboard(tag);
 
       const average = attacks ? `평균 ${Math.round(capitalResourcesLooted / attacks).toLocaleString()}` : '';
       identity.append(title, createElement('div', 'meta', [clanName, average].filter(Boolean).join(' · ')));
@@ -188,8 +184,8 @@
     <label><input type="radio" name="tab" value="members" onchange="showTab(this.value);"><span>전체 순위</span></label>
   </div>
 
-  <div data-tab="clans"><div class="empty-message">불러오는 중</div></div>
-  <div data-tab="members" hidden><div class="empty-message">불러오는 중</div></div>
+  <div data-tab="clans"><div class="empty-message loading-text">불러오는 중</div></div>
+  <div data-tab="members" hidden><div class="empty-message loading-text">불러오는 중</div></div>
 </div>
 </body>
 </html>

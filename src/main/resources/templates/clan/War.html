@@ -78,7 +78,8 @@
       const sections = activeClans.filter(({ tag }) => wars.get(tag).state !== 'preparation')
                                   .map(({ tag }) => createMissing(tag, wars.get(tag)))
                                   .filter(Boolean);
-      missing.replaceChildren(...(sections.length ? sections : [createElement('div', 'empty-message', pendingClans.length ? '불러오는 중' : '남은 공격이 없습니다')]));
+      missing.replaceChildren(...(sections.length ? sections : [pendingClans.length ? createElement('div', 'empty-message loading-text', '불러오는 중')
+                                                                                 : createElement('div', 'empty-message', '남은 공격이 없습니다')]));
     }
 
     function showTab(tab) {
@@ -114,8 +115,8 @@
     <label><input type="radio" name="tab" value="missing" onchange="showTab(this.value);"><span>남은 공격</span></label>
   </div>
 
-  <div data-tab="progress"><div class="empty-message">불러오는 중</div></div>
-  <div data-tab="missing" hidden></div>
+  <div data-tab="progress"><div class="empty-message loading-text">불러오는 중</div></div>
+  <div data-tab="missing" hidden><div class="empty-message loading-text">불러오는 중</div></div>
 </div>
 </body>
 </html>

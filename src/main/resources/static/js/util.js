@@ -363,23 +363,18 @@ function getDaysDifferenceFromNow(dateStr) {
   return Number(now.diff(givenDate, 'day'));
 }
 
-function toastMessage(message){
-  if (!Toastify) return;
+// 화면 아래 가운데에 잠깐 표시하고, 이어서 누르면 새 알림으로 바꾼다
+function toastMessage(message) {
+  document.querySelector('.toast-message')?.remove();
 
-  Toastify({
-    text: message,
-    duration: 3000,
-    close: true,
-    gravity: "top", // `top` or `bottom`
-    position: "right", // `left`, `center` or `right`
-    stopOnFocus: true, // Prevents dismissing of toast on hover
-    className: "custom",
-    style: {
-      background: "linear-gradient(to right, #00b09b, #96c93d)",
-    },
-    onClick: function(){} // Callback after click
-  }).showToast();
+  const toast = document.createElement('div');
+  toast.className = 'toast-message';
+  toast.setAttribute('role', 'status');
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
 }
+
 function notifyMessage(message) {
   // Let's check if the browser supports notifications
   if (!("Notification" in window)) {
@@ -406,8 +401,8 @@ function notifyMessage(message) {
   // want to be respectful there is no need to bother them any more.
 }
 
-function copyClipboard(value, toastMsg = "") {
-  toastMsg += " 복사 완료";
+function copyClipboard(value, name = value) {
+  const toastMsg = `✓ ${name} 복사됨`;
   if (window.isSecureContext && navigator.clipboard) {
     window.navigator.clipboard.writeText(value).then(() => {
       toastMessage(toastMsg);

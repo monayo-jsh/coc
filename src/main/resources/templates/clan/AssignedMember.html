@@ -8,7 +8,6 @@
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
-  <link rel="stylesheet" type="text/css" th:href="@{/css/loader.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/warLeague.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/clan/assignedMember.css}" />
@@ -181,8 +180,6 @@
     async function drawAssignedMember() {
       const viewType = getUriForClanWarViewType();
 
-      showWifiLoading(".section");
-
       const clans = await fetchViewClans(viewType);
       const clanAssignedMembers = await fetchAssignedMembers(viewType);
       const assignedDate = clanAssignedMembers?.seasonDate;
@@ -202,10 +199,11 @@
         setTimeout(() => renderJoinedFlag(clan, assignedTable, assignedMembers), 100);
       }
 
-      hideWifiLoading(".section");
+      hidePageLoading(".section");
     }
 
     window.onload = async () => {
+      showPageLoading(".section");
       await loadLeagues();
 
       await drawAssignedMember();
@@ -215,24 +213,7 @@
 </head>
 <body>
 <div class="section">
-  <div id="wifi-loader" class="display-none">
-    <svg class="circle-outer" viewBox="0 0 86 86">
-      <circle class="back" cx="43" cy="43" r="40"></circle>
-      <circle class="front" cx="43" cy="43" r="40"></circle>
-      <circle class="new" cx="43" cy="43" r="40"></circle>
-    </svg>
-    <svg class="circle-middle" viewBox="0 0 60 60">
-      <circle class="back" cx="30" cy="30" r="27"></circle>
-      <circle class="front" cx="30" cy="30" r="27"></circle>
-    </svg>
-    <svg class="circle-inner" viewBox="0 0 34 34">
-      <circle class="back" cx="17" cy="17" r="14"></circle>
-      <circle class="front" cx="17" cy="17" r="14"></circle>
-    </svg>
-    <div class="text" data-text="Searching"></div>
-  </div>
-
-  <div class="assigned-label loading">배정표 불러오는중 ...</div>
+  <div class="assigned-label loading">배정표</div>
   <div class="assigned-label display-none"><div class="assigned-date"></div><div class="view-type"></div><div>배정표</div></div>
   <div class="assigned-legend">
     배정된 클랜에 가입되지 않은 계정은 <div class="highlight">계정명</div> 표기

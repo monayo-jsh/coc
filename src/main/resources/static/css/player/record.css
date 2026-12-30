@@ -77,6 +77,7 @@
   padding: 14px;
 
   .player-name {
+    justify-content: flex-start; /* 불러오는 중 표시 */
     font-size: 18px;
     font-weight: 700;
   }

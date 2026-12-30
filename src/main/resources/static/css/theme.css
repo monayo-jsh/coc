@@ -250,26 +250,5 @@ body.theme-dark {
   .name { font-size: 16px; font-weight: 600; }
   .meta { color: var(--text-sub); font-size: 12px; }
 
-  .loading-text {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-sub);
-    font-size: 12px;
-  }
-
-  .loading-text::before {
-    width: 14px;
-    height: 14px;
-    border: 2px solid var(--line);
-    border-top-color: var(--text);
-    border-radius: 50%;
-    content: '';
-    animation: clan-loading 0.8s linear infinite;
-  }
-}
-
-@keyframes clan-loading {
-  to { transform: rotate(360deg); }
+  .loading-text { flex: none; }
 }

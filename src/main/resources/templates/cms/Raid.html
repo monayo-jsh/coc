@@ -8,7 +8,6 @@
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
-  <link rel="stylesheet" type="text/css" th:href="@{/css/loader.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
   <link rel="stylesheet" type="text/css" th:href="@{/css/clan/raid.css}" />
   <link rel="stylesheet" th:href="@{/css/theme.css}" />
@@ -252,6 +251,7 @@
       lastWeekWarningMembers = await fetchCapitalViolationRaiders();
 
       const capitalRaidElement = document.querySelector('.capital-raid');
+      capitalRaidElement.querySelector('.empty-message').remove();
       for (const capitalClan of capitalClans) {
         if(isCapitalHighTier(capitalClan)) {
           renderCapitalCard(capitalRaidElement, capitalClan);
@@ -324,6 +324,7 @@
         <span class="sub-title display-none">{PERIOD}</span>
       </div>
     </div>
+    <div class="empty-message loading-text">불러오는 중</div>
   </div>
 </body>
 <template id="capital-card">
@@ -338,20 +339,7 @@
         </div>
       </div>
       <div class="row loader">
-        <div class="loader-circle">
-          <div class="bar1"></div>
-          <div class="bar2"></div>
-          <div class="bar3"></div>
-          <div class="bar4"></div>
-          <div class="bar5"></div>
-          <div class="bar6"></div>
-          <div class="bar7"></div>
-          <div class="bar8"></div>
-          <div class="bar9"></div>
-          <div class="bar10"></div>
-          <div class="bar11"></div>
-          <div class="bar12"></div>
-        </div>
+        <div class="loading-text">불러오는 중</div>
       </div>
       <div class="row content display-none">
         <div class="item">

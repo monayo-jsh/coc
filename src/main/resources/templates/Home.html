@@ -143,7 +143,9 @@
 
     function drawStatus(id, summary, state, isLive) {
       const status = document.getElementById(id);
-      status.querySelector('.summary').textContent = summary;
+      const summaryElement = status.querySelector('.summary');
+      summaryElement.classList.remove('loading-text');
+      summaryElement.textContent = summary;
 
       const stateElement = status.querySelector('.state');
       stateElement.textContent = state;
@@ -210,7 +212,7 @@
     <div class="status-list panel">
       <a class="status" id="war-status" href="/clan/war?type=none">
         <span class="kind">클랜전</span>
-        <span class="summary">확인 중</span>
+        <span class="summary loading-text">불러오는 중</span>
         <span class="state"></span>
       </a>
       <a class="status" id="raid-status" href="/capital/raid" hidden>

@@ -8,7 +8,6 @@
 
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" th:href="@{/css/common.css}" />
-  <link rel="stylesheet" th:href="@{/css/loader.css}" />
   <link rel="stylesheet" th:href="@{/css/townhall.css}" />
   <link rel="stylesheet" th:href="@{/css/hero.css}" />
   <link rel="stylesheet" th:href="@{/css/heroEquipment.css}" />
@@ -33,9 +32,6 @@
   <script src="https://unpkg.com/@popperjs/core@2"></script>
   <script src="https://unpkg.com/tippy.js@6"></script>
 
-  <!-- toast-ui -->
-  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 
   <script>
     dayjs.locale('ko')
@@ -124,10 +120,10 @@
     }
 
     function renderingMembers(members, isShowLoading) {
-      if (isShowLoading) showWifiLoading('.clan-members');
+      if (isShowLoading) showPageLoading('.clan-members');
       setTimeout(() => {
         drawMember(members);
-        if (isShowLoading) hideWifiLoading('.clan-members');
+        if (isShowLoading) hidePageLoading('.clan-members');
       }, 500);
     }
 
@@ -162,14 +158,13 @@
     }
 
     async function getClanMembers() {
-      showWifiLoading('.clan-members');
       let players = await fetchAllPlayersSummary();
       members.push(...players);
 
       const sortedMembers = sortByTrophies(members);
       drawMember(isSearchMode ? [] : sortedMembers);
 
-      hideWifiLoading('.clan-members');
+      hidePageLoading('.clan-members');
     }
 
     function renderWornEquipments(wornElement, equipments) {
@@ -278,6 +273,7 @@
       if (moreButton) {
         moreButton.disabled = true;
         moreButton.textContent = '불러오는 중';
+        moreButton.classList.add('loading-text');
       }
 
       try {
@@ -291,6 +287,7 @@
         console.error(error);
         if (moreButton) {
           moreButton.disabled = false;
+          moreButton.classList.remove('loading-text');
           moreButton.textContent = '불러오지 못했습니다. 다시 시도';
         }
       }
@@ -391,7 +388,7 @@
 
       const tagLabel = createPlayerLabel(tag, '플레이어 태그');
       tagLabel.classList.add("cursor-pointer");
-      tagLabel.onclick = () => copyClipboard(tag, '플레이어 태그');
+      tagLabel.onclick = () => copyClipboard(tag);
       playerLabels.appendChild(tagLabel);
 
       if (player.nickname || isSearchMode) playerLabels.appendChild(createNicknameButton(player));
@@ -650,6 +647,7 @@
         document.querySelector('.search-input').focus();
       }
 
+      showPageLoading('.clan-members');
       await loadLeagues();
       await getClanMembers();
       initSearchKeyword();
@@ -670,23 +668,6 @@
       </dl>
     </div>
   </header>
-
-  <div id="wifi-loader" class="display-none">
-    <svg class="circle-outer" viewBox="0 0 86 86">
-      <circle class="back" cx="43" cy="43" r="40"></circle>
-      <circle class="front" cx="43" cy="43" r="40"></circle>
-      <circle class="new" cx="43" cy="43" r="40"></circle>
-    </svg>
-    <svg class="circle-middle" viewBox="0 0 60 60">
-      <circle class="back" cx="30" cy="30" r="27"></circle>
-      <circle class="front" cx="30" cy="30" r="27"></circle>
-    </svg>
-    <svg class="circle-inner" viewBox="0 0 34 34">
-      <circle class="back" cx="17" cy="17" r="14"></circle>
-      <circle class="front" cx="17" cy="17" r="14"></circle>
-    </svg>
-    <div class="text" data-text="Searching"></div>
-  </div>
 
   <section class="member-register" hidden>
     <form class="register-form" onsubmit="searchPlayer(event);">

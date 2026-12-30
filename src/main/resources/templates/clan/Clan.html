@@ -12,10 +12,6 @@
   <link rel="stylesheet" th:href="@{/css/theme.css}" />
   <link rel="stylesheet" th:href="@{/css/clan/clanCard.css}" />
 
-  <!-- toast-ui -->
-  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
-
   <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script th:src="@{/js/common.js}"></script>
   <script th:src="@{/js/util.js}"></script>
@@ -161,7 +157,7 @@
       const tagButton = createElement('button', 'tag', tag);
       tagButton.type = 'button';
       tagButton.setAttribute('aria-label', `클랜 태그 ${tag} 복사`);
-      tagButton.onclick = () => copyClipboard(tag, '클랜 태그');
+      tagButton.onclick = () => copyClipboard(tag);
       identity.append(createElement('h2', 'name', name), tagButton);
       head.append(badge, identity);
 
@@ -238,7 +234,7 @@
     <label><input type="radio" name="content" value="clanWarParallelYn" onchange="render(this.value);"><span>병행</span></label>
   </div>
 
-  <div class="clan-list"><div class="empty-message">불러오는 중</div></div>
+  <div class="clan-list"><div class="empty-message loading-text">불러오는 중</div></div>
 </div>
 </body>
 </html>

@@ -161,7 +161,7 @@
     async function renderRanking(tab, ranking) {
       const target = document.querySelector(`[data-tab=${tab}] .ranking`);
       requests.set(tab, ranking);
-      target.replaceChildren(createElement('div', 'empty-message', '불러오는 중'));
+      target.replaceChildren(createElement('div', 'empty-message loading-text', '불러오는 중'));
 
       const players = await ranking.load() ?? [];
       if (requests.get(tab) !== ranking) return;
@@ -253,10 +253,10 @@
     <label><input type="radio" name="tab" value="league" onchange="showTab(this.value);"><span>리그전</span></label>
   </div>
 
-  <section data-tab="personal"><div class="filters"></div><div class="ranking"><div class="empty-message">불러오는 중</div></div></section>
-  <section data-tab="raid" hidden><div class="filters"></div><div class="ranking"></div></section>
-  <section data-tab="war" hidden><div class="filters"></div><div class="ranking"></div></section>
-  <section data-tab="league" hidden><div class="filters"></div><div class="ranking"></div></section>
+  <section data-tab="personal"><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
+  <section data-tab="raid" hidden><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
+  <section data-tab="war" hidden><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
+  <section data-tab="league" hidden><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
 </div>
 </body>
 </html>

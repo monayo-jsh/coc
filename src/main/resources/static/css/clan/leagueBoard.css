@@ -1,0 +1,165 @@
+/* 리그전 현황 (theme.css, warBoard.css 와 함께 사용) */
+.league-card {
+  margin-bottom: 12px;
+  overflow: hidden;
+
+  .identity {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .meta {
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+
+  .notice {
+    padding: 0 14px 12px;
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+
+  .war-actions .ghost-button[aria-expanded=true] {
+    background-color: var(--surface-raised);
+    color: var(--text);
+  }
+}
+
+.league-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+
+  .league-image {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+  }
+
+  .name {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .standing {
+    flex: none;
+    color: var(--text-sub);
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .standing strong {
+    display: block;
+    color: var(--gold);
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .promoted { color: var(--positive); }
+  .demoted { color: var(--negative); }
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px 12px;
+
+  .stat b {
+    display: block;
+    font-size: 14px;
+  }
+
+  .stat span {
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+}
+
+.round-strip {
+  display: flex;
+  gap: 4px;
+  padding: 0 14px 14px;
+
+  .round {
+    flex: 1;
+    padding: 6px 0;
+    border-radius: 8px;
+    background-color: var(--surface-raised);
+    color: var(--text-sub);
+    text-align: center;
+  }
+
+  .round-no {
+    display: block;
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+
+  .round b { font-size: 13px; }
+  .win b { color: var(--positive); }
+  .lose b { color: var(--negative); }
+  .inWar b { color: var(--text); }
+}
+
+.league-panel {
+  border-top: 1px solid var(--line);
+
+  .rounds {
+    padding: 12px;
+  }
+
+  .rounds .war-card {
+    margin: 10px 0 0;
+  }
+}
+
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+
+  .no {
+    flex: none;
+    width: 18px;
+    color: var(--text-sub);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .badge {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .record {
+    flex: none;
+    text-align: right;
+  }
+}
+
+.rank-row + .rank-row { border-top: 1px solid var(--line); }
+.rank-row.mine { background-color: var(--surface-raised); }
+.rank-row.promoted .no { color: var(--positive); }
+.rank-row.demoted .no { color: var(--negative); }
+
+.member-records {
+  padding: 2px 12px;
+
+  .record-line {
+    margin: 2px 0 0 64px;
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+}

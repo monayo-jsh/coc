@@ -22,6 +22,7 @@ public class LeagueService {
     public List<LeagueResponse> getLeagues() {
         return leagueRepository.findAll()
                                .stream()
+                               .filter(league -> !league.isPlayerTier()) // 화면에서 이름으로 찾는 클랜 리그만 제공
                                .map(leagueMapper::toResponse)
                                .toList();
 

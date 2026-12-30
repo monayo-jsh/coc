@@ -19,6 +19,8 @@ public interface ClanApiService {
 
     Optional<LabelList> findLeagues();
 
+    Optional<LabelList> findLeagueTiers();
+
     List<LinkedHashMap<String,List<String>>> findClanWarLeagueRoundTags(String clanTag) throws JsonProcessingException;
     Optional<ClanWar> findLeagueWarByRoundTag(String roundTag);
 

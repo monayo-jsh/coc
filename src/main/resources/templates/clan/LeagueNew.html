@@ -294,43 +294,35 @@
       cardContents.classList.remove('opacity-0');
     }
 
+    // 리그전 등급별 기준 - promotion: 승격 클랜 수, demotion: 강등 클랜 수, medalBonus: 기본 추가 메달 인원
+    const WAR_LEAGUE_CRITERIA = {
+      BronzeLeagueIII: { promotion: 3, demotion: 0, medalBonus: 1 },
+      BronzeLeagueII: { promotion: 3, demotion: 1, medalBonus: 1 },
+      BronzeLeagueI: { promotion: 3, demotion: 1, medalBonus: 1 },
+      SilverLeagueIII: { promotion: 2, demotion: 1, medalBonus: 1 },
+      SilverLeagueII: { promotion: 2, demotion: 2, medalBonus: 1 },
+      SilverLeagueI: { promotion: 2, demotion: 2, medalBonus: 1 },
+      GoldLeagueIII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      GoldLeagueII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      GoldLeagueI: { promotion: 2, demotion: 2, medalBonus: 2 },
+      CrystalLeagueIII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      CrystalLeagueII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      CrystalLeagueI: { promotion: 2, demotion: 2, medalBonus: 2 },
+      MasterLeagueIII: { promotion: 2, demotion: 2, medalBonus: 3 },
+      MasterLeagueII: { promotion: 2, demotion: 2, medalBonus: 3 },
+      MasterLeagueI: { promotion: 1, demotion: 2, medalBonus: 3 },
+      ChampionLeagueIII: { promotion: 1, demotion: 2, medalBonus: 4 },
+      ChampionLeagueII: { promotion: 1, demotion: 2, medalBonus: 4 },
+      ChampionLeagueI: { promotion: 1, demotion: 2, medalBonus: 4 },
+      TitanLeagueIII: { promotion: 1, demotion: 2, medalBonus: 5 },
+      TitanLeagueII: { promotion: 1, demotion: 2, medalBonus: 5 },
+      TitanLeagueI: { promotion: 1, demotion: 2, medalBonus: 5 },
+      LegendLeague: { promotion: 0, demotion: 2, medalBonus: 6 },
+    };
+
     function getDefaultMedalBonusQuantity(warLeagueName) {
-        const convWarLeagueName = warLeagueName.replace(/\s/g, "");
-        switch (convWarLeagueName) {
-
-          case 'BronzeLeagueIII':
-          case 'BronzeLeagueII':
-          case 'BronzeLeagueI':
-          case 'SilverLeagueIII':
-          case 'SilverLeagueII':
-          case 'SilverLeagueI': {
-            return 1;
-          }
-
-          case 'GoldLeagueIII':
-          case 'GoldLeagueII':
-          case 'GoldLeagueI':
-          case 'CrystalLeagueIII':
-          case 'CrystalLeagueII':
-          case 'CrystalLeagueI': {
-            return 2;
-          }
-
-          case 'MasterLeagueIII':
-          case 'MasterLeagueII':
-          case 'MasterLeagueI': {
-            return 3;
-          }
-
-          case 'ChampionLeagueIII':
-          case 'ChampionLeagueII':
-          case 'ChampionLeagueI': {
-            return 4;
-          }
-
-        }
-
-        return 0;
+      const criteria = WAR_LEAGUE_CRITERIA[warLeagueName.replace(/\s/g, "")];
+      return criteria ? criteria.medalBonus : 0;
     }
 
     function initLeagueClan(leagueClanMap, warLeague, clans, roundSize) {
@@ -972,116 +964,15 @@
     }
 
     function getWarLeagueCriteria(warLeagueName, rank, leagueClanCount) {
-      switch (warLeagueName) {
+      const criteria = WAR_LEAGUE_CRITERIA[warLeagueName];
+      if (!criteria) return 'stay';
 
-        case 'BronzeLeagueIII': {
-          // 승급 기준
-          const promotedCriteria = 2;
-          if (rank <= promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
+      const { promotion, demotion } = criteria;
+      if (rank <= promotion) return 'promoted';
 
-          // 유지
-          return 'stay';
-        }
-
-        case 'BronzeLeagueII':
-        case 'BronzeLeagueI': {
-          // 승급 기준
-          const promotedCriteria = 2;
-          if (rank <= promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
-
-          // 강등 기준
-          const demotedCriteria = 1;
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank === rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-        case 'SilverLeagueIII':
-        case 'SilverLeagueII':
-        case 'SilverLeagueI':
-        case 'GoldLeagueIII':
-        case 'GoldLeagueII':
-        case 'GoldLeagueI':
-        case 'CrystalLeagueIII':
-        case 'CrystalLeagueII': {
-          // 승급 기준
-          const promotedCriteria = 2;
-          if (rank <= promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
-
-          // 강등 기준
-          let demotedCriteria = 2;
-          if (leagueClanCount === 6) {
-            // 리그 클랜이 6팀인 경우 하위 1개팀 강등
-            demotedCriteria = 1;
-          }
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank < rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-        case 'CrystalLeagueI':
-        case 'MasterLeagueIII':
-        case 'MasterLeagueII':
-        case 'MasterLeagueI':
-        case 'ChampionLeagueIII':
-        case 'ChampionLeagueII': {
-          // 승급 기준
-          const promotedCriteria = 1;
-          if (rank === promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
-          // 강등 기준
-          let demotedCriteria = 2;
-          if (leagueClanCount === 6) {
-            // 리그 클랜이 6팀인 경우 하위 1개팀 강등
-            demotedCriteria = 1;
-          }
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank < rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-        case 'ChampionLeagueI': {
-          // 승급 없음
-
-          // 강등 기준
-          const demotedCriteria = 3;
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank < rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-      }
+      // 리그 클랜이 6팀인 경우 하위 1개팀만 강등
+      const demotedCount = leagueClanCount === 6 ? Math.min(demotion, 1) : demotion;
+      if (rank > leagueClanCount - demotedCount) return 'demoted';
 
       return 'stay';
     }

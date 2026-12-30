@@ -65,6 +65,14 @@ public class ClanApiServiceImpl implements ClanApiService {
                                              .body(LabelList.class));
     }
 
+    @Override
+    public Optional<LabelList> findLeagueTiers() {
+        return Optional.ofNullable(restClient.get()
+                                             .uri(clashOfClanConfig.getLeagueTiersUri())
+                                             .retrieve()
+                                             .body(LabelList.class));
+    }
+
 
 
     @Override

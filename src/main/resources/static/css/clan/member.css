@@ -529,3 +529,13 @@
     }
   }
 }
+.cell.league-icon {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.league-tier-name.chip {
+  background-color: #5b3f8c;
+  color: #fff;
+}

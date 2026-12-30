@@ -49,9 +49,19 @@ public class ClashOfClanConfig {
         private static class Players {
             private final String prefix;
             private final String player;
+            private final String battleLog;
+            private final String leagueHistory;
 
             public String getPlayer() {
                 return prefix + player;
+            }
+
+            public String getBattleLog() {
+                return prefix + battleLog;
+            }
+
+            public String getLeagueHistory() {
+                return prefix + leagueHistory;
             }
         }
 
@@ -59,9 +69,14 @@ public class ClashOfClanConfig {
         private static class Leagues {
             private final String prefix;
             private final String leagues;
+            private final String leagueTiers;
 
             public String getLeagues() {
                 return prefix + leagues;
+            }
+
+            public String getLeagueTiers() {
+                return prefix + leagueTiers;
             }
         }
 
@@ -93,8 +108,20 @@ public class ClashOfClanConfig {
         return getEndPoint().getPlayers().getPlayer();
     }
 
+    public String getPlayerBattleLogUri() {
+        return getEndPoint().getPlayers().getBattleLog();
+    }
+
+    public String getPlayerLeagueHistoryUri() {
+        return getEndPoint().getPlayers().getLeagueHistory();
+    }
+
     public String getLeaguesUri() {
         return getEndPoint().getLeagues().getLeagues();
+    }
+
+    public String getLeagueTiersUri() {
+        return getEndPoint().getLeagues().getLeagueTiers();
     }
 
     public String getClanWarLeagueUri() { return getEndPoint().getClanWarLeagues().getClanWarLeagues();}

@@ -1,5 +1,6 @@
 package open.api.coc.external.coc.clan.domain.player;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Objects;
 import lombok.AllArgsConstructor;
@@ -38,6 +39,7 @@ public class Player {
 
     private Integer warStars;
 
+    @JsonProperty("leagueTier") // league 는 개편 이전 리그라 실제 등급과 다르다
     private Label league;
 
     private String role;

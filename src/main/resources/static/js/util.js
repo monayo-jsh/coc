@@ -180,7 +180,44 @@ function convLeagueName(leagueName) {
     case 'Titan League I': return '타이탄 리그 I';
     case 'Legend League': return '전설 리그';
   }
-  return leagueName;
+  return convLeagueTierName(leagueName);
+}
+
+const LEAGUE_TIER_NAMES = {
+  'Skeleton': '해골',
+  'Barbarian': '바바리안',
+  'Archer': '아처',
+  'Wizard': '마법사',
+  'Valkyrie': '발키리',
+  'Witch': '마녀',
+  'Golem': '골렘',
+  'P.E.K.K.A': 'P.E.K.K.A',
+  'Titan': '타이탄',
+  'Dragon': '드래곤',
+  'Electro': '일렉트로',
+  'Legend': '전설',
+};
+
+// 플레이어 리그 티어명 변환 - 예) Electro League 33 → 일렉트로 리그 33, Legend League I → 전설 리그 I
+function convLeagueTierName(leagueName) {
+  const [, tier, step] = leagueName.match(/^(.+) League (\d+|I{1,3})$/) ?? [];
+  const koreanName = LEAGUE_TIER_NAMES[tier];
+  return koreanName ? `${koreanName} 리그 ${step}` : leagueName;
+}
+
+// 플레이어 카드에 리그 티어 아이콘과 이름을 표시
+function renderLeagueTier(memberHtml, league) {
+  const iconUrls = league.iconUrls ?? league.iconUrl;
+
+  // 티어 아이콘은 small, large 만 제공된다
+  const leagueIcon = memberHtml.querySelector('.cell.league-icon');
+  leagueIcon.src = iconUrls.small;
+  leagueIcon.alt = convLeagueName(league.name);
+
+  const tierLabel = document.createElement('div');
+  tierLabel.className = 'league-tier-name chip';
+  tierLabel.textContent = convLeagueName(league.name);
+  memberHtml.querySelector('.player-labels').appendChild(tierLabel);
 }
 
 function convertNameByType(type) {

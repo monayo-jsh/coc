@@ -57,9 +57,12 @@ external:
       players:
         prefix: /v1/players
         player: /{playerTag}
+        battle-log: /{playerTag}/battlelog
+        league-history: /{playerTag}/leaguehistory
       leagues:
         prefix: /v1
         leagues: /leagues
+        league-tiers: /leaguetiers
       clanwarleagues:
         prefix: /v1/clanwarleagues/wars
         round-tag: /{roundTag}

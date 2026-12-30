@@ -27,7 +27,7 @@
 
   <script>
     const MAX_MEMBERS = 50;
-    const CONTENTS = { clanWarYn: '클랜전', clanWarLeagueYn: '리그전', clanCapitalYn: '습격전' };
+    const CONTENTS = { clanWarYn: '클랜전', clanWarLeagueYn: '리그전', clanCapitalYn: '습격전', clanWarParallelYn: '병행클랜전' };
 
     let clans = [];
     let leagueMap = {};
@@ -235,6 +235,7 @@
     <label><input type="radio" name="content" value="clanWarYn" onchange="render(this.value);"><span>클랜전</span></label>
     <label><input type="radio" name="content" value="clanWarLeagueYn" onchange="render(this.value);"><span>리그전</span></label>
     <label><input type="radio" name="content" value="clanCapitalYn" onchange="render(this.value);"><span>습격전</span></label>
+    <label><input type="radio" name="content" value="clanWarParallelYn" onchange="render(this.value);"><span>병행</span></label>
   </div>
 
   <div class="clan-list"><div class="empty-message">불러오는 중</div></div>

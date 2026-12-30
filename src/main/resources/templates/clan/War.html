@@ -81,6 +81,10 @@
 
     window.onload = async () => {
       const warType = new URLSearchParams(location.search).get('type') ?? undefined;
+      if (warType === 'parallel') {
+        document.title = '병행클랜전 현황';
+        document.querySelector('.page-header h1').textContent = '병행클랜전';
+      }
       clans = await fetchWarClans(warType) ?? [];
       if (!clans.length) {
         document.querySelector('[data-tab=progress]').replaceChildren(createElement('div', 'empty-message', '등록된 클랜이 없습니다'));

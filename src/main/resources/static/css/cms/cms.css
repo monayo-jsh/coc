@@ -206,61 +206,6 @@ body.cms-NoticeManager {
   .notice { border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--surface); }
 }
 
-/* 클랜원 관리 */
-body.cms-MemberManager {
-  .member, .member.row { border: 0; background: transparent; box-shadow: none; }
-  .member .trophies .icon { width: 20px; height: 20px; }
-  .toggle-button .layer { background-color: var(--surface-raised) !important; }
-  .toggle-button .knobs::before { background-color: var(--text) !important; color: var(--bg) !important; }
-  .additional-area { display: none; }
-
-  .radio-tile-group .input-container .radio-tile {
-    border: 1px solid var(--line);
-    background-color: var(--surface);
-  }
-
-  .radio-tile-group .input-container .radio-tile-label {
-    background-color: transparent;
-    color: var(--text-sub);
-    font-size: 13px;
-  }
-
-  .radio-tile-group .input-container .radio-button:checked + .radio-tile {
-    border-color: var(--text);
-    background-color: var(--surface-raised);
-  }
-
-  .radio-tile-group .input-container .radio-button:checked + .radio-tile .radio-tile-label {
-    background-color: transparent;
-    color: var(--text);
-  }
-
-  .member .card-front,
-  .member .card-back {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: none;
-    color: var(--text);
-  }
-
-  .member .cell { font-size: 12px; }
-  .member .user.chip { border: 0; color: var(--text) !important; font-size: 15px; font-weight: 700; }
-  .member .trophies .count, .member .trophies { background: transparent !important; color: var(--gold); font-size: 15px; font-weight: 700; }
-  .member .label { color: var(--text-sub); font-size: 12px; }
-  .member .level, .member .level-icon { font-size: 12px; }
-
-  .member .layout-donations .count {
-    border: 0;
-    background-color: transparent;
-    box-shadow: none;
-    color: var(--text);
-    font-size: 13px;
-  }
-
-  .member .button-chip { font-size: 13px; }
-}
-
 /* 클랜 관리 - 클랜원 목록 */
 body.cms-ClanManager {
   .player-info .chip, .player-info .regular-text, .player-info .small-text, .player-info .big-text,
@@ -270,14 +215,9 @@ body.cms-ClanManager {
   .player-filter-wrapper, .player-filter { background-color: transparent; }
 }
 
-body.cms .member .level,
-body.cms .member .level-icon,
-body.cms .member .layout-donations .label,
 body.cms-ClanManager .card .chip,
 body.cms-ClanManager .card .name,
 body.cms-ClanManager .card .info .chip { font-size: 12px !important; }
-
-body.cms .member .xp .level { font-size: 12px !important; }
 
 body.cms .toastui-calendar-day-name-item *:not(.toastui-calendar-holiday) { color: inherit !important; }
 body.cms .toastui-calendar-layout * { border-color: var(--line) !important; }
@@ -294,3 +234,185 @@ body.cms-Raid .capital-raid > .card.caption:has(.sub-title:not(.display-none)) {
 }
 
 body.cms-ClanManager .player-info-item .regular-text { font-size: 12px !important; }
+
+/* ---------- 버튼·입력칸 공통 규격 (높이 42px) ---------- */
+body.cms {
+  input:not([type="radio"], [type="checkbox"], [type="file"]), select {
+    box-sizing: border-box;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: var(--radius);
+  }
+
+  textarea {
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+  }
+
+  input::placeholder { color: var(--text-sub); font-size: 14px; }
+
+  .button-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: var(--radius);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .button-chip .refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    margin: 0 -16px;
+    padding: 0 16px;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .button-chip:hover, .calendar-icon:hover, .picker-icon-wrapper:hover { border-color: var(--text-sub); }
+
+  /* 검색칸: 겹친 테두리를 없애고 한 칸으로 */
+  .search, .search-box {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .search-field { position: relative; display: flex; width: 100%; padding: 0; border: 0; }
+  .search-field .input { width: 100%; margin: 0; }
+
+  .search-box-icon {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 42px;
+  }
+
+  .search-box-icon .btn-icon-content {
+    width: 46px;
+    height: 42px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  /* 선택 버튼 */
+  .radio-inputs { box-sizing: border-box; width: 100%; max-width: none; padding: 4px; }
+  .radio-inputs .name { display: flex; align-items: center; justify-content: center; min-height: 34px; border-radius: 9px; }
+
+  .radio-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 58px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: var(--radius);
+  }
+
+  .calendar-icon, .picker-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    cursor: pointer;
+  }
+
+  /* 켜기/끄기 */
+  .toggle-switch-button { width: auto !important; min-width: 84px; }
+  .switch-label { white-space: nowrap; }
+
+  /* 표 */
+  .table-th, .table-td { padding: 10px 6px; }
+  .span-score, .span-attacks { white-space: nowrap; }
+
+  /* ---------- 배치 ---------- */
+  .capital-raid, .section-item { box-sizing: border-box; width: 100%; max-width: 960px; margin: 0 auto; }
+  .capital-raid .buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .picker { align-items: center; gap: 6px; }
+}
+
+/* 달력 이동 */
+.cms .section-wrapper > .header { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
+
+/* 미공·미달: PC 는 두 표를 나란히, 모바일은 위아래로 */
+body.cms-RaidAttackSeason {
+  .body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+  .container.contents { width: 100%; margin: 0; }
+}
+
+/* 공지 등록 */
+body.cms-NoticeManager {
+  .support-area, .notice-wrapper { max-width: 760px !important; margin-right: auto !important; margin-left: auto !important; }
+  .notice-registration-form .table { table-layout: fixed; width: 100%; }
+  .input-date { width: 190px; }
+  .td-wrap { flex-wrap: wrap; gap: 8px; }
+  .td-wrap.shutdown-timer, .td-wrap.is-visible { flex-direction: row; align-items: center; justify-content: flex-start; }
+  .table-tfoot .button-chip { width: 100%; background-color: var(--text) !important; color: var(--bg); }
+}
+
+/* 클랜 관리 */
+body.cms-ClanManager {
+  .clan-manager { width: 100%; height: auto; padding: 8px 0; }
+  .form-register-clan { width: 100%; }
+
+  .clan-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    align-items: start;
+    gap: 10px;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .clan-list .card, .search-result .card { box-sizing: border-box; width: 100%; margin: 0; padding: 14px; }
+  .card .text-title .title { font-size: 16px; font-weight: 700; }
+  .card-footer { padding: 12px 0; }
+  .card-footer.support { padding-bottom: 0; }
+  .card-footer.support .card-button { flex: 1; margin: 0; }
+  .card-footer.support .button-chip { width: 100%; }
+
+  .btn-remove { top: 8px; right: 8px; }
+  .btn-remove .fa-rectangle-xmark { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; }
+  .btn-remove .fa-rectangle-xmark::before { color: var(--negative); font-size: 20px; }
+}
+
+@media (max-width: 600px) {
+  body.cms {
+    .table-th, .table-td { padding: 9px 3px; }
+    .capital-raid .button-chip { padding: 0 12px; }
+  }
+
+  body.cms-NoticeManager .input-date { width: 100%; }
+  body.cms-NoticeManager .picker { width: 100%; }
+}
+
+body.cms .capital-raid .container { padding-right: 0; padding-left: 0; }
+body.cms .capital-raid .table { width: 100%; margin-right: 0; margin-left: 0; }
+
+/* 버튼 줄, 검색칸, 표 사이 간격 */
+body.cms .capital-raid .container { margin-top: 8px; }
+body.cms .capital-raid .search-field { margin: 0; }
+body.cms .capital-raid .search .input { margin: 0; }
+body.cms .capital-raid .container.contents { margin-top: 10px; }
+body.cms-RaidAttackSeason .body { margin-top: 10px; }
+body.cms-RaidAttackSeason .container.contents { margin-top: 0; }
+body.cms-ClanWarStatisticsPlayer .inner-section { margin: 0 0 8px; }
+body.cms-ClanWarStatisticsPlayer .contents { margin-top: 8px; }

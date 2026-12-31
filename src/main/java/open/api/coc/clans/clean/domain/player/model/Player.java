@@ -251,28 +251,6 @@ public class Player {
         this.warPreference = latestPlayer.getWarPreference(); // 전쟁 선호도
     }
 
-    public boolean isRecoding(Player originPlayer) {
-        // 공격 성공 수치 다른 경우 기록
-        if (!Objects.equals(this.attackWins, originPlayer.getAttackWins())) return true;
-
-        // 방어 성공 수치 다른 경우 기록
-        if (!Objects.equals(this.defenseWins, originPlayer.getDefenseWins())) return true;
-
-        // 트로피 점수 다른 경우 기록
-        if (!Objects.equals(this.trophies, originPlayer.getTrophies())) {
-
-            if (this.trophies - originPlayer.getTrophies() > 80) {
-                // 플레이어 트로피 값이 초기화되지 않은 상태로 넘어온 경우 기록하지 않도록 예외 처리 기준 설정
-                return false;
-            }
-
-            return true;
-        }
-
-        // 그 외는 기록하지 않음
-        return false;
-    }
-
     public boolean isNotInLeague() {
         return !isInLeague();
     }

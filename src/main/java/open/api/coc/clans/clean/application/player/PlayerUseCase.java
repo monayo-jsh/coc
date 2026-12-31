@@ -21,16 +21,12 @@ import open.api.coc.clans.clean.domain.league.service.LeagueService;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
 import open.api.coc.clans.clean.domain.player.model.Player;
 import open.api.coc.clans.clean.domain.player.model.UpgradeProgress;
-import open.api.coc.clans.clean.domain.player.model.PlayerRecordHistory;
-import open.api.coc.clans.clean.domain.player.model.dto.PlayerLegendRecordTargetDTO;
 import open.api.coc.clans.clean.domain.player.model.dto.RankingHeroEquipmentDTO;
 import open.api.coc.clans.clean.domain.player.service.PlayerBattleLogService;
-import open.api.coc.clans.clean.domain.player.service.PlayerLegendRecordService;
 import open.api.coc.clans.clean.domain.player.service.PlayerRankingService;
 import open.api.coc.clans.clean.domain.player.service.PlayerService;
 import open.api.coc.clans.clean.domain.player.service.PlayerSupportService;
 import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
-import open.api.coc.clans.clean.presentation.player.dto.PlayerLegendRecordResponse;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerResponse;
 import open.api.coc.clans.clean.presentation.player.dto.RankingAttackResponse;
 import open.api.coc.clans.clean.presentation.player.dto.RankingHeroEquipmentResponse;
@@ -53,7 +49,6 @@ public class PlayerUseCase {
     private final PlayerRankingService rankingService;
 
     private final ClanGameService clanGameService;
-    private final PlayerLegendRecordService legendRecordService;
     private final PlayerBattleLogService battleLogService;
 
     private final ClanRegistrationService clanService;
@@ -173,9 +168,6 @@ public class PlayerUseCase {
         // 플레이어가 가입한 클랜 데이터 생성
         clanService.createIfNotExists(latestPlayer.getClanTag());
 
-        // 플레이어의 트로피, 공/방 변화를 기록한다.
-        legendRecordService.createHistoryIfNotLegendLeagueExcept(player, latestPlayer);
-
         // 클랜 게임 수집
         clanGameService.collect(latestPlayer);
 
@@ -202,9 +194,6 @@ public class PlayerUseCase {
 
         // 최근 리그 배정 삭제
         clanLeagueAssignService.excludeRecently(playerTag);
-
-        // 전설기록 타겟 삭제 -- 등록된 경우
-        legendRecordService.delete(playerTag);
 
         // 플레이어 삭제
         playerService.delete(playerTag);
@@ -256,15 +245,6 @@ public class PlayerUseCase {
             }
         }
     }
-
-    @Transactional(readOnly = true)
-    public List<PlayerLegendRecordResponse> getLegendRecord(String playerTag) {
-        List<PlayerRecordHistory> legendRecords = legendRecordService.findAllLatest(playerTag);
-        return legendRecords.stream()
-                            .map(playerUseCaseMapper::toPlayerLegendRecordResponse)
-                            .toList();
-    }
-
 
     @Transactional(readOnly = true)
     public List<RankingHallOfFameResponse> getRankingTrophies() {
@@ -319,20 +299,6 @@ public class PlayerUseCase {
         return rankingHeroEquipmentDTOs.stream()
                                        .map(playerUseCaseMapper::toRankingHeroEquipmentResponse)
                                        .toList();
-    }
-
-    @Transactional
-    public void registerPlayerLegendRecord(String playerTag) {
-        // 서버에 등록된 계정 조회 & 검증
-        Player player = playerService.findByIdOrThrow(playerTag);
-
-        // 전설 기록 수집 계정으로 등록
-        legendRecordService.registerCollectionTarget(player);
-    }
-
-    @Transactional(readOnly = true)
-    public List<PlayerLegendRecordTargetDTO> findAllLegendRecordTags(String name) {
-        return legendRecordService.findAllTagByName(name);
     }
 
     @Transactional

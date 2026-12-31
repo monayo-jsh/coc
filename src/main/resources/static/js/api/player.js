@@ -11,8 +11,6 @@ const URI_PLAYERS_NICKNAME = `${PREFIX_PLAYER_API}/{playerTag}/nickname`; // 플
 const URI_PLAYERS_SUPPORT = `${PREFIX_PLAYER_API}/{playerTag}/support`; //지원 등록/해제
 const URI_PLAYERS_SUPPORT_BULK = `${PREFIX_PLAYER_API}/support/bulk`; //지원계정 일괄 등록
 
-const URI_PLAYERS_LEGEND_RECORD_TARGET = `${PREFIX_PLAYER_API}/legend/record/target`; //전설 기록 수집 등록 계정 태그 조회
-const URI_PLAYERS_LEGEND_RECORD = `${PREFIX_PLAYER_API}/{playerTag}/legend/record`; //전설 기록 수집 등록/조회
 
 const URI_PLAYERS_RANKING_HERO_EQUIPMENTS = `${PREFIX_PLAYER_API}/ranking/hero/equipments`; //영웅 장비 랭킹
 
@@ -31,20 +29,6 @@ async function findPlayerFromExternal(playerTag) {
                     .catch((error) => {
                       console.error(error);
                       throw error;
-                    });
-}
-
-async function fetchPlayerLegendRecord(playerTag) {
-  const uri = `${URI_PLAYERS_LEGEND_RECORD.replace(/{playerTag}/, encodeURIComponent(playerTag))}`;
-
-  return await axios.get(uri)
-                    .then(response => {
-                      const { data } = response
-                      return data;
-                    })
-                    .catch((error) => {
-                      console.error(error);
-                      return [];
                     });
 }
 
@@ -239,42 +223,6 @@ async function fetchRankingPlayerAttacks() {
                     .catch((error) => {
                       console.error(error);
                       return [];
-                    });
-}
-
-async function fetchAllLegendRecordTarget(playerName) {
-  const uri = URI_PLAYERS_LEGEND_RECORD_TARGET + `?name=${encodeURIComponent(playerName)}`
-  return await axios.get(uri)
-                    .then(response => {
-                      const { data } = response
-                      return data;
-                    })
-                    .catch((error) => {
-                      console.error(error);
-                      return [];
-                    });
-}
-
-async function registerLegendRecordTarget(playerTag) {
-  const uri = `${URI_PLAYERS_LEGEND_RECORD.replace(/{playerTag}/, encodeURIComponent(playerTag))}`;
-
-  return await axios.post(uri)
-                    .then((response) => {
-                      alert('전설 기록 수집 계정으로 등록되었습니다.\n데이터 수집된 이후에 확인 가능합니다.');
-
-                      return true;
-                    })
-                    .catch((error) => {
-                      console.error(error);
-
-                      let message = error.message;
-                      const { response } = error;
-                      if (response && response.data) {
-                        message = response.data;
-                      }
-
-                      alert(message);
-                      return false;
                     });
 }
 

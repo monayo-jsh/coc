@@ -32,12 +32,6 @@ public class NormalViewController {
         return "event/TeamLegend";
     }
 
-    /** 전설 기록 확인용 */
-    @GetMapping("/legend/record")
-    public String playerLegendRecord() {
-        return "player/legendRecord";
-    }
-
     /** 클랜원 목록 */
     @GetMapping("/clan/member")
     public String clanMember() {

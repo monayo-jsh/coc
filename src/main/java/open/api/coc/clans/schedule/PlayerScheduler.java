@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import open.api.coc.clans.clean.application.player.PlayerUseCase;
 import open.api.coc.clans.clean.infrastructure.season.repository.JpaSeasonEndManagementQueryRepository;
-import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerEntity;
 import open.api.coc.clans.service.PlayersService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -25,19 +24,6 @@ public class PlayerScheduler {
     private final PlayersService playersService;
 
     private final PlayerUseCase playerUseCase;
-
-    @Scheduled(fixedDelay = 1000 * 10)  // 매 10초마다
-    public void processForPlayerRecordKeeping() {
-        if (isNotCollectionTime()) {
-            return;
-        }
-
-        List<String> playerTags = playersService.findAllPlayersToRecord();
-        if (playerTags.isEmpty()) return;
-        for(String playerTag : playerTags) {
-            playerUseCase.synchronizePlayerFromSchedule("processForPlayerRecordKeeping", playerTag);
-        }
-    }
 
     // 서버 기동 5초 후 실행
     @Scheduled(initialDelay = 5000, fixedDelay = 1000 * 60 * 5)
@@ -57,15 +43,14 @@ public class PlayerScheduler {
 
     private void processSyncPlayers() {
 
-        // 플레이어 기록 설정되지 않은 플레이어를 대상으로 갱신
-        List<PlayerEntity> players = playersService.findAllWithoutRecordTarget();
+        List<String> playerTags = playersService.findAllPlayerTags();
 
         final int offset = 50;
-        for (int fromIndex = 0; fromIndex < players.size(); fromIndex += offset) {
-            List<PlayerEntity> syncPlayers = players.subList(fromIndex, Math.min(fromIndex + offset, players.size()));
-            syncPlayers.stream()
-                       .parallel()
-                       .forEach(player -> playerUseCase.synchronizePlayerFromSchedule("processSyncPlayers", player.getPlayerTag()));
+        for (int fromIndex = 0; fromIndex < playerTags.size(); fromIndex += offset) {
+            List<String> syncPlayerTags = playerTags.subList(fromIndex, Math.min(fromIndex + offset, playerTags.size()));
+            syncPlayerTags.stream()
+                          .parallel()
+                          .forEach(playerTag -> playerUseCase.synchronizePlayerFromSchedule("processSyncPlayers", playerTag));
         }
 
     }

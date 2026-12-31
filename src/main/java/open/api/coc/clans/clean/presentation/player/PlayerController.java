@@ -17,9 +17,7 @@ import open.api.coc.clans.clean.application.player.mapper.PlayerUseCaseMapper;
 import open.api.coc.clans.clean.application.player.model.PlayerListSearchQuery;
 import open.api.coc.clans.clean.application.player.model.PlayerSupportUpdateBulkCommand;
 import open.api.coc.clans.clean.application.player.model.PlayerSupportUpdateCommand;
-import open.api.coc.clans.clean.domain.player.model.dto.PlayerLegendRecordTargetDTO;
 import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
-import open.api.coc.clans.clean.presentation.player.dto.PlayerLegendRecordResponse;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerNicknameUpdateRequest;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerResponse;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerSupportUpdateBulkRequest;
@@ -223,21 +221,6 @@ public class PlayerController {
     }
 
     @Operation(
-        summary = "수집된 플레이어 전설기록을 제공합니다. version: 1.00, Last Update: 24.10.30",
-        description = "이 API는 수집된 플레이어의 전설기록을 제공합니다."
-    )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(array = @ArraySchema(arraySchema = @Schema(implementation = PlayerLegendRecordResponse.class)))),
-        @ApiResponse(responseCode = "404", description = "플레이어 정보 없음", content = @Content(schema = @Schema(implementation = String.class))),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
-    })
-    @GetMapping("/{playerTag}/legend/record")
-    public ResponseEntity<List<PlayerLegendRecordResponse>> getLegendRecord(@PathVariable String playerTag) {
-        return ResponseEntity.status(HttpStatus.OK)
-                             .body(playerUseCase.getLegendRecord(playerTag));
-    }
-
-    @Operation(
         summary = "현재 플레이어 트로피 순위 목록을 제공합니다. version: 1.00, Last Update: 24.10.21",
         description = "이 API는 서버에 등록된 플레이어의 현재 트로피 순위 목록을 제공합니다."
     )
@@ -292,42 +275,6 @@ public class PlayerController {
     public ResponseEntity<List<RankingHeroEquipmentResponse>> getRankingHeroEquipments(@RequestParam String clanTag) {
         return ResponseEntity.status(HttpStatus.OK)
                              .body(playerUseCase.getRankingHeroEquipments(clanTag));
-    }
-
-    @Operation(
-        summary = "전설 기록 수집 등록된 플레이어 태그 목록을 제공합니다. version: 1.00, Last Update: 24.10.31",
-        description = "이 API는 전설 기록 수집 등록된 플레이어 태그 목록을 제공합니다."
-    )
-    @Parameters(
-        value = {
-            @Parameter(name = "name", description = "이름 검색", required = true)
-        }
-    )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(array = @ArraySchema(arraySchema = @Schema(implementation = PlayerLegendRecordTargetDTO.class)))),
-        @ApiResponse(responseCode = "404", description = "플레이어 정보 없음", content = @Content(schema = @Schema(implementation = String.class))),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
-    })
-    @GetMapping("/legend/record/target")
-    public ResponseEntity<List<PlayerLegendRecordTargetDTO>> getPlayerLegendRecordTarget(@RequestParam String name) {
-        return ResponseEntity.status(HttpStatus.OK)
-                             .body(playerUseCase.findAllLegendRecordTags(name));
-    }
-
-    @Operation(
-        summary = "전설 기록 수집 대상 플레이어로 등록합니다. version: 1.00, Last Update: 24.10.31",
-        description = "이 API는 전설 기록 수집 대상 플레이어로 등록합니다."
-    )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(schema = @Schema(implementation = Void.class))),
-        @ApiResponse(responseCode = "404", description = "플레이어 정보 없음", content = @Content(schema = @Schema(implementation = String.class))),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
-    })
-    @PostMapping("/{playerTag}/legend/record")
-    public ResponseEntity<Void> postPlayerLegendRecord(@PathVariable String playerTag) {
-        playerUseCase.registerPlayerLegendRecord(playerTag);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT)
-                             .build();
     }
 
 }

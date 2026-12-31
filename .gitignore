@@ -45,3 +45,7 @@ out/
 
 ### 비밀값
 .env
+
+### AI 도구
+.claude/
+.omc/

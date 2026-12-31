@@ -45,6 +45,10 @@ cp .env.example .env     # 값 입력
 ./scripts/setup-db.sh    # coc 스키마와 전용 계정 생성
 docker compose up -d --build --wait
 ```
+배포할 때는 서버의 `main` 브랜치에서 실행한다. 최신 `main` 을 받아 빌드하고, 정상 실행을 확인하면 이전 coc 이미지를 지운다. 실패하면 이전 이미지로 되돌린다.
+```bash
+./scripts/deploy.sh
+```
 Cloudflare 설정
 1. `coc` 서브도메인에 Access 를 걸고 본인 이메일만 허용한다. (조회 화면은 로그인 없이 열리므로 터널 연결보다 먼저 한다)
 2. 기존 터널에 `coc` 서브도메인을 추가하고 서비스를 `http://coc-app:8080` 으로 지정한다.

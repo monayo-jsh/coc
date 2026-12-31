@@ -4,13 +4,14 @@ import java.util.List;
 import java.util.Map;
 import open.api.coc.clans.clean.domain.player.config.PetConfig;
 import open.api.coc.clans.clean.domain.player.config.SiegeMachineConfig;
+import open.api.coc.clans.clean.domain.player.config.UnitConfig;
 import open.api.coc.clans.clean.domain.player.model.Player;
 import open.api.coc.clans.clean.domain.player.model.Player.PlayerBuilder;
-import open.api.coc.clans.clean.domain.player.model.PlayerAchievementDonationInfo;
 import open.api.coc.clans.clean.domain.player.model.PlayerHero;
 import open.api.coc.clans.clean.domain.player.model.PlayerHeroEquipment;
 import open.api.coc.clans.clean.domain.player.model.PlayerPet;
 import open.api.coc.clans.clean.domain.player.model.PlayerSiegeMachine;
+import open.api.coc.clans.clean.domain.player.model.PlayerUnit;
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerAchievementProgressResponse;
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerHeroEquipmentResponse;
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerHeroResponse;
@@ -40,10 +41,11 @@ public abstract class PlayerClientMapper {
     private PlayerTroopsEntityMapper troopsEntityMapper;
 
     // from COC API
-    @Mapping(target = "leagueId", source = "leagueTier.id")
+    @Mapping(target = "leagueId", source = "league.id")
     @Mapping(target = "clanTag", source = "clan.tag")
     @Mapping(target = "heroes", source = "heroes", qualifiedByName = "mapHeroes")
     @Mapping(target = "heroEquipments", source = "heroEquipment", qualifiedByName = "mapHeroEquipments")
+    @Mapping(target = "units", source = "troops", qualifiedByName = "mapUnits")
     @Mapping(target = "pets", source = "troops", qualifiedByName = "mapPets")
     @Mapping(target = "siegeMachines", source = "troops", qualifiedByName = "mapSiegeMachines")
     public abstract Player toPlayer(PlayerResponse playerResponse);
@@ -73,29 +75,16 @@ public abstract class PlayerClientMapper {
     }
 
     private void convertAchievements(PlayerResponse playerResponse, PlayerBuilder builder) {
-        Integer clanGamePoint = 0, donationTroopCount = 0, donationSpellCount = 0, donationSiegeMachineCount = 0;
+        Integer clanGamePoint = 0;
 
         for (PlayerAchievementProgressResponse achievementProgressResponse : playerResponse.getAchievements()) {
             if (achievementProgressResponse.isClanGameData()) {
                 clanGamePoint = achievementProgressResponse.getValue();
             }
-            if (achievementProgressResponse.isDonationTroops()) {
-                donationTroopCount = achievementProgressResponse.getValue();
-            }
-            if (achievementProgressResponse.isDonationSpell()) {
-                donationSpellCount = achievementProgressResponse.getValue();
-            }
-            if (achievementProgressResponse.isDonationSiege()) {
-                donationSiegeMachineCount = achievementProgressResponse.getValue();
-            }
         }
 
         // 클랜 게임 데이터
         builder.clanGamePoint(clanGamePoint);
-
-        // 지원 관련 데이터
-        PlayerAchievementDonationInfo donationInfo = PlayerAchievementDonationInfo.create(donationTroopCount, donationSpellCount, donationSiegeMachineCount);
-        builder.donationInfo(donationInfo);
     }
 
     @Named(value = "mapHeroes")
@@ -112,6 +101,16 @@ public abstract class PlayerClientMapper {
                                      .filter(PlayerHeroEquipmentResponse::isVillageHome)
                                      .map(heroEquipmentResponseMapper::toPlayerHeroEquipment)
                                      .toList();
+    }
+
+    @Named(value = "mapUnits")
+    protected List<PlayerUnit> mapUnits(List<PlayerTroopResponse> troopResponses) {
+        // 슈퍼 유닛은 레벨이 항상 1로 제공되어 수집하지 않는다.
+        return troopResponses.stream()
+                             .filter(PlayerTroopResponse::isVillageHome)
+                             .filter(troopResponse -> UnitConfig.findByName(troopResponse.getName()).isUnit())
+                             .map(troopsEntityMapper::toPlayerUnit)
+                             .toList();
     }
 
     @Named(value = "mapPets")

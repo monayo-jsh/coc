@@ -1,1912 +1,360 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 
   <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <link rel="stylesheet" href="/css/common.css" />
-  <link rel="stylesheet" href="/css/button.css" />
-  <link rel="stylesheet" href="/css/townhall.css" />
-  <link rel="stylesheet" href="/css/card.css" />
-  <link rel="stylesheet" href="/css/loader.css" />
-  <link rel="stylesheet" href="/css/warLeague.css" />
-  <link rel="stylesheet" href="/css/clan/war.css" />
-  <link rel="stylesheet" href="/css/clan/leagueWar.css" />
+  <link rel="stylesheet" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" th:href="@{/css/townhall.css}" />
+  <link rel="stylesheet" th:href="@{/css/theme.css}" />
+  <link rel="stylesheet" th:href="@{/css/warLeague.css}" />
+  <link rel="stylesheet" th:href="@{/css/clan/warBoard.css}" />
+  <link rel="stylesheet" th:href="@{/css/clan/leagueBoard.css}" />
 
-  <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>dayjs.extend(dayjs_plugin_duration);</script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/battle.js}"></script>
+  <script th:src="@{/js/warCard.js}"></script>
+  <script th:src="@{/js/api/clan.js}"></script>
+  <script th:src="@{/js/api/league.js}"></script>
+  <title>리그전 현황</title>
 
   <script>
-    //dayjs duration 확장
-    dayjs.extend(dayjs_plugin_duration)
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-  <script src="/js/common.js"></script>
-  <script src="/js/api/league.js"></script>
-  <script src="/js/api/clan.js"></script>
-  <script src="/js/util.js"></script>
+    // 리그전 등급별 기준 - promotion: 승격 클랜 수, demotion: 강등 클랜 수, medalBonus: 기본 추가 메달 인원
+    const WAR_LEAGUE_CRITERIA = {
+      BronzeLeagueIII: { promotion: 3, demotion: 0, medalBonus: 1 },
+      BronzeLeagueII: { promotion: 3, demotion: 1, medalBonus: 1 },
+      BronzeLeagueI: { promotion: 3, demotion: 1, medalBonus: 1 },
+      SilverLeagueIII: { promotion: 2, demotion: 1, medalBonus: 1 },
+      SilverLeagueII: { promotion: 2, demotion: 2, medalBonus: 1 },
+      SilverLeagueI: { promotion: 2, demotion: 2, medalBonus: 1 },
+      GoldLeagueIII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      GoldLeagueII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      GoldLeagueI: { promotion: 2, demotion: 2, medalBonus: 2 },
+      CrystalLeagueIII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      CrystalLeagueII: { promotion: 2, demotion: 2, medalBonus: 2 },
+      CrystalLeagueI: { promotion: 2, demotion: 2, medalBonus: 2 },
+      MasterLeagueIII: { promotion: 2, demotion: 2, medalBonus: 3 },
+      MasterLeagueII: { promotion: 2, demotion: 2, medalBonus: 3 },
+      MasterLeagueI: { promotion: 1, demotion: 2, medalBonus: 3 },
+      ChampionLeagueIII: { promotion: 1, demotion: 2, medalBonus: 4 },
+      ChampionLeagueII: { promotion: 1, demotion: 2, medalBonus: 4 },
+      ChampionLeagueI: { promotion: 1, demotion: 2, medalBonus: 4 },
+      TitanLeagueIII: { promotion: 1, demotion: 2, medalBonus: 5 },
+      TitanLeagueII: { promotion: 1, demotion: 2, medalBonus: 5 },
+      TitanLeagueI: { promotion: 1, demotion: 2, medalBonus: 5 },
+      LegendLeague: { promotion: 0, demotion: 2, medalBonus: 6 },
+    };
 
-  <script src="https://unpkg.com/@popperjs/core@2"></script>
-  <script src="https://unpkg.com/tippy.js@6"></script>
+    const RESULT_NAMES = { win: '승', lose: '패', tie: '무', inWar: '진행', preparation: '준비' };
+    const MOVEMENTS = { promoted: '승격권', demoted: '강등권', stay: '유지' };
+    const EMPTY_REASONS = { groupNotFound: '이번 달 리그전 미참가', notInWar: '상대 클랜 검색 중' };
 
-  <script type="text/javascript">
+    let clans = [];
+    const leagues = new Map(); // 클랜 태그별 리그전 집계
 
-    function makeMemberMapByTag(clanMembers) {
-      return clanMembers.reduce((memberMap, member) => {
-        memberMap[member.tag] = member
-        return memberMap
-      }, {});
+    const sortByRecord = (records) => [...records].sort((a, b) => b.totalStars - a.totalStars || b.totalDestruction - a.totalDestruction);
+    const getCriteria = (warLeague) => WAR_LEAGUE_CRITERIA[warLeague?.name?.replace(/\s/g, '')];
+
+    function getMovement(warLeague, rank, clanCount) {
+      const criteria = getCriteria(warLeague);
+      if (!criteria) return 'stay';
+      if (rank <= criteria.promotion) return 'promoted';
+
+      // 리그 클랜이 6팀인 경우 하위 1개팀만 강등
+      const demotion = clanCount === 6 ? Math.min(criteria.demotion, 1) : criteria.demotion;
+      return rank > clanCount - demotion ? 'demoted' : 'stay';
     }
 
-    function getSumByStars(attacks) {
-      return attacks.reduce((starsSum, attack) => {
-        starsSum += attack.stars
-        return starsSum
-      }, 0)
+    function getRoundResult(war) {
+      if (war.state !== 'warEnded') return war.state;
+      return { clan: 'win', opponent: 'lose' }[getWinner(war)] ?? 'tie';
     }
 
-    function appendAttackList(attackListElement, attacks, opponentMemberMap, attacksPerMember) {
-      const templateMember = document.getElementById('section-member-attack');
-      for (const attack of attacks) {
-
-        const cloneTemplateMemberAttack = document.importNode(templateMember.content, true);
-        const attackInfoElement = cloneTemplateMemberAttack.querySelector('.attack-info');
-
-        const { attackerTag, defenderTag, destructionPercentage, duration, stars} = attack;
-
-        const opponentMember = opponentMemberMap[defenderTag]
-
-        const { name, townHallLevel, mapPosition } = opponentMember
-
-        attackInfoElement.innerHTML = attackInfoElement.innerHTML
-                .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                .replace(/{OPPONENT_NAME}/, `${mapPosition}. ${name}`)
-                .replace(/{DESTRUCTION_PERCENTAGE}/, destructionPercentage)
-                .replace(/{DESTRUCTION_DURATION}/, formatMinuteSecond(duration))
-
-        const starElements = attackInfoElement.querySelectorAll('.fa-star');
-        for (let i=0; i<stars; i++) {
-          starElements[i].classList.add('fill');
-        }
-
-        attackListElement.appendChild(attackInfoElement);
-      }
-
-      appendNotAttackRows(attackListElement, attacksPerMember, attacks.length)
-    }
-
-    function formatMinuteSecond(sec) {
-      return dayjs.duration(sec * 1000).format('m분 ss초');
-    }
-
-    function appendNotAttackRows(attackListElement, attacksPerMember, attackLength) {
-      let no = getStartNo();
-
-      const templateMemberNotAttack = document.getElementById('section-member-not-attack');
-
-      const rowCount = getDrawRowCount();
-      for (let i=0; i<rowCount; i++) {
-        const memberNotAttackHtml = document.importNode(templateMemberNotAttack.content, true);
-        const attackInfoElement = memberNotAttackHtml.querySelector('.attack-info');
-        attackInfoElement.innerHTML = attackInfoElement.innerHTML
-                .replace(/{ATTACK_NO}/, `공격${no++}`);
-
-        attackListElement.appendChild(attackInfoElement);
-      }
-
-      function getStartNo() {
-        if (attackLength === 0) return 1;
-        return getDrawRowCount() + 1;
-      }
-
-      function getDrawRowCount() {
-        return attacksPerMember - attackLength;
-      }
-    }
-
-    function settingMemberAttack(memberAttackHtml, clanMembers, opponentMembers, attacksPerMember) {
-      const opponentMemberMap = makeMemberMapByTag(opponentMembers);
-
-      const templateMember = document.getElementById('section-member');
-
-      for(const member of clanMembers) {
-
-        const cloneTemplateMember = document.importNode(templateMember.content, true);
-        const memberElement = cloneTemplateMember.querySelector('.member');
-
-        const { name, tag, townHallLevel, mapPosition, attacks } = member;
-        const totalStars = getSumByStars(attacks);
-        memberElement.innerHTML = memberElement.innerHTML
-                .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                .replace(/{USER_NAME}/, `${mapPosition}. ${name}`)
-                .replace(/{USER_STARS}/, totalStars)
-
-        const attackListElement = cloneTemplateMember.querySelector('.attack-list');
-        appendAttackList(attackListElement, attacks, opponentMemberMap, attacksPerMember);
-
-        memberAttackHtml.appendChild(memberElement)
-      }
-    }
-
-    function sortByMapPosition(members) {
-      return members.sort(function (a, b) {
-        if (a.mapPosition > b.mapPosition) {
-          return 1;
-        }
-        if (a.mapPosition < b.mapPosition) {
-          return -1;
-        }
-        // a must be equal to b
-        return 0;
+    // 해당 클랜이 clan 쪽에 오도록 맞춘 라운드 목록
+    function getClanRounds(rounds, clanTag) {
+      return rounds.flatMap(({ no, wars }) => {
+        const war = wars.find(({ clan, opponent }) => [clan.tag, opponent.tag].includes(clanTag));
+        if (!war) return [];
+        return [war.clan.tag === clanTag ? { ...war, no } : { ...war, no, clan: war.opponent, opponent: war.clan }];
       });
     }
 
-    function settingSummaryColor(clanWarContentsElement, clanWarResult) {
-      let summaryCard = clanWarContentsElement.querySelector('.summary');
-      summaryCard.classList.add(clanWarResult);
-    }
-
-    function isClanWarResult(clan, opponent) {
-      if (clan.stars > opponent.stars) return 'win';
-      if (opponent.stars > clan.stars) return 'lose';
-      if (clan.destructionPercentage > opponent.destructionPercentage) return 'win';
-      if (opponent.destructionPercentage > clan.destructionPercentage) return 'lose';
-      if (clan.stars === opponent.stars) return 'tie';
-      return '';
-    }
-
-    function displayElementByClassName(clanWarContentsElement, className) {
-      let element = clanWarContentsElement.querySelector(`.${className}`);
-      if (element) {
-        element.classList.remove('display-none');
-      }
-    }
-
-    function getRemainHall(clan, hallCount) {
-      if (!clan) return 0;
-
-      const { members } = clan;
-      if (!members) return 0;
-      if (!members.length) return 0;
-
-
-      return hallCount - members.filter(isNotCompletelyDestroyed).length;
-      function isNotCompletelyDestroyed(member) {
-        const { bestOpponentAttack } = member;
-
-        // 공격받지 않음
-        if (!bestOpponentAttack) return true;
-
-        // 완파되지 않음
-        return bestOpponentAttack.stars < 3
-      }
-    }
-
-    function calcAverageDuration(clan) {
-      if (!clan) return formatMinuteSecond(0);
-
-      const { attacks, members } = clan;
-      const totalDuration = members.flatMap(member => member.attacks.map(attack => attack.duration)).reduce((total, duration) => total + duration, 0)
-
-      let averageDuration = Number(totalDuration / attacks);
-      if (Number.isNaN(averageDuration)) {
-        averageDuration = 0;
-      }
-
-      return formatMinuteSecond(averageDuration)
-    }
-
-    function settingTooltips(clanWarCardElement) {
-      let hallElements = clanWarCardElement.querySelectorAll('.hall .count');
-      hallElements.forEach(element => settingTooltip(element, '남은 홀'));
-
-      let starsElements = clanWarCardElement.querySelectorAll('.stars .count');
-      starsElements.forEach(element => settingTooltip(element, '남은 별'));
-
-      let attacksElements = clanWarCardElement.querySelectorAll('.attacks .count');
-      attacksElements.forEach(element => settingTooltip(element, '남은 공격'));
-
-      let destructionPercentageElements = clanWarCardElement.querySelectorAll('.destruction-percentage .count');
-      destructionPercentageElements.forEach(element => settingTooltip(element, '총 파괴율'));
-
-      let averageDurationElements = clanWarCardElement.querySelectorAll('.average-duration .count');
-      averageDurationElements.forEach(element => settingTooltip(element, '평균 공격시간'));
-    }
-
-    function convWarState(state) {
-      switch(state) {
-        case 'preparation': return '준비일';
-        case 'inWar': return '전쟁중';
-        case 'notInWar': return "전쟁중이 아님";
-        case 'warEnded': return '전쟁 종료';
-      }
-      return state;
-    }
-
-    function formatWarRemainHourMinute(endTime) {
-      const now = dayjs();
-      const endDateTime = dayjs(endTime);
-
-      if (now > endDateTime) {
-        return "";
-      }
-
-      return dayjs.duration(endDateTime.diff(dayjs())).format("H시 mm분");
-    }
-
-    function switchAttacks(element) {
-      const memberAttackElements = element.closest('.clan-war').querySelector('.member-attack');
-
-      const { dataset } = memberAttackElements;
-      const { attacksPerMember } = dataset;
-
-      for (const memberAttack of memberAttackElements.children) {
-        if (element.checked) {
-          if (memberAttack.querySelectorAll('.attack-info:not(.not)').length === Number(attacksPerMember)) {
-            memberAttack.classList.add('display-none');
-          }
-        } else {
-          memberAttack.classList.remove('display-none');
-        }
-      }
-    }
-
-    function displayDetail(element) {
-        const clanWarCardElement = element.closest('.clan-war');
-
-        const { classList } = clanWarCardElement;
-        if (classList.contains('expand')) {
-          classList.remove('expand');
-        } else {
-          classList.add('expand');
-          showLeagueDashboard(element);
-        }
-    }
-
-    function emptyWarLeagueClans() {
-      hideWifiLoading('.card-container');
-      const clanWarCard = document.querySelector('.card-wrapper:not(.empty-clan)');
-      clanWarCard.classList.add('display-none');
-      const clanWarEmptyCard = document.querySelector('.empty-clan');
-      clanWarEmptyCard.classList.remove('display-none');
-      return;
-    }
-
-    function showClanWarCardLoader(element) {
-      const sectionClanWar = element.closest('.section-clan-war');
-      const loader = sectionClanWar.querySelector('.loader-circle');
-      loader.classList.remove('display-none');
-
-      const cardContents = sectionClanWar.querySelector('.card-contents');
-      cardContents.classList.add('opacity-0');
-    }
-
-    function hideClanWarCardLoader(element) {
-      const sectionClanWar = element.closest('.section-clan-war');
-      const loader = sectionClanWar.querySelector('.loader-circle');
-      loader.classList.add('display-none');
-
-      const cardContents = sectionClanWar.querySelector('.card-contents');
-      cardContents.classList.remove('opacity-0');
-    }
-
-    function getDefaultMedalBonusQuantity(warLeagueName) {
-        const convWarLeagueName = warLeagueName.replace(/\s/g, "");
-        switch (convWarLeagueName) {
-
-          case 'BronzeLeagueIII':
-          case 'BronzeLeagueII':
-          case 'BronzeLeagueI':
-          case 'SilverLeagueIII':
-          case 'SilverLeagueII':
-          case 'SilverLeagueI': {
-            return 1;
-          }
-
-          case 'GoldLeagueIII':
-          case 'GoldLeagueII':
-          case 'GoldLeagueI':
-          case 'CrystalLeagueIII':
-          case 'CrystalLeagueII':
-          case 'CrystalLeagueI': {
-            return 2;
-          }
-
-          case 'MasterLeagueIII':
-          case 'MasterLeagueII':
-          case 'MasterLeagueI': {
-            return 3;
-          }
-
-          case 'ChampionLeagueIII':
-          case 'ChampionLeagueII':
-          case 'ChampionLeagueI': {
-            return 4;
-          }
-
-        }
-
-        return 0;
-    }
-
-    function initLeagueClan(leagueClanMap, warLeague, clans, roundSize) {
-      for(const clan of clans) {
-        if (leagueClanMap.get(clan.tag)) {
-          // 이미 초기화된 클랜은 중복 처리 방지
-          continue;
-        }
-        // 라운드 별 dataset
-        clan.rounds = [];
-        clan.roundSize = roundSize;
-        clan.leagueClanCount = clans.length;
-        clan.warLeague = _.cloneDeep(warLeague);
-        leagueClanMap.set(clan.tag, clan);
-      }
-    }
-
-    function swipeClanAndOpponent(opponentClanRoundWarInfo) {
-      const clan = opponentClanRoundWarInfo.clan;
-
-      opponentClanRoundWarInfo.clan = opponentClanRoundWarInfo.opponent;
-      opponentClanRoundWarInfo.opponent = clan;
-    }
-
-    async function fetchLeagueClanRoundInfo(leagueClanMap, clanTag, season, rounds) {
-      for (const round of rounds) {
-        const { warTags } = round;
-
-        // 전쟁태그 없는 경우
-        if (warTags.filter(warTag => warTag === '#0').length > 0) continue;
-
-        const currentWarLeagueRounds = await fetchCurrentWarLeagueRound(warTags, clanTag, season)
-
-        for (const currentWarLeagueRound of currentWarLeagueRounds) {
-          const { clan, opponent } = currentWarLeagueRound;
-          const targetClan = leagueClanMap.get(clan.tag);
-          const clanRoundWarInfo = _.cloneDeep(currentWarLeagueRound);
-
-          if (isRoundNotExists(targetClan.rounds, clanRoundWarInfo)) {
-            // 한 조에 동일한 클랜이 존재할 경우 데이터 중복 방지
-            targetClan.rounds.push(clanRoundWarInfo);
-          }
-
-          const opponentClanRoundWarInfo = _.cloneDeep(currentWarLeagueRound);
-          swipeClanAndOpponent(opponentClanRoundWarInfo);
-          const opponentClan = leagueClanMap.get(opponent.tag);
-
-          if (isRoundNotExists(opponentClan.rounds, opponentClanRoundWarInfo)) {
-            // 한 조에 동일한 클랜이 존재할 경우 데이터 중복 방지
-            opponentClan.rounds.push(opponentClanRoundWarInfo);
-          }
-        }
-      }
-
-      function isRoundNotExists(rounds, roundWarInfo) {
-        // 라운드 전쟁 정보에 전쟁 시작/종료일시가 동일한 데이터로 중복 판단
-        const { startTime, endTime } = roundWarInfo
-        return !rounds.some(round => round.startTime === startTime && round.endTime === endTime)
-      }
-    }
-
-    function drawLeagueWarRound(clanWarContentsElement, drawClan) {
-      const { roundNo, clan, opponent, startTime, endTime, state, teamSize, attacksPerMember } = drawClan
-
-      const totalTownhallCount = teamSize * 1;
-      const totalStarCount = teamSize * 3;
-
-      clanWarContentsElement.innerHTML = clanWarContentsElement.innerHTML
-                                                               .replace(/{LEAGUE_ROUND}/g, `${roundNo}회차`)
-                                                               .replace(/{TEAM_SIZE}/g, teamSize)
-                                                               .replace(/{TOTAL_STAR_COUNT}/g, totalStarCount)
-                                                               .replace(/{CLAN_STAR_COUNT}/, clan.stars)
-                                                               .replace(/{CLAN_ATTACK}/, clan.attacks)
-                                                               .replace(/{CLAN_TOTAL_ATTACK}/, teamSize * attacksPerMember)
-                                                               .replace(/{CLAN_DESTRUCTION_PERCENTAGE}/, Number(clan.destructionPercentage).toFixed(2))
-                                                               .replace(/{CLAN_AVERAGE_DURATION}/, calcAverageDuration(clan))
-                                                               .replace(/{CLAN_REMAIN_HALL}/, getRemainHall(opponent, teamSize))
-                                                               .replace(/{CLAN_TOTAL_HALL}/, totalTownhallCount)
-                                                               .replace(/{WAR_REMAIN_HOUR_MINUTE}/, formatWarRemainHourMinute(endTime))
-                                                               .replace(/{WAR_STATE}/, convWarState(state))
-                                                               .replace(/{OPPONENT_NAME}/, opponent.name ? opponent.name : "정보 없음")
-                                                               .replace(/{OPPONENT_STAR_COUNT}/, opponent.stars)
-                                                               .replace(/{OPPONENT_ATTACK}/, opponent.attacks)
-                                                               .replace(/{OPPONENT_TOTAL_ATTACK}/, teamSize * attacksPerMember)
-                                                               .replace(/{OPPONENT_REMAIN_HALL}/, getRemainHall(clan, teamSize))
-                                                               .replace(/{OPPONENT_TOTAL_HALL}/, totalTownhallCount)
-                                                               .replace(/{OPPONENT_DESTRUCTION_PERCENTAGE}/, Number(opponent.destructionPercentage).toFixed(2))
-                                                               .replace(/{OPPONENT_AVERAGE_DURATION}/, calcAverageDuration(opponent));
-
-      if (teamSize)
-        displayElementByClassName(clanWarContentsElement, 'team-size');
-
-      settingSummaryColor(clanWarContentsElement, isClanWarResult(clan, opponent));
-
-      const clanIcon = clanWarContentsElement.querySelector('.clan-icon .clan');
-      clanIcon.src = clan.badge.small
-
-      const opponentIcon = clanWarContentsElement.querySelector('.clan-icon .opponent');
-      opponentIcon.src = opponent.badge.small
-
-      let memberAttackHtml = clanWarContentsElement.querySelector('.member-attack');
-      memberAttackHtml.dataset.attacksPerMember = attacksPerMember;
-      settingMemberAttack(memberAttackHtml, sortByMapPosition(clan.members), opponent.members, attacksPerMember);
-
-
-      settingTooltips(clanWarContentsElement);
-    }
-
-    function isInWar(round) {
-      const { state } = round;
-      return state === 'inWar';
-    }
-
-    function findDrawRound(clanWarLeagueInfo) {
-      const { rounds } = clanWarLeagueInfo;
-
-      for(let i = 0; i<rounds.length; i++) {
-        const round = rounds[i];
-        if (isInWar(round)) {
-          round.roundNo = i+1;
-          return round;
-        }
-      }
-
-      // 모든 라운드 종료 시 마지막 라운드 그리도록 설정
-      let round = rounds.length;
-      let drawRound = rounds.pop();
-      // 데이터 원복
-      rounds.push(drawRound);
-
-      drawRound.roundNo = round;
-      return drawRound;
-    }
-
-    function calcLeagueWarResult(leagueClan) {
-      const { rounds } = leagueClan;
-
-      leagueClan.medalBonusQuantity = getDefaultMedalBonusQuantity(leagueClan.warLeague.name);
-      leagueClan.count = {
-        win: 0,
-        lose: 0,
-        tie: 0
-      }
-      leagueClan.totalStars = 0;
-      leagueClan.totalDestructionPercentage = 0;
-
-      rounds.forEach(round => {
-        const { state, clan, opponent } = round;
-        const { stars, members } = clan;
-
-        leagueClan.totalStars += stars;
-
-        if (state === 'warEnded') {
-          //종료된 라운드 기준
-          const isWarResult = isClanWarResult(clan, opponent);
-          if (isWarResult === 'win') {
-            //승리했다면 10개 보너스
-            leagueClan.totalStars += 10;
-
-            //승리했다면 메달 보상 인원 +1
-            leagueClan.medalBonusQuantity += 1;
-          }
-
-          leagueClan.count[isWarResult] += 1;
-        }
-
-        for (const member of members) {
-          const [attack] = member.attacks;
-          if (!attack) continue;
-          leagueClan.totalDestructionPercentage += attack.destructionPercentage;
-        }
-      });
-    }
-
-    function sortedByRank(leagueClanMap) {
-      return Array.from(leagueClanMap).sort((a, b) => b[1].totalStars - a[1].totalStars || b[1].totalDestructionPercentage - a[1].totalDestructionPercentage);
-    }
-
-    function drawLeagueDashboard(leagueWarClanContents, season, leagueClanMap, clanTag) {
-      const sortedRankMap = new Map(sortedByRank(leagueClanMap));
-
-      const leagueDashboard = leagueWarClanContents.querySelector('.league-dashboard');
-      const leagueDashboardRowTemplate = document.querySelector('#league-dashboard-row');
-
-      let rank = 0;
-      for(const [key, value] of sortedRankMap) {
-
-        ++rank;
-
-        const leagueDashboardRow = document.importNode(leagueDashboardRowTemplate.content, true);
-        const row = leagueDashboardRow.querySelector('.row');
-
-        const { badgeUrls, name, warLeague, leagueClanCount, totalStars, totalDestructionPercentage, tag } = value;
-
-        //dataset
-        value.rank = rank;
-
-        convPromotedOrDemotedOrStay(row, warLeague, rank, leagueClanCount);
-
-        row.dataset.tag = tag;
-
-        row.innerHTML = row.innerHTML
-                           .replace(/{RANK}/, rank)
-                           .replace(/{NAME}/, name)
-                           .replace(/{STARS}/,totalStars)
-                           .replace(/{DESTRUCTION_PERCENTAGE}/,totalDestructionPercentage);
-
-        const { small } = badgeUrls;
-        const icon = row.querySelector('.badge .clan');
-        icon.src = small;
-
-        if (tag === clanTag) {
-          row.classList.add("selected");
-        }
-
-        leagueDashboard.appendChild(row);
-      }
-    }
-
-    function calcStars(members) {
-      const stars = [0, 0, 0, 0];
-      for(const member of members) {
-        const { attacks } = member;
-        const [ attack ] = attacks;
-        if (attack) {
-          stars[attack.stars]++;
-        }
-      }
+    function summarizeClan(clan, rounds) {
+      const clanRounds = getClanRounds(rounds, clan.tag);
+      const results = clanRounds.map(getRoundResult);
+      const count = (result) => results.filter(value => value === result).length;
+      const win = count('win');
       return {
-        three: stars[3],
-        two: stars[2],
-        one: stars[1],
-        zero: stars[0]
+        ...clan, rounds: clanRounds, win, lose: count('lose'), tie: count('tie'),
+        // 승리한 라운드는 별 10개 보너스
+        totalStars: clanRounds.reduce((sum, round) => sum + round.clan.stars, 0) + win * 10,
+        totalDestruction: clanRounds.flatMap(round => getAttacks(round.clan)).reduce((sum, attack) => sum + attack.destructionPercentage, 0),
       };
     }
 
-    function makeSummaryStar(summaryStar) {
-      const summaryStarsTemplate = document.querySelector('#summary-stars');
-      const summaryStars = document.importNode(summaryStarsTemplate.content, true);
-      const stars = summaryStars.querySelector('.stars');
+    // 준비 중인 라운드를 제외한 클랜원별 공격·방어 집계
+    function summarizeMembers({ name: clanName, memberList, rounds }) {
+      const records = new Map(memberList.map(member => [member.tag, {
+        ...member, clanName, totalStars: 0, totalDestruction: 0, usedAttacks: 0, totalAttacks: 0,
+        attackStars: [0, 0, 0, 0], defenseStars: [0, 0, 0, 0],
+      }]));
 
-      const { three, two, one, zero } = summaryStar;
-
-      stars.innerHTML = stars.innerHTML
-                           .replace(/{THREE}/, three)
-                           .replace(/{TWO}/, two)
-                           .replace(/{ONE}/, one)
-                           .replace(/{ZERO}/, zero);
-
-      return stars;
+      for (const { state, clan } of rounds) {
+        if (state === 'preparation') continue;
+        for (const { tag, attacks, bestOpponentAttack } of clan.members) {
+          const record = records.get(tag);
+          if (!record) continue;
+          record.totalAttacks++;
+          for (const { stars, destructionPercentage } of attacks ?? []) {
+            record.usedAttacks++;
+            record.totalStars += stars;
+            record.totalDestruction += destructionPercentage;
+            record.attackStars[stars]++;
+          }
+          if (bestOpponentAttack) record.defenseStars[bestOpponentAttack.stars]++;
+        }
+      }
+      return sortByRecord(records.values());
     }
 
-    function makeClanRecordCell(clan) {
-      const leagueClanRecordCellTemplate = document.querySelector('#league-clan-record-cell');
-      const leagueClanRecordCell = document.importNode(leagueClanRecordCellTemplate.content, true);
-      const cell = leagueClanRecordCell.querySelector('.cell');
+    async function loadLeague({ tag }) {
+      const { state, season, clans: groupClans, rounds: groupRounds } = await fetchClanWarLeague(tag) ?? {};
+      if (!groupClans?.length) return { reason: EMPTY_REASONS[state] ?? '정보를 불러오지 못함' };
 
-      const { name, badge, stars, attacks, destructionPercentage, members } = clan;
+      const rounds = [];
+      let isIncomplete = false;
+      for (const [index, { warTags }] of groupRounds.entries()) {
+        if (warTags.includes('#0')) continue; // 아직 대진이 정해지지 않은 라운드
+        const wars = (await fetchCurrentWarLeagueRound(warTags, tag, season)).filter(({ clan, opponent }) => clan && opponent);
+        if (wars.length < warTags.length) isIncomplete = true;
+        rounds.push({ no: index + 1, wars });
+      }
 
-      cell.innerHTML = cell.innerHTML
-                         .replace(/{NAME}/, name)
-                         .replace(/{STARS}/,stars)
-                         .replace(/{ATTACKS}/, attacks)
-                         .replace(/{DESTRUCTION_PERCENTAGE}/, Number(destructionPercentage).toFixed(2));
-
-      const summaryStar = calcStars(members);
-      const summaryStarElement = makeSummaryStar(summaryStar)
-      const summaryStars = cell.querySelector('.summary');
-      summaryStars.appendChild(summaryStarElement);
-
-      const { small } = badge;
-      const icon = cell.querySelector('.badge .clan');
-      icon.src = small;
-
-      return cell;
+      const ranking = sortByRecord(groupClans.map(clan => summarizeClan(clan, rounds)));
+      const mine = ranking.find(clan => clan.tag === tag);
+      return { season, ranking, mine, rank: ranking.indexOf(mine) + 1, roundSize: groupRounds.length, isIncomplete, members: summarizeMembers(mine) };
     }
 
-    function showRoundDetail(roundResultElement, row, roundNo) {
-      // 라운드 표기 선택 해제
-      const roundResultRounds = roundResultElement.querySelectorAll('.round-result .round');
-      roundResultRounds.forEach(row => row.classList.remove('selected'));
+    function createRankRow(clan, rank, isMine, movement) {
+      const row = createElement('div', `rank-row ${movement} ${isMine ? 'mine' : ''}`);
+      const badge = createElement('img', 'badge');
+      badge.alt = '';
+      if (clan.badgeUrls?.small) badge.src = clan.badgeUrls.small;
 
-      // 선택된 라운드 선택 표기
-      row.classList.add('selected');
+      const identity = createElement('div', 'identity');
+      const record = `${clan.win}승 ${clan.lose}패${clan.tie ? ` ${clan.tie}무` : ''}`;
+      identity.append(createElement('div', 'name', clan.name),
+                      createElement('div', 'meta', movement === 'stay' ? record : `${record} · ${MOVEMENTS[movement]}`));
 
-      // 라운드 상세 정보 숨김
-      const roundRows = roundResultElement.querySelectorAll('.row');
-
-      // 선택된 라운드 상세 정보 노출
-      if (roundNo === 'all') {
-        // 전체 표기
-        roundRows.forEach(row => row.classList.remove('display-none'));
-      } else {
-        // 선택된 라운드 표기
-        roundRows.forEach(row => row.classList.add('display-none'));
-
-        const roundRow = roundResultElement.querySelector(`.row.round-${roundNo}`);
-        roundRow.classList.remove('display-none');
-      }
-    }
-
-    function drawLeagueRoundRow(element, isToggle = false) {
-      const leagueRoundRow = document.querySelector('#league-round-row');
-      const roundRow = document.importNode(leagueRoundRow.content, true);
-      const row = roundRow.querySelector('.round');
-      const roundResult = element.querySelector('.round-result');
-      const round = roundResult.children.length + 1;
-
-      if (round === 1) {
-        // clear
-        roundResult.innerHTML = "";
-      }
-
-      // 진행 라운드 표기시 상세 정보 기능 제공 시 커서 표기
-      if (isToggle) {
-        row.classList.add("cursor-pointer");
-        row.onclick = () => showRoundDetail(element, row, round-1);
-      }
-
-      row.innerHTML = row.innerHTML
-                         .replace(/{ROUND}/, round);
-
-      roundResult.appendChild(row);
+      const score = createElement('div', 'record');
+      score.append(createElement('b', '', `★ ${clan.totalStars}`), createElement('div', 'meta', `${Math.round(clan.totalDestruction).toLocaleString()}%`));
+      row.append(createElement('span', 'no', rank), badge, identity, score);
       return row;
     }
 
-    function convWarResultName(resultStr) {
-      switch (resultStr) {
-        case "win": return "승";
-        case "lose": return "패";
-        case "tie": return "무";
-      }
-      return resultStr;
+    function createRanking(warLeague, { ranking, mine }) {
+      const list = createElement('div', 'rank-list');
+      list.append(...ranking.map((clan, index) => createRankRow(clan, index + 1, clan === mine, getMovement(warLeague, index + 1, ranking.length))));
+      return list;
     }
 
-    function convertStateAndDisplay(leagueRoundRow, resultStr, state) {
-      leagueRoundRow.classList.add(resultStr);
-      leagueRoundRow.innerHTML = leagueRoundRow.innerHTML
-                                               .replace(/{STATE}/, state);
-
-      const stateElement = leagueRoundRow.querySelector('.state');
-      stateElement.classList.remove('display-none');
-
-      if (state === '진행중') {
-        stateElement.classList.add('color-black');
-      }
-    }
-
-    function drawLeagueClanRecord(leagueWarClanContents, clanWarLeagueInfo) {
-      const { rounds, roundSize } = clanWarLeagueInfo;
-      const leagueClanRecord = leagueWarClanContents.querySelector('.league-clan-record');
-
-      const leagueRoundRows = [];
-      for (let i=0; i<roundSize; i++) {
-        leagueRoundRows.push(drawLeagueRoundRow(leagueClanRecord, true));
+    function createRounds({ tag }, { mine }) {
+      const element = createElement('div', 'rounds');
+      if (!mine.rounds.length) {
+        element.appendChild(createElement('div', 'empty-message', '진행된 라운드가 없습니다'));
+        return element;
       }
 
-      let roundIndex = -1;
-      for(const round of rounds) {
-        let isInWarRoundOrLastRound = false; //전쟁중인 라운드 또는 마지막 라운드 여부
-
-        roundIndex++;
-
-        const { state, clan, opponent } = round;
-
-        //준비중인 라운드는 제외
-        if (state === 'preparation') continue;
-
-        const leagueRoundRow = leagueRoundRows[roundIndex];
-
-        const isResult = isClanWarResult(clan, opponent);
-
-        // dataset
-        round.warResult = isResult;
-
-        let stateName = convWarResultName(isResult);
-        if (state === 'inWar') {
-          stateName = '진행중';
-          isInWarRoundOrLastRound = true;
-        } else {
-
-          // 마지막 라운드
-          if ((rounds.length-1) === roundIndex) {
-            isInWarRoundOrLastRound = true;
-          }
-
-        }
-
-        if (isInWarRoundOrLastRound) {
-          leagueRoundRow.classList.add('selected');
-        }
-
-        convertStateAndDisplay(leagueRoundRow, isResult, stateName);
-
-        const clanCell = makeClanRecordCell(clan);
-        const opponentCell = makeClanRecordCell(opponent);
-        opponentCell.classList.add('opponent');
-
-        const row = document.createElement('div');
-        row.classList.add('row', isResult, `round-${roundIndex}`);
-        if (!isInWarRoundOrLastRound) {
-          // 진행중인 라운드 또는 마지막 라운드가 아니면 숨김
-          row.classList.add('display-none');
-        }
-
-        row.appendChild(clanCell);
-        row.appendChild(opponentCell)
-
-        leagueClanRecord.appendChild(row);
-      }
-
-
-      // 전체 라운드 표기용 버튼 추가
-      const roundResultElement = leagueWarClanContents.querySelector('.round-result');
-      const leagueRoundRowTotal = document.querySelector('#league-round-row-total');
-      const roundRowTotal = document.importNode(leagueRoundRowTotal.content, true);
-      const row = roundRowTotal.querySelector('.round.total');
-      row.onclick = () => showRoundDetail(leagueClanRecord, row, 'all');
-      roundResultElement.prepend(roundRowTotal);
-    }
-
-    function initRecord(leagueMemberMap) {
-      for(const [key, value] of leagueMemberMap) {
-        value.totalStars = 0;
-        value.totalDestructionPercentage = 0;
-        value.useAttacks = 0;
-        value.totalAttacks = 0;
-        value.summaryAttackStar = {
-          "0": 0,
-          "1": 0,
-          "2": 0,
-          "3": 0
-        }
-        value.summaryDefenseStar = {
-          "0": 0,
-          "1": 0,
-          "2": 0,
-          "3": 0
-        }
-      }
-    }
-
-    function calcMemberRecord(leagueMemberMap, rounds) {
-      initRecord(leagueMemberMap);
-      for (const round of rounds) {
-        const { state, clan } = round;
-
-        //준비중인 라운드는 제외
-        if (state === 'preparation') continue;
-
-        const { members } = clan;
-        for(const member of members) {
-          const { tag, attacks, bestOpponentAttack } = member;
-          const memberRecord = leagueMemberMap.get(tag);
-
-          memberRecord.assignedLeague = {
-            tag: clan.tag,
-            name: clan.name
-          };
-
-          // 공격 dataset
-          memberRecord.totalAttacks += 1;
-          const [attack]= attacks;
-          if (attack) {
-            memberRecord.useAttacks += 1;
-            memberRecord.totalStars += attack.stars;
-            memberRecord.totalDestructionPercentage += attack.destructionPercentage;
-            memberRecord.summaryAttackStar[String(attack.stars)]++;
-          }
-
-          // 방어 dataset
-          if (bestOpponentAttack) {
-            memberRecord.summaryDefenseStar[String(bestOpponentAttack.stars)]++;
-          }
-        }
-      }
-    }
-
-    const memberLeagueInfoMap = new Map();
-
-    function appendSummaryStar(row, className, summaryStar) {
-      const targetElement = row.querySelector(`.member-summary.${className}`);
-      targetElement.appendChild(summaryStar);
-    }
-
-    function drawLeagueMemberRecord(leagueWarClanContents, leagueClanMap, clanTag) {
-      const leagueClan = leagueClanMap.get(clanTag);
-
-      const leagueMemberMap = convertArrayToMapByKey(leagueClan.memberList);
-      calcMemberRecord(leagueMemberMap, leagueClan.rounds);
-
-      // dataset;
-      for(const [key, value] of leagueMemberMap) {
-        memberLeagueInfoMap.set(key, value);
-      }
-
-      const sortedRankMap = sortedByRank(leagueMemberMap);
-      const leagueMemberRecord = leagueWarClanContents.querySelector('.league-member-record');
-      const leagueMemberRecordRowTemplate = document.querySelector('#league-member-record-row');
-
-      let rank = 1;
-      let beforeTotalStars = 0
-      let beforeTotalDestructionPercentage = 0;
-      let sameRankCount = 0;
-      for(const [key, value] of sortedRankMap) {
-
-        const leagueMemberRecordRow = document.importNode(leagueMemberRecordRowTemplate.content, true);
-        const row = leagueMemberRecordRow.querySelector('.row');
-
-        const { tag, name, townHallLevel, totalStars, totalDestructionPercentage, useAttacks, totalAttacks } = value;
-        if (beforeTotalStars !== totalStars || beforeTotalDestructionPercentage !== totalDestructionPercentage) {
-          rank += sameRankCount;
-          sameRankCount = 1;
-        } else {
-          sameRankCount++;
-        }
-
-        row.innerHTML = row.innerHTML
-                           .replace(/{RANK}/, rank)
-                           .replace(/{NAME}/, name)
-                           .replace(/{TOWN_HALL_LEVEL}/, townHallLevel)
-                           .replace(/{STARS}/,totalStars)
-                           .replace(/{DESTRUCTION_PERCENTAGE}/,totalDestructionPercentage)
-                           .replace(/{USE_ATTACKS}/,useAttacks)
-                           .replace(/{TOTAL_ATTACKS}/,totalAttacks);
-
-        leagueMemberRecord.appendChild(row);
-
-        beforeTotalStars = totalStars;
-        beforeTotalDestructionPercentage = totalDestructionPercentage;
-      }
-    }
-
-    function renderWarLeagueBadge(leagueWarClanContents, warLeague) {
-      if (!warLeague) return;
-      const { name } = warLeague;
-      let warLeagueIconClassName = name.replace(/\s/g, "");
-
-      const warLeagueElement = leagueWarClanContents.querySelector('.war-league .img-icon');
-      warLeagueElement.classList.add(warLeagueIconClassName);
-    }
-
-    const clanLeagueInfoMap = new Map();
-
-
-    const leagueClanMap = new Map();
-
-    async function renderingLeagueWarClanDetail(leagueWarClanContents, tag, name, warLeague) {
-      const clanWarLeague = await fetchClanWarLeague(tag);
-      const { state, season, clans, rounds } = clanWarLeague;
-      if (!state) {
-        //조회 실패
-        leagueWarClanContents.innerHTML = `<div class="fail"><div class="name">${name}</div><div class="reason">조회 실패</div></div>`;
-        return;
-      }
-
-      if (state === 'notInWar') {
-        //전쟁중이 아님
-        leagueWarClanContents.innerHTML = `<div class="fail"><div class="name">${name}</div><div class="reason color-yellow-green">상대 클랜 검색중</div></div>`;
-        return;
-      }
-
-      initLeagueClan(leagueClanMap, warLeague, clans, rounds.length);
-
-      //dataset
-      clanLeagueInfoMap.set(tag, leagueClanMap.get(tag));
-
-      await fetchLeagueClanRoundInfo(leagueClanMap, tag, season, rounds);
-
-      leagueClanMap.forEach(calcLeagueWarResult)
-
-      const clanWarLeagueInfo = leagueClanMap.get(tag);
-
-      let drawRound = findDrawRound(clanWarLeagueInfo);
-      drawLeagueWarRound(leagueWarClanContents, drawRound);
-
-      const drawClansMap = clans.reduce((map, row) => map.set(row.tag, leagueClanMap.get(row.tag)), new Map());
-
-      drawLeagueDashboard(leagueWarClanContents, season, drawClansMap, tag);
-      drawLeagueClanRecord(leagueWarClanContents, clanWarLeagueInfo);
-      drawLeagueMemberRecord(leagueWarClanContents, drawClansMap, tag);
-
-      drawMedalBonusQuantity(leagueWarClanContents, clanWarLeagueInfo);
-    }
-
-    function drawMedalBonusQuantity(leagueWarClanContents, clanWarLeagueInfo) {
-      const medalBonusQuantity = leagueWarClanContents.querySelector('.additional-info .bonus-medal .count');
-      medalBonusQuantity.innerHTML = clanWarLeagueInfo.medalBonusQuantity;
-    }
-
-    function showElement(element) {
-      element.classList.add('expand');
-    }
-    function hideElement(element) {
-      element.classList.remove('expand');
-    }
-
-    function hideDetailContents(clanWarCard) {
-      const leagueDashboard = clanWarCard.querySelector('.league-dashboard');
-      hideElement(leagueDashboard);
-      const leagueClanRecord = clanWarCard.querySelector('.league-clan-record');
-      hideElement(leagueClanRecord);
-      const leagueMemberRecord = clanWarCard.querySelector('.league-member-record');
-      hideElement(leagueMemberRecord);
-      const memberAttackWrapper = clanWarCard.querySelector('.member-attack-wrapper');
-      hideElement(memberAttackWrapper);
-    }
-
-    function showLeagueDashboard(element) {
-      const clanWarCard = element.closest('.clan-war');
-
-      hideDetailContents(clanWarCard);
-      showElement(clanWarCard.querySelector('.league-dashboard'));
-    }
-    function showClanRecord(element) {
-      const clanWarCard = element.closest('.clan-war');
-
-      hideDetailContents(clanWarCard);
-      showElement(clanWarCard.querySelector('.league-clan-record'));
-    }
-    function showMemberRecord(element) {
-      const clanWarCard = element.closest('.clan-war');
-
-      hideDetailContents(clanWarCard);
-      showElement(clanWarCard.querySelector('.league-member-record'));
-    }
-    function showMemberAttacks(element) {
-      const clanWarCard = element.closest('.clan-war');
-
-      hideDetailContents(clanWarCard);
-      showElement(clanWarCard.querySelector('.member-attack-wrapper'));
-    }
-
-    function getWarLeagueCriteria(warLeagueName, rank, leagueClanCount) {
-      switch (warLeagueName) {
-
-        case 'BronzeLeagueIII': {
-          // 승급 기준
-          const promotedCriteria = 2;
-          if (rank <= promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-        case 'BronzeLeagueII':
-        case 'BronzeLeagueI': {
-          // 승급 기준
-          const promotedCriteria = 2;
-          if (rank <= promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
-
-          // 강등 기준
-          const demotedCriteria = 1;
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank === rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-        case 'SilverLeagueIII':
-        case 'SilverLeagueII':
-        case 'SilverLeagueI':
-        case 'GoldLeagueIII':
-        case 'GoldLeagueII':
-        case 'GoldLeagueI':
-        case 'CrystalLeagueIII':
-        case 'CrystalLeagueII': {
-          // 승급 기준
-          const promotedCriteria = 2;
-          if (rank <= promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
-
-          // 강등 기준
-          let demotedCriteria = 2;
-          if (leagueClanCount === 6) {
-            // 리그 클랜이 6팀인 경우 하위 1개팀 강등
-            demotedCriteria = 1;
-          }
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank < rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-        case 'CrystalLeagueI':
-        case 'MasterLeagueIII':
-        case 'MasterLeagueII':
-        case 'MasterLeagueI':
-        case 'ChampionLeagueIII':
-        case 'ChampionLeagueII': {
-          // 승급 기준
-          const promotedCriteria = 1;
-          if (rank === promotedCriteria) {
-            // 승격 순위 표기
-            return 'promoted';
-          }
-          // 강등 기준
-          let demotedCriteria = 2;
-          if (leagueClanCount === 6) {
-            // 리그 클랜이 6팀인 경우 하위 1개팀 강등
-            demotedCriteria = 1;
-          }
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank < rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-        case 'ChampionLeagueI': {
-          // 승급 없음
-
-          // 강등 기준
-          const demotedCriteria = 3;
-          const demotedRank = leagueClanCount - demotedCriteria;
-          if (demotedRank < rank) {
-            // 강등권 순위 표기
-            return 'demoted';
-          }
-
-          // 유지
-          return 'stay';
-        }
-
-      }
-
-      return 'stay';
-    }
-
-    function convPromotedOrDemotedOrStay(row, warLeague, rank, leagueClanCount) {
-      const warLeagueName = warLeague.name.replace(/\s/g, "");
-      const criteria = getWarLeagueCriteria(warLeagueName, rank, leagueClanCount);
-
-      const wlIconTemplate = document.querySelector(`#wl-icon-${criteria}`);
-      const wlIcon = document.importNode(wlIconTemplate.content, true);
-
-      const promotionDemotion = row.querySelector('.promotion-demotion');
-      promotionDemotion.appendChild(wlIcon);
-    }
-
-    function drawClanRank(clanTag) {
-      const clan = clanLeagueInfoMap.get(clanTag);
-      if (!clan) {
-        console.debug("drawClanRank failed.", clanTag, "is not found.");
-        return;
-      }
-
-      const { tag, badgeUrls, warLeague, rank, leagueClanCount, totalStars, totalDestructionPercentage, count } = clan;
-
-      const clanRankElement = document.querySelector(`.league-rank .tag-${removeHashTag(tag)}`);
-
-      const clanIcon = clanRankElement.querySelector('.clan-icon img.clan');
-      clanIcon.src = badgeUrls.small;
-
-      convPromotedOrDemotedOrStay(clanRankElement, warLeague, rank, leagueClanCount);
-      
-      clanRankElement.innerHTML = clanRankElement.innerHTML
-                                                 .replace(/{RANK}/, `${rank}위`)
-                                                 .replace(/{TOTAL_STAR_COUNT}/, totalStars)
-                                                 .replace(/{DESTRUCTION_PERCENTAGE}/, Number(totalDestructionPercentage).toLocaleString())
-                                                 .replace(/{WIN_COUNT}/, count.win)
-                                                 .replace(/{LOSE_COUNT}/, count.lose)
-                                                 .replace(/{TIE_COUNT}/, count.tie);
-
-      settingTooltip(clanRankElement.querySelector('.win-count'), '승');
-      settingTooltip(clanRankElement.querySelector('.lose-count'), '패');
-      settingTooltip(clanRankElement.querySelector('.tie-count'), '무');
-
-      if (!count.tie) {
-        //무승부 기록 없으면 제거
-        clanRankElement.querySelector('.tie-count').remove();
-      }
-
-      clanRankElement.classList.remove('display-none');
-
-    }
-
-    function convNumberToString(summaryStar) {
-      return {
-        three: summaryStar[3],
-        two: summaryStar[2],
-        one: summaryStar[1],
-        zero: summaryStar[0],
-      };
-    }
-
-    function renderMemberRank() {
-
-      // 리그전 현황 조회가 완료되었는지 판단
-      for(const [key, value] of isLoadedMap) {
-        if (!value) return;
-      }
-
-      const memberRankElement = document.querySelector('.member-rank');
-      const leagueMemberRankRowTemplate = document.querySelector('#league-member-rank-row');
-
-      const sortedMemberRankMap = sortedByRank(memberLeagueInfoMap);
-      for(const [key, value] of sortedMemberRankMap) {
-        const leagueMemberRankRow = document.importNode(leagueMemberRankRowTemplate.content, true);
-        const row = leagueMemberRankRow.querySelector('.row');
-
-        const { tag, name, assignedLeague, townHallLevel, totalStars, totalDestructionPercentage, useAttacks, totalAttacks, summaryAttackStar, summaryDefenseStar } = value;
-
-        if (!assignedLeague) {
-          // 공격 이력 없으면
-          continue;
-        }
-
-        row.innerHTML = row.innerHTML
-                           .replace(/{NAME}/, name)
-                           .replace(/{TOWN_HALL_LEVEL}/, townHallLevel)
-                           .replace(/{CLAN_NAME}/, assignedLeague ? assignedLeague.name : "")
-                           .replace(/{STARS}/,totalStars)
-                           .replace(/{DESTRUCTION_PERCENTAGE}/,totalDestructionPercentage)
-                           .replace(/{USE_ATTACKS}/,useAttacks)
-                           .replace(/{TOTAL_ATTACKS}/,totalAttacks);
-
-        appendSummaryStar(row, 'attack', makeSummaryStar(convNumberToString(summaryAttackStar)));
-        appendSummaryStar(row, 'defense', makeSummaryStar(convNumberToString(summaryDefenseStar)));
-
-        if (totalStars === (useAttacks * 3)) {
-          // 완파중인 경우 색상 적용
-          row.classList.add('complete-defeat');
-        }
-
-        memberRankElement.appendChild(row);
-      }
-    }
-
-    function drawMemberRank(tag) {
-      isLoadedMap.set(tag, true);
-
-      renderMemberRank();
-    }
-
-    async function drawLeagueClanCards(warLeagueClans) {
-      if (!warLeagueClans || !warLeagueClans.length) {
-        emptyWarLeagueClans();
-        return;
-      }
-
-      const carousel = document.querySelector(".carousel");
-      for (let index = 0; index<warLeagueClans.length; index++) {
-        const { tag, name, warLeague } = warLeagueClans[index];
-
-        const templateClanWar = document.importNode(document.getElementById('section-clan-war').content, true);
-        const leagueWarClanContents = templateClanWar.querySelector('.card-contents');
-
-        showClanWarCardLoader(leagueWarClanContents);
-
-        carousel.appendChild(templateClanWar);
-
-        leagueWarClanContents.innerHTML = leagueWarClanContents.innerHTML
-                                                   .replace(/{CLAN_TAG}/g, tag)
-                                                   .replace(/{CLAN_NAME}/g, name);
-
-        renderWarLeagueBadge(leagueWarClanContents, warLeague);
-
-        renderingLeagueWarClanDetail(leagueWarClanContents, tag, name, warLeague)
-        .then(() => {
-          hideClanWarCardLoader(leagueWarClanContents);
-          settingTooltip(leagueWarClanContents.querySelector('.war-league .img-icon'), convLeagueName(warLeague.name));
-
-          drawClanRank(tag);
-          drawLeagueRoundState(tag);
-        })
-        .finally(() => drawMemberRank(tag));
-      }
-    }
-
-    let leagueMap = new Map();
-    async function loadLeagues() {
-      // 리그맵 생성
-      const leagues = await fetchLeagues();
-      for (const league of leagues) {
-        leagueMap.set(league.name, league);
-      }
-    }
-
-    function sortByLeague(warLeagueClans) {
-      for (const clan of warLeagueClans) {
-        const { warLeague } = clan;
-        if (!warLeague) {
-          const league = leagueMap.get("Unranked");
-          clan.warLeague = _.cloneDeep(league);
-          continue;
-        }
-
-        const league = leagueMap.get(warLeague.name)
-        clan.warLeague = _.cloneDeep(league);
-      }
-
-      return warLeagueClans.sort((a, b) => b.warLeague.id - a.warLeague.id || a.order - b.order);
-    }
-
-    function drawLeagueRounds(leagueClans) {
-      for(const clan of leagueClans) {
-        const { tag, name, warLeague } = clan;
-
-        const roundWarLeague = drawWarLeague('round-summary', warLeague);
-        const clanRoundStateElement = drawClanRoundState(tag, name);
-
-        roundWarLeague.appendChild(clanRoundStateElement);
-      }
-    }
-
-    function drawClanRoundState(tag, name) {
-      const clanRoundStateRow = document.querySelector('#clan-round-state-row');
-      const clanRoundState = document.importNode(clanRoundStateRow.content, true);
-      const clanRound = clanRoundState.querySelector('.clan-round-state');
-      clanRound.innerHTML = clanRound.innerHTML.replace(/{CLAN_NAME}/, name);
-
-      clanRound.classList.add(`tag-${removeHashTag(tag)}`);
-
-      return clanRound;
-    }
-
-    function drawWarLeague(className, warLeague) {
-      const { name } = warLeague;
-      let warLeagueIconClassName = name.replace(/\s/g, "");
-
-      const contentElement = document.querySelector(`.${className}`);
-      let findWarLeagueElement = contentElement.querySelector(`.${warLeagueIconClassName}`);
-      if (findWarLeagueElement) return findWarLeagueElement;
-
-      const warLeagueWrap = document.querySelector('#war-league-wrap');
-      const warLeagueElement = document.importNode(warLeagueWrap.content, true);
-      const element = warLeagueElement.querySelector('.war-league');
-      element.classList.add(warLeagueIconClassName);
-      element.innerHTML = element.innerHTML.replace(/{NAME}/, convLeagueName(name));
-
-      const imgIcon = element.querySelector('.img-icon');
-      imgIcon.classList.add(warLeagueIconClassName);
-
-      contentElement.appendChild(element);
-
+      // 진행 중인 라운드, 없으면 마지막으로 끝난 라운드부터 표시
+      const current = mine.rounds.find(({ state }) => state === 'inWar')
+                      ?? mine.rounds.findLast(({ state }) => state === 'warEnded')
+                      ?? mine.rounds[0];
+      const target = createElement('div');
+      const show = (no) => target.replaceChildren(createWarCard(tag, mine.rounds.find(round => round.no === Number(no))));
+      const segment = createSegment(`round-${tag}`, mine.rounds.map(({ no }) => [no, no]), show);
+      segment.querySelectorAll('input').forEach((input) => {
+        input.checked = Number(input.value) === current.no;
+        input.setAttribute('aria-label', `${input.value}라운드`);
+      });
+      element.append(segment, target);
+      show(current.no);
       return element;
     }
 
-    async function drawLeagueRoundState(clanTag) {
-      const clan = clanLeagueInfoMap.get(clanTag);
-      if (!clan) {
-        console.debug("drawLeagueRoundState failed.", clanTag, "is not found.");
-        return;
+    const formatStarCounts = ([zero, one, two, three]) => `3별 ${three} · 2별 ${two} · 1별 ${one} · 0별 ${zero}`;
+
+    function createMemberRecords(members, showClan = false) {
+      const list = createElement('div', 'member-records');
+      let rank = 0;
+      members.forEach((member, index) => {
+        const previous = members[index - 1];
+        const isTied = previous && previous.totalStars === member.totalStars && previous.totalDestruction === member.totalDestruction;
+        if (!isTied) rank = index + 1;
+
+        const [row, title] = createMemberRow({ ...member, mapPosition: rank });
+        title.appendChild(createElement('span', 'total', `★ ${member.totalStars}`));
+
+        const { totalAttacks, usedAttacks, totalDestruction, attackStars, defenseStars, clanName } = member;
+        const summary = totalAttacks ? `공격 ${usedAttacks}/${totalAttacks} · 파괴율 ${totalDestruction}%` : '출전 기록 없음';
+        row.appendChild(createElement('div', 'record-line', showClan ? `${clanName} · ${summary}` : summary));
+        if (usedAttacks) row.appendChild(createElement('div', 'record-line', `공격 ${formatStarCounts(attackStars)}`));
+        if (defenseStars.some(Boolean)) row.appendChild(createElement('div', 'record-line', `방어 ${formatStarCounts(defenseStars)}`));
+        list.appendChild(row);
+      });
+      return list;
+    }
+
+    function createRoundStrip({ mine, roundSize }) {
+      const strip = createElement('div', 'round-strip');
+      for (let no = 1; no <= roundSize; no++) {
+        const round = mine.rounds.find(round => round.no === no);
+        const result = round ? getRoundResult(round) : '';
+        const item = createElement('div', `round ${result}`);
+        item.append(createElement('span', 'round-no', `${no}R`), createElement('b', '', RESULT_NAMES[result] ?? '-'));
+        strip.appendChild(item);
       }
+      return strip;
+    }
 
-      const { tag, roundSize, rounds, badgeUrls } = clan;
+    function createStat(label, value) {
+      const stat = createElement('div', 'stat');
+      stat.append(createElement('b', '', value), createElement('span', '', label));
+      return stat;
+    }
 
-      const roundResultElement = document.querySelector(`.round-summary .tag-${removeHashTag(tag)}`);
+    function createLeagueCard(clan, league) {
+      const { name, warLeague } = clan;
+      const { season, ranking, mine, rank, isIncomplete, members } = league;
+      const card = createElement('article', 'league-card panel');
 
-      const clanIcon = roundResultElement.querySelector('.clan-icon img.clan');
-      clanIcon.src = badgeUrls.small;
+      const head = createElement('div', 'league-head');
+      const identity = createElement('div', 'identity');
+      identity.append(createElement('h2', 'name', name),
+                      createElement('div', 'meta', [warLeague && convLeagueName(warLeague.name), dayjs(season).format('YYYY년 M월')].filter(Boolean).join(' · ')));
+      const movement = getMovement(warLeague, rank, ranking.length);
+      const standing = createElement('div', `standing ${movement}`);
+      standing.append(createElement('strong', '', `${rank}위`), createElement('span', '', MOVEMENTS[movement]));
+      if (getCriteria(warLeague)) head.appendChild(createElement('div', `league-image img-icon ${warLeague.name.replace(/\s/g, '')}`));
+      head.append(identity, standing);
 
-      const leagueRoundRows = [];
-      for (let i=0; i<roundSize; i++) {
-        leagueRoundRows.push(drawLeagueRoundRow(roundResultElement));
+      const stats = createElement('div', 'stats');
+      stats.append(createStat('전적', `${mine.win}승 ${mine.lose}패${mine.tie ? ` ${mine.tie}무` : ''}`),
+                   createStat('별', mine.totalStars),
+                   createStat('파괴율', `${Math.round(mine.totalDestruction).toLocaleString()}%`),
+                   // 등급별 기본 인원 + 승리한 라운드 수
+                   createStat('보너스 메달', `${(getCriteria(warLeague)?.medalBonus ?? 0) + mine.win}명`));
+      card.append(head, stats, createRoundStrip(league));
+      if (isIncomplete) card.appendChild(createElement('p', 'notice', '일부 전쟁을 불러오지 못해 순위가 실제와 다를 수 있습니다'));
+
+      const panel = createElement('div', 'league-panel');
+      panel.hidden = true;
+      const actions = createElement('div', 'war-actions');
+      const contents = [ ['조 순위', () => createRanking(warLeague, league)], ['라운드', () => createRounds(clan, league)], ['클랜원', () => createMemberRecords(members)] ];
+      for (const [text, createContent] of contents) {
+        const button = createElement('button', 'ghost-button', text);
+        button.type = 'button';
+        button.setAttribute('aria-expanded', false);
+        button.onclick = () => {
+          const isOpen = button.getAttribute('aria-expanded') !== 'true';
+          for (const element of actions.children) element.setAttribute('aria-expanded', element === button && isOpen);
+          panel.replaceChildren(...(isOpen ? [createContent()] : []));
+          panel.hidden = !isOpen;
+        };
+        actions.appendChild(button);
       }
+      card.append(actions, panel);
+      return card;
+    }
 
-      let roundIndex = -1;
-      for (const round of rounds) {
-        roundIndex++;
-        const { state, warResult } = round;
-        if (warResult) {
-          let stateName = convWarResultName(warResult);
-          if (state === 'inWar') {
-            stateName = '진행중';
-          }
-          convertStateAndDisplay(leagueRoundRows[roundIndex], warResult, stateName);
+    function renderTab(tab, children, emptyMessage) {
+      document.querySelector(`[data-tab=${tab}]`).replaceChildren(...(children.length ? children : [createElement('div', 'empty-message', emptyMessage)]));
+    }
+
+    function render() {
+      const active = clans.filter(({ tag }) => leagues.get(tag)?.mine);
+      const cards = active.map((clan) => {
+        // 다른 클랜이 도착해도 펼쳐 둔 카드는 그대로 둔다
+        const league = leagues.get(clan.tag);
+        league.card ??= createLeagueCard(clan, league);
+        return league.card;
+      });
+
+      const pendingClans = clans.filter(({ tag }) => !leagues.has(tag));
+      cards.push(...pendingClans.map(clan => createClanLoadingCard(clan, clan.warLeague)));
+
+      const idleClans = clans.filter(({ tag }) => leagues.has(tag) && !leagues.get(tag).mine);
+      if (idleClans.length) {
+        const idle = createElement('div', 'idle-clans panel');
+        for (const { tag, name } of idleClans) {
+          const row = createElement('div', 'idle-clan');
+          row.append(createElement('span', 'name', name), createElement('span', 'state', leagues.get(tag).reason));
+          idle.appendChild(row);
         }
+        cards.push(idle);
       }
+      renderTab('progress', cards, '등록된 클랜이 없습니다');
+      if (pendingClans.length) return; // 나머지 탭은 모든 클랜을 합쳐 보여주므로 다 받은 뒤 그린다
 
-      roundResultElement.classList.remove('display-none');
+      const missing = active.flatMap(({ tag }) => leagues.get(tag).mine.rounds.filter(({ state }) => state === 'inWar')
+                                                         .map(round => createMissing(tag, { ...round, optionalTags: new Set() })))
+                            .filter(Boolean);
+      renderTab('missing', missing, '진행 중인 라운드에 남은 공격이 없습니다');
+
+      const members = sortByRecord(active.flatMap(({ tag }) => leagues.get(tag).members).filter(({ totalAttacks }) => totalAttacks));
+      const panel = createElement('div', 'panel');
+      panel.appendChild(createMemberRecords(members, true));
+      renderTab('members', members.length ? [panel] : [], '클랜원 기록이 없습니다');
     }
 
-    function drawLeagueRank(leagueClans) {
-      for(const clan of leagueClans) {
-        const { tag, name, warLeague } = clan;
-
-        const roundWarLeague = drawWarLeague('league-rank', warLeague);
-        const clanRankRow = drawClanRankRow(tag, name);
-
-        roundWarLeague.appendChild(clanRankRow);
-      }
-    }
-
-    function drawClanRankRow(tag, name) {
-      const clanRankRow = document.querySelector('#clan-rank-row');
-      const clanRank = document.importNode(clanRankRow.content, true);
-      const clan = clanRank.querySelector('.clan-rank');
-      clan.innerHTML = clan.innerHTML.replace(/{CLAN_NAME}/, name);
-
-      clan.classList.add(`tag-${removeHashTag(tag)}`);
-
-      return clan;
-    }
-
-    function showClanRoundRecord(buttonElement) {
-      const clanRow = buttonElement.closest('.row');
-      const { tag } = clanRow.dataset;
-      const drawLeagueClanMap = leagueClanMap.get(tag);
-
-      const leagueDashboard = clanRow.closest('.league-dashboard');
-      const className = `clan-${removeHashTag(tag)}-round-record`;
-      let clanRoundRecordElement = leagueDashboard.querySelector(`.${className}`);
-      if (!clanRoundRecordElement) {
-        const templateLeagueClanRoundRecord = document.querySelector('#league-clan-round-record');
-        const leagueClanRoundRecord = document.importNode(templateLeagueClanRoundRecord.content, true);
-        const record = leagueClanRoundRecord.querySelector('.league-clan-round-record');
-        record.classList.add(className);
-
-        clanRoundRecordElement = record;
-
-        leagueDashboard.insertBefore(clanRoundRecordElement, clanRow.nextSibling);
-        drawLeagueClanRecord(clanRoundRecordElement, drawLeagueClanMap);
-
-        const leagueClanRecord = clanRoundRecordElement.querySelector('.league-clan-record');
-        leagueClanRecord.classList.add('expand');
-        return;
-      }
-
-      const leagueClanRecord = clanRoundRecordElement.querySelector('.league-clan-record');
-      const { classList } = leagueClanRecord;
-      if (classList.contains('expand')) {
-        classList.remove('expand');
-      } else {
-        classList.add('expand');
-      }
-    }
-
-    const isLoadedMap = new Map();
-    function initLeagueMemberRank(leagueClans) {
-      for(const clan of leagueClans) {
-        isLoadedMap.set(clan.tag, false);
-      }
-    }
-
-    async function getClansForLeague() {
-      showWifiLoading('.card-container');
-      await loadLeagues();
-      const warLeagueClans = await fetchWarClans('league');
-      hideWifiLoading('.card-container');
-
-      const sortedLeagueClans = sortByLeague(warLeagueClans);
-      drawLeagueRank(sortedLeagueClans);
-      drawLeagueRounds(sortedLeagueClans);
-      initLeagueMemberRank(sortedLeagueClans);
-      await drawLeagueClanCards(sortedLeagueClans);
-    }
-
-    function displayView(type) {
-      const contents = document.querySelector('.contents');
-      for (const child of contents.children) {
-        child.classList.add('display-none');
-      }
-
-      const targetContent = contents.querySelector(`.${type}`);
-      targetContent.classList.remove('display-none');
+    function showTab(tab) {
+      document.querySelectorAll('[data-tab]').forEach(element => element.hidden = element.dataset.tab !== tab);
     }
 
     window.onload = async () => {
-      await getClansForLeague();
+      const [leagueList, warClans] = await Promise.all([fetchLeagues(), fetchWarClans('league')]);
+
+      // 높은 리그부터 표시
+      const leagueIds = new Map((leagueList ?? []).map(({ name, id }) => [name, id]));
+      const getLeagueId = ({ warLeague }) => leagueIds.get(warLeague?.name) ?? 0;
+      clans = (warClans ?? []).sort((a, b) => getLeagueId(b) - getLeagueId(a) || a.order - b.order);
+
+      // 클랜마다 전쟁을 최대 28건 조회하므로 한 클랜씩 처리
+      render();
+      for (const clan of clans) {
+        try {
+          leagues.set(clan.tag, await loadLeague(clan));
+        } catch (error) {
+          console.error(error);
+          leagues.set(clan.tag, { reason: '정보를 불러오지 못함' });
+        }
+        render();
+      }
     }
   </script>
-  <title>리그전 현황</title>
 </head>
-<body>
-<section class="card-wrapper empty-clan display-none">
-  <div>클랜 정보 없음</div>
-</section>
-<section class="card-wrapper">
-  <div id="wifi-loader" class="display-none">
-    <svg class="circle-outer" viewBox="0 0 86 86">
-      <circle class="back" cx="43" cy="43" r="40"></circle>
-      <circle class="front" cx="43" cy="43" r="40"></circle>
-      <circle class="new" cx="43" cy="43" r="40"></circle>
-    </svg>
-    <svg class="circle-middle" viewBox="0 0 60 60">
-      <circle class="back" cx="30" cy="30" r="27"></circle>
-      <circle class="front" cx="30" cy="30" r="27"></circle>
-    </svg>
-    <svg class="circle-inner" viewBox="0 0 34 34">
-      <circle class="back" cx="17" cy="17" r="14"></circle>
-      <circle class="front" cx="17" cy="17" r="14"></circle>
-    </svg>
-    <div class="text" data-text="Searching"></div>
+<body class="theme-dark">
+<div class="page war-page">
+  <header class="page-header">
+    <a class="back" href="/">홈</a>
+    <h1>리그전</h1>
+  </header>
+
+  <div class="segment tabs">
+    <label><input type="radio" name="tab" value="progress" checked onchange="showTab(this.value);"><span>현황</span></label>
+    <label><input type="radio" name="tab" value="missing" onchange="showTab(this.value);"><span>남은 공격</span></label>
+    <label><input type="radio" name="tab" value="members" onchange="showTab(this.value);"><span>클랜원 기록</span></label>
   </div>
 
-  <div class="card-container">
-    <div class="card-title bg-crimson">리그전 현황</div>
-    <div class="support-area">
-      <div class="radio-inputs">
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displayView('league-rank'); return false;">
-          <span class="name">리그 순위</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displayView('current-round'); return false;" checked>
-          <span class="name">진행 라운드</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displayView('round-summary'); return false;">
-          <span class="name">라운드 결과</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displayView('member-rank'); return false;">
-          <span class="name">클랜원 기록</span>
-        </label>
-      </div>
-    </div>
-    <div class="contents">
-      <div class="league-rank display-none"></div>
-      <div class="carousel current-round"></div>
-      <div class="round-summary display-none"></div>
-      <div class="member-rank display-none"></div>
-    </div>
-  </div>
-</section>
+  <div data-tab="progress"><div class="empty-message loading-text">불러오는 중</div></div>
+  <div data-tab="missing" hidden><div class="empty-message loading-text">불러오는 중</div></div>
+  <div data-tab="members" hidden><div class="empty-message loading-text">불러오는 중</div></div>
+</div>
 </body>
-
-<template id="war-league-wrap">
-  <div class="war-league">
-    <div class="war-info">
-      <div class="img-icon"></div>
-      <div class="label">{NAME}</div>
-    </div>
-  </div>
-</template>
-
-<template id="clan-rank-row">
-  <div class="clan-rank display-none">
-    <div class="promotion-demotion"></div>
-    <div class="rank">{RANK}</div>
-    <div class="clan-info">
-      <div class="clan-icon">
-        <img class="clan" alt="">
-      </div>
-      <div class="name">{CLAN_NAME}</div>
-    </div>
-    <div class="stars">
-      <i class="fa-solid fa-star color-gold"></i>
-      <span class="count">{TOTAL_STAR_COUNT}</span>
-    </div>
-    <div class="round-record-summary">
-      <span class="chip bg-green win-count">{WIN_COUNT}</span>
-      <span class="chip bg-crimson lose-count">{LOSE_COUNT}</span>
-      <span class="chip bg-gray tie-count">{TIE_COUNT}</span>
-    </div>
-  </div>
-</template>
-
-<template id="clan-round-state-row">
-  <div class="clan-round-state display-none">
-    <div class="clan-info">
-      <div class="clan-icon">
-        <img class="clan" alt="">
-      </div>
-      <div class="name">{CLAN_NAME}</div>
-    </div>
-    <div class="round-result"></div>
-  </div>
-</template>
-
-<template id="section-clan-war">
-  <div class="section-clan-war">
-
-    <div class="loader-circle display-none">
-      <div class="bar1"></div>
-      <div class="bar2"></div>
-      <div class="bar3"></div>
-      <div class="bar4"></div>
-      <div class="bar5"></div>
-      <div class="bar6"></div>
-      <div class="bar7"></div>
-      <div class="bar8"></div>
-      <div class="bar9"></div>
-      <div class="bar10"></div>
-      <div class="bar11"></div>
-      <div class="bar12"></div>
-    </div>
-
-    <div class="card-contents">
-
-      <div class="clan-war" data-clan-tag="{CLAN_TAG}" data-clan-name="{CLAN_NAME}">
-
-        <div class="summary">
-
-          <div class="button-wrapper display-none">
-            <button class="refresh" onclick="refreshWarStatus(this); return false;">
-              <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  class="bi bi-arrow-repeat"
-                  viewBox="0 0 16 16"
-              >
-                <path
-                    d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"
-                ></path>
-                <path
-                    fill-rule="evenodd"
-                    d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z"
-                ></path>
-              </svg>
-            </button>
-          </div>
-
-          <div class="clan">
-
-            <div class="name">{CLAN_NAME}</div>
-
-            <div class="hall">
-              <div class="town-hall th18"></div>
-              <span class="count">{CLAN_REMAIN_HALL}/{CLAN_TOTAL_HALL}</span>
-            </div>
-
-            <div class="stars">
-              <i class="fa-solid fa-star"></i>
-              <span class="count">{CLAN_STAR_COUNT}/{TOTAL_STAR_COUNT}</span>
-            </div>
-
-            <div class="attacks">
-              <div class="icon-sword"></div>
-              <span class="count">{CLAN_ATTACK}/{CLAN_TOTAL_ATTACK}</span>
-            </div>
-
-            <div class="destruction-percentage">
-              <div class="icon-damage"></div>
-              <span class="count">{CLAN_DESTRUCTION_PERCENTAGE}%</span>
-            </div>
-
-            <div class="average-duration">
-              <div class="icon-clock"></div>
-              <span class="count">{CLAN_AVERAGE_DURATION}</span>
-            </div>
-
-          </div>
-
-          <div class="war-info">
-            <div class="war-league">
-              <div class="img-icon"></div>
-            </div>
-            <div class="clan-icon">
-              <img class="clan" alt="" />
-              <img class="opponent" alt="" />
-            </div>
-            <div class="war-state">
-              {LEAGUE_ROUND}
-            </div>
-            <div class="team-size display-none">
-              {TEAM_SIZE} vs {TEAM_SIZE}
-            </div>
-            <div class="war-remaining-time">
-              {WAR_REMAIN_HOUR_MINUTE}
-            </div>
-            <div class="war-state">
-              {WAR_STATE}
-            </div>
-            <div class="button-chip" onclick="displayDetail(this); return false;">세부정보</div>
-          </div>
-
-          <div class="opponent">
-
-            <div class="name">{OPPONENT_NAME}</div>
-
-            <div class="hall">
-              <span class="count">{OPPONENT_REMAIN_HALL}/{OPPONENT_TOTAL_HALL}</span>
-              <div class="town-hall th18"></div>
-            </div>
-
-            <div class="stars">
-
-              <span class="count">{OPPONENT_STAR_COUNT}/{TOTAL_STAR_COUNT}</span>
-              <i class="fa-solid fa-star"></i>
-
-            </div>
-
-            <div class="attacks">
-              <span class="count">{OPPONENT_ATTACK}/{OPPONENT_TOTAL_ATTACK}</span>
-              <div class="icon-sword"></div>
-            </div>
-
-            <div class="destruction-percentage">
-              <span class="count">{OPPONENT_DESTRUCTION_PERCENTAGE}%</span>
-              <div class="icon-damage"></div>
-            </div>
-
-            <div class="average-duration">
-              <span class="count">{OPPONENT_AVERAGE_DURATION}</span>
-              <div class="icon-clock"></div>
-            </div>
-
-          </div>
-
-        </div>
-
-        <div class="additional-info">
-          <span class="bonus-medal">보너스메달: <span class="count">0</span> 명</span>
-        </div>
-        <div class="detail-filter-wrapper">
-          <div class="radio-inputs filter">
-            <label class="radio">
-              <input type="radio" name="radio-{CLAN_TAG}" checked onchange="showLeagueDashboard(this); return false;">
-              <span class="name">조 순위</span>
-            </label>
-
-<!--            <label class="radio">-->
-<!--              <input type="radio" name="radio-{CLAN_TAG}" onchange="showClanRecord(this); return false;">-->
-<!--              <span class="name">라운드 기록</span>-->
-<!--            </label>-->
-
-            <label class="radio">
-              <input type="radio" name="radio-{CLAN_TAG}" onchange="showMemberRecord(this); return false;">
-              <span class="name">클랜원 기록</span>
-            </label>
-
-            <label class="radio">
-              <input type="radio" name="radio-{CLAN_TAG}" onchange="showMemberAttacks(this); return false;">
-              <span class="name">공권</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="league-dashboard"></div>
-        <div class="league-clan-record">
-          <div class="round-result"></div>
-        </div>
-        <div class="league-member-record"></div>
-        <div class="member-attack-wrapper">
-          <div class="sub-summary">
-            <div class="support-area">
-              <div class="toggle-button-cover">
-                <div class="toggle-button">
-                  <input type="checkbox" class="checkbox switch-attacks" onchange="switchAttacks(this); return false;">
-                  <div class="knobs" data-toggle-on="전체" data-toggle-off="잔여"></div>
-                  <div class="layer"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="member-attack"></div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</template>
-<template id="section-member">
-  <div class="member">
-
-    <div class="layout-title">
-      <div class="user">
-        <div class="town-hall th{USER_HALL_LEVEL}"></div>
-        <div class="title">
-          <div class="name">{USER_NAME}</div>
-          <!--          <div class="role">{USER_ROLE}</div>-->
-        </div>
-      </div>
-      <div class="info">
-        <div class="total-stars">
-          <i class="fa-solid fa-star"></i>
-          <span class="count">{USER_STARS}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="layout-body">
-      <div class="attack-list"></div>
-    </div>
-  </div>
-</template>
-<template id="section-member-attack">
-  <div class="attack-info">
-    <div class="user">
-      <div class="town-hall th{USER_HALL_LEVEL}"></div>
-      <div class="name">{OPPONENT_NAME}</div>
-    </div>
-    <div class="result">
-      <div class="stars">
-        <i class="fa-solid fa-star fa-xs"></i>
-        <i class="fa-solid fa-star fa-xs"></i>
-        <i class="fa-solid fa-star fa-xs"></i>
-      </div>
-      <div class="destruction-percentage">{DESTRUCTION_PERCENTAGE}%</div>
-      <div class="duration">{DESTRUCTION_DURATION}</div>
-    </div>
-  </div>
-</template>
-
-<template id="section-member-not-attack">
-  <div class="attack-info not">
-    <div class="name">{ATTACK_NO}</div>
-    <div class="message">사용 안함</div>
-  </div>
-</template>
-
-
-<template id="league-dashboard-row">
-  <div class="row">
-    <div class="promotion-demotion"></div>
-    <div class="rank">{RANK}.</div>
-    <div class="badge">
-      <img class="clan" alt=""/>
-    </div>
-    <div class="name">{NAME}</div>
-    <div class="stars">
-      <span class="count">{STARS}</span>
-      <i class="fa-solid fa-star"></i>
-      <img>
-    </div>
-    <div class="destruction-percentage">{DESTRUCTION_PERCENTAGE}</div>
-    <div class="buttons cursor-pointer" onclick="showClanRoundRecord(this)">
-      <i class="fa-solid fa-ellipsis"></i>
-    </div>
-  </div>
-</template>
-
-<template id="league-round-row-total">
-  <div class="round cursor-pointer total">
-    <span class="label">전체</span>
-    <span class="label">라운드</span>
-  </div>
-</template>
-<template id="league-round-row">
-  <div class="round">
-    <span class="label">{ROUND}</span>
-    <i class="fa-regular fa-square-check"></i>
-    <span class="label display-none state mt-5">{STATE}</span>
-  </div>
-</template>
-
-<template id="league-clan-record-cell">
-  <div class="cell">
-    <div class="basic">
-      <div class="clan-info">
-        <div class="badge clan">
-          <img class="clan" alt=""/>
-        </div>
-        <div class="clan-name">{NAME}</div>
-      </div>
-      <div class="war-info">
-        <div class="attacks">
-          <div class="label chip">
-            <div class="icon-sword"></div>
-          </div>
-          <div class="count">{ATTACKS}</div>
-        </div>
-        <div class="stars">
-          <div class="label chip">
-            <i class="fa-solid fa-star"></i>
-          </div>
-          <span class="count">{STARS}</span>
-        </div>
-        <div class="destruction-percentage">
-          <div class="label chip">
-            <i class="fa-solid fa-percent"></i>
-          </div>
-          <div class="count">{DESTRUCTION_PERCENTAGE}</div>
-        </div>
-      </div>
-    </div>
-    <div class="summary"></div>
-  </div>
-</template>
-
-<template id="league-member-record-row">
-  <div class="row">
-    <div class="rank">{RANK}.</div>
-    <div class="town-hall th{TOWN_HALL_LEVEL}"></div>
-    <div class="name">{NAME}</div>
-    <div class="stars">
-      <i class="fa-solid fa-star"></i>
-      <span class="count">{STARS}</span>
-    </div>
-    <div class="destruction-percentage">{DESTRUCTION_PERCENTAGE}</div>
-    <div class="attacks">{USE_ATTACKS}/{TOTAL_ATTACKS}</div>
-  </div>
-</template>
-
-<template id="league-member-rank-row">
-  <div class="row">
-    <div class="member-info-wrap">
-      <div class="member-info">
-        <div class="town-hall th{TOWN_HALL_LEVEL}"></div>
-        <div class="name">{NAME}</div>
-        <div class="clan">
-          <div class="chip bg-crimson font-nowrap">{CLAN_NAME}</div>
-        </div>
-      </div>
-
-      <div class="member-result">
-        <div class="stars">
-          <div class="label chip">
-            <i class="fa-solid fa-star"></i>
-          </div>
-          <span class="count">{STARS}</span>
-        </div>
-        <div class="destruction-percentage">
-          <div class="label chip">
-            <i class="fa-solid fa-percent"></i>
-          </div>
-          <div class="count">{DESTRUCTION_PERCENTAGE}</div>
-        </div>
-        <div class="attacks">
-          <div class="label chip">
-            <div class="icon-sword"></div>
-          </div>
-          <div class="count">{USE_ATTACKS}/{TOTAL_ATTACKS}</div>
-        </div>
-      </div>
-    </div>
-    <div class="member-summary-wrap">
-      <div class="member-summary attack">
-        <div class="label chip bg-green">공격</div>
-      </div>
-      <div class="member-summary defense">
-        <div class="label chip bg-blue">방어</div>
-      </div>
-    </div>
-  </div>
-</template>
-
-<template id="summary-stars">
-  <div class="stars">
-    <div class="star">
-      <div class="label">3별:</div>
-      <div class="count">{THREE} 개</div>
-    </div>
-    <div class="star">
-      <div class="label">2별:</div>
-      <div class="count">{TWO}개</div>
-    </div>
-    <div class="star">
-      <div class="label">1별:</div>
-      <div class="count">{ONE}개</div>
-    </div>
-    <div class="star">
-      <div class="label">0별:</div>
-      <div class="count">{ZERO}개</div>
-    </div>
-  </div>
-</template>
-
-<template id="league-clan-round-record">
-  <div class="league-clan-round-record">
-    <div class="league-clan-record">
-      <div class="round-result"></div>
-    </div>
-  </div>
-</template>
-<template id="wl-icon-promoted">
-  <div class="icon promoted"></div>
-</template>
-<template id="wl-icon-demoted">
-  <div class="icon demoted"></div>
-</template>
-<template id="wl-icon-stay">
-  <div class="icon stay"></div>
-</template>
 </html>

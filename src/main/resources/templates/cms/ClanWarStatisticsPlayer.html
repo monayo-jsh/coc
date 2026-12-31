@@ -7,32 +7,32 @@
 
     <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-    <link rel="stylesheet" type="text/css" href="/css/common.css" />
-    <link rel="stylesheet" type="text/css" href="/css/loader.css" />
-    <link rel="stylesheet" type="text/css" href="/css/button.css" />
-    <link rel="stylesheet" type="text/css" href="/css/townhall.css" />
-    <link rel="stylesheet" type="text/css" href="/css/cms/ClanWarStatisticsPlayer.css" />
+    <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
+    <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
+    <link rel="stylesheet" type="text/css" th:href="@{/css/cms/ClanWarStatisticsPlayer.css}" />
 
-    <script src="/js/common.js"></script>
-    <script src="/js/util.js"></script>
-    <script src="/js/api/clanWar.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script th:src="@{/js/common.js}"></script>
+    <script th:src="@{/js/util.js}"></script>
+    <script th:src="@{/js/api/clanWar.js}"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 
     <!-- table withe pagination, filter library -->
-    <link rel="stylesheet" type="text/css" href="/lib/sortable/sortable.min.css" />
-    <script src="/lib/sortable/sortable.min.js"></script>
+    <link rel="stylesheet" type="text/css" th:href="@{/lib/sortable/sortable.min.css}" />
+    <script th:src="@{/lib/sortable/sortable.min.js}"></script>
 
 
     <!-- JavaScript Year and Month Picker -->
     <script src="https://jsuites.net/v4/jsuites.js"></script>
     <link rel="stylesheet" href="https://jsuites.net/v4/jsuites.css" type="text/css" />
+  <link rel="stylesheet" th:href="@{/css/theme.css}" />
+  <link rel="stylesheet" th:href="@{/css/cms/cms.css}" />
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <script src="https://unpkg.com/@popperjs/core@2"></script>
     <script src="https://unpkg.com/tippy.js@6"></script>
 
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/locale/ko.min.js" integrity="sha512-ycjm4Ytoo3TvmzHEuGNgNJYSFHgsw/TkiPrGvXXkR6KARyzuEpwDbIfrvdf6DwXm+b1Y+fx6mo25tBr1Icg7Fw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -82,15 +82,14 @@
                                     || b.avgDuration - a.avgDuration
                           })
                           .map((player) => {
-                const { name, tag, townHallLevel, clanName, totalAttackCount, totalStars, threeStars, twoStars, oneStars, zeroStars, totalDestructionPercentage, avgDuration } = player;
+                const { name, tag, clanName, totalAttackCount, totalStars, threeStars, twoStars, oneStars, zeroStars, totalDestructionPercentage, avgDuration } = player;
                 const completeStarRatio = calcCompleteStarRatio(totalStars, totalAttackCount);
 
                 return {
                     '이름': name,
                     '태그': tag,
-                    '타운홀': townHallLevel,
                     '클랜': clanName,
-                    '완파율': completeStarRatio,
+                    '완파율': Number(completeStarRatio).toFixed(1),
                     '총 공격수': Number(totalAttackCount).toLocaleString(),
                     '평균 파괴율': Number(totalDestructionPercentage).toLocaleString(),
                     '평균 완파시간': formatMinuteSecond(Number(avgDuration)),
@@ -141,23 +140,30 @@
             }
         }
 
+        function calcCompleteStarRatio(score, attackCount) {
+            let completeStarRatio = 0;
+            if (score > 0 && attackCount > 0) {
+                completeStarRatio = score / (attackCount * 3) * 100;
+            }
+            return completeStarRatio;
+        }
+
         function makeRankClanWarRow(player) {
             const rankingRowTemplate = document.querySelector('#clan-war-row-template');
             const rankingRow = document.importNode(rankingRowTemplate.content, true);
             const row = rankingRow.querySelector('.table-tr');
 
-            const { name, tag, townHallLevel, clanName, totalAttackCount, totalStars, threeStars, twoStars, oneStars, zeroStars, totalDestructionPercentage, avgDuration } = player;
+            const { name, tag, clanName, totalAttackCount, totalStars, threeStars, twoStars, oneStars, zeroStars, totalDestructionPercentage, avgDuration } = player;
 
             let completeStarRatio = calcCompleteStarRatio(totalStars, totalAttackCount);
 
             row.innerHTML = row.innerHTML
                                .replace(/{NAME}/, name)
                                .replace(/{TAG}/, tag)
-                               .replace(/{TOWN_HALL_LEVEL}/, townHallLevel)
                                .replace(/{CLAN_TAG_COLOR}/, isPageTypeClanWar() ? 'bg-green' : 'bg-crimson')
                                .replace(/{CLAN_NAME}/, clanName)
                                .replace(/{ATTACK_COUNT}/, totalAttackCount)
-                               .replace(/{RATIO}/g, completeStarRatio)
+                               .replace(/{RATIO}/g, Number(completeStarRatio).toFixed(2))
                                .replace(/{STARS}/g, Number(totalStars).toLocaleString())
                                .replace(/{THREE_STARS}/, Number(threeStars).toLocaleString())
                                .replace(/{TWO_STARS}/, Number(twoStars).toLocaleString())
@@ -232,12 +238,12 @@
         }
 
         async function fetchClanWarStatistics(searchMonth) {
-            showWifiLoading('.body');
+            showPageLoading('.body');
             players = await fetchWarRecord(searchMonth);
             collectClanNames(players);
             renderClanWarStatisticsPlayers(players);
             drawFilterClanNames();
-            hideWifiLoading('.body');
+            hidePageLoading('.body');
         }
 
         function getPageType() {
@@ -256,34 +262,16 @@
         }
     </script>
 </head>
-<body>
+<body class="theme-dark cms cms-ClanWarStatisticsPlayer">
+<header class="page-header">
+  <a class="back" href="/clan/cms">운영</a>
+  <h1><span class="page-name">클랜</span>전 월별 완파 통계</h1>
+</header>
 <div class="section-wrapper">
 
     <div class="section-item">
-        <div class="card caption">
-            <div class="bottom-section">
-                <span class="title"><span class="page-name">클랜</span>전 월별 완파 통계</span>
-            </div>
-        </div>
 
         <div class="body">
-            <div id="wifi-loader" class="display-none">
-                <svg class="circle-outer" viewBox="0 0 86 86">
-                    <circle class="back" cx="43" cy="43" r="40"></circle>
-                    <circle class="front" cx="43" cy="43" r="40"></circle>
-                    <circle class="new" cx="43" cy="43" r="40"></circle>
-                </svg>
-                <svg class="circle-middle" viewBox="0 0 60 60">
-                    <circle class="back" cx="30" cy="30" r="27"></circle>
-                    <circle class="front" cx="30" cy="30" r="27"></circle>
-                </svg>
-                <svg class="circle-inner" viewBox="0 0 34 34">
-                    <circle class="back" cx="17" cy="17" r="14"></circle>
-                    <circle class="front" cx="17" cy="17" r="14"></circle>
-                </svg>
-                <div class="text" data-text="Searching"></div>
-            </div>
-
             <div class="container">
                 <div class="inner-section">
                     <div class="picker">
@@ -313,7 +301,6 @@
                     <thead class="table-thead">
                     <tr class="table-tr">
                         <th class="table-th no-sort">이름</th>
-                        <th class="table-th no-sort">타운홀</th>
                         <th class="table-th">총 공격수<br/>(완파율)</th>
                         <th class="table-th">총 획득별</th>
                         <th class="table-th">총 파괴율</th>
@@ -322,7 +309,7 @@
                     </thead>
                     <tbody class="table-tbody">
                     <tr class="table-tr">
-                        <td class="table-td" colspan="6">데이터 없음</td>
+                        <td class="table-td" colspan="5">데이터 없음</td>
                     </tr>
                     </tbody>
                 </table>
@@ -335,22 +322,6 @@
 </div>
 
 </body>
-<template id="loader">
-    <div class="loader-circle">
-        <div class="bar1"></div>
-        <div class="bar2"></div>
-        <div class="bar3"></div>
-        <div class="bar4"></div>
-        <div class="bar5"></div>
-        <div class="bar6"></div>
-        <div class="bar7"></div>
-        <div class="bar8"></div>
-        <div class="bar9"></div>
-        <div class="bar10"></div>
-        <div class="bar11"></div>
-        <div class="bar12"></div>
-    </div>
-</template>
 <template id="clan-war-row-template">
     <tr class="table-tr">
         <td class="table-td name">
@@ -358,11 +329,6 @@
                 <div class="player-name">{NAME}</div>
                 <div class="chip">{TAG}</div>
                 <div class="chip {CLAN_TAG_COLOR}">{CLAN_NAME}</div>
-            </div>
-        </td>
-        <td class="table-td town-hall">
-            <div class="td-wrap">
-                <div class="town-hall th{TOWN_HALL_LEVEL}"></div>
             </div>
         </td>
         <td class="table-td" data-sort="{RATIO}">
@@ -402,7 +368,7 @@
 </template>
 <template id="clan-war-empty-row-template">
     <tr class="table-tr">
-        <td class="table-td empty" colspan="6">데이터 없음</td>
+        <td class="table-td empty" colspan="5">데이터 없음</td>
     </tr>
 </template>
 <template id="radio-item-template-default">

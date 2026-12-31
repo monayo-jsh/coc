@@ -1,1073 +1,262 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="refresh" CONTENT="no-cache">
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 
   <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" th:href="@{/css/theme.css}" />
+  <link rel="stylesheet" th:href="@{/css/effects.css}" />
+  <link rel="stylesheet" th:href="@{/css/hallOfFame.css}" />
 
-  <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/loader.css" />
-  <link rel="stylesheet" type="text/css" href="/css/button.css" />
-  <link rel="stylesheet" type="text/css" href="/css/townhall.css" />
-  <link rel="stylesheet" type="text/css" href="/css/hallOfFame.css" />
-
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/league.js"></script>
-  <script src="/js/api/raid.js"></script>
-  <script src="/js/api/player.js"></script>
-  <script src="/js/api/clan.js"></script>
-  <script src="/js/api/clanWar.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>dayjs.extend(dayjs_plugin_duration);</script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/battle.js}"></script>
+  <script th:src="@{/js/api/clan.js}"></script>
+  <script th:src="@{/js/api/clanWar.js}"></script>
+  <script th:src="@{/js/api/player.js}"></script>
+  <script th:src="@{/js/api/raid.js}"></script>
+  <title>명예의전당</title>
 
-  <script type="text/javascript">
-    dayjs.locale('ko')
-    //dayjs duration 확장
-    dayjs.extend(dayjs_plugin_duration)
+  <script>
+    let leagues = new Map(); // 플레이어 태그별 리그
 
-    function showLoading(targetClassName) {
-      const targetElement = getTargetElement(`leaderboard-wrapper.${targetClassName}`);
-      const loader = targetElement.querySelector('.loader-circle');
-      toggleDisplay(loader);
-    }
+    const toNumber = (value) => Number(value).toLocaleString();
 
-    function hideLoading(targetClassName) {
-      const targetElement = getTargetElement(`leaderboard-wrapper.${targetClassName}`);
-      const loader = targetElement.querySelector('.loader-circle');
-      toggleDisplay(loader);
-    }
+    // 완파하지 못한 공격이 있으면 반올림해도 100% 로 표시하지 않는다
+    const getThreeStarRate = ({ threeStars, attackCount }) => threeStars === attackCount ? 100 : Math.min(99, Math.round(threeStars / attackCount * 100));
 
-    function getMedalIcon(rank) {
-      let templateId = "";
-      if (rank === 1) templateId = "ranking-first-place-template";
-      if (rank === 2) templateId = "ranking-second-place-template";
-      if (rank === 3) templateId = "ranking-third-place-template";
+    // load: 순위 조회, value: 기록, detail: 보조 설명, podiumDetail: 1~3위 보조 설명, rate: 막대로 표시할 비율(%), tooltip: 기록을 누르면 보이는 설명, hasLeague: 개인 리그 아이콘 표시
+    const personalRankings = {
+      league: {
+        hasLeague: true,
+        note: '리그 등급이 높은 순, 같은 등급은 트로피순',
+        load: fetchRankingPlayerTrophies,
+        value: ({ score }) => toNumber(score),
+        detail: ({ tag }) => getLeagueName(tag),
+      },
+      attack: {
+        hasLeague: true,
+        note: '최근 7일 리그 공격 5회 이상, 완파율순 · 같으면 공격이 많은 순',
+        load: fetchRankingPlayerAttacks,
+        value: player => `${getThreeStarRate(player)}%`,
+        detail: ({ averageDestruction, attackCount }) => `${attackCount}회 공격 · 파괴율 ${averageDestruction.toFixed(1)}%`,
+        podiumDetail: ({ attackCount }) => `${attackCount}회 공격`,
+        tooltip: ({ threeStars, attackCount }) => `공격 ${attackCount}회 중 ${threeStars}회 완파`,
+        rate: getThreeStarRate,
+      },
+    };
 
-      const medalTemplate = document.querySelector(`#${templateId}`);
-      return document.importNode(medalTemplate.content, true);
-    }
+    const raidRankings = {
+      current: {
+        note: '한 시즌 동안 획득한 자원',
+        load: fetchRankingRaidCurrentSeason,
+        value: ({ score }) => toNumber(score),
+        detail: ({ clanName, attacks, scorePerAttack }) => [clanName, `${attacks}회 공격`, `회당 ${toNumber(scorePerAttack)}`].filter(Boolean).join(' · '),
+        podiumDetail: ({ clanName, attacks }) => [clanName, `${attacks}회 공격`].filter(Boolean).join(' · '),
+      },
+      average: {
+        note: '지난 3주 모두 참여한 클랜원의 평균 획득 자원',
+        load: fetchRankingRaidAverageSeason,
+        value: ({ score }) => toNumber(score),
+        detail: ({ attacks, scorePerAttack }) => `총 ${attacks}회 공격 · 회당 ${toNumber(scorePerAttack)}`,
+        podiumDetail: ({ attacks }) => `총 ${attacks}회 공격`,
+        emptyMessage: '아직 집계할 시즌이 부족합니다',
+      },
+    };
 
-    function makeTopPlayerEmptyRow() {
-      const topPlayerTemplate = copyTemplateById('leaderboard-top-player-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-      topPlayer.innerHTML = "";
-      return topPlayer;
-    }
+    const warRanking = (month, clanTag) => ({
+      note: '획득한 별이 많은 순, 같으면 파괴율과 평균 공격 시간순',
+      load: async () => (await fetchRankingClanWarStars(month, clanTag)).filter(({ totalStars }) => totalStars),
+      value: ({ totalStars }) => `★ ${totalStars}`,
+      detail: ({ clanName, totalDestructionPercentage, avgDuration }) => `${clanName} · ${toNumber(totalDestructionPercentage)}% · ${formatMinuteSecond(avgDuration)}`,
+      podiumDetail: ({ clanName, totalDestructionPercentage, avgDuration }) => `${clanName}\n${toNumber(totalDestructionPercentage)}%\n${formatMinuteSecond(avgDuration)}`,
+      emptyMessage: '이 달의 클랜전 기록이 없습니다',
+    });
 
-    function renderingLeagueIcon(topPlayer, leagueId, hideIconClassName) {
-      const leagueIconImg = topPlayer.querySelector('.league-icon');
-      const leagueInfo = leagueMap[leagueId];
-      if (leagueInfo) {
-        const {iconUrls} = leagueInfo;
-        leagueIconImg.src = iconUrls.small;
+    const leagueWarRanking = (month, clanTag) => ({
+      note: '모든 공격을 완파한 클랜원, 평균 공격 시간이 짧은 순',
+      load: () => fetchRankingClanLeagueWarStars(month, clanTag, 'ALL', true),
+      value: ({ avgDuration }) => formatMinuteSecond(avgDuration),
+      detail: ({ clanName, totalStars }) => `${clanName} · ★ ${totalStars}`,
+      emptyMessage: '이 달에 모든 공격을 완파한 클랜원이 없습니다',
+    });
+
+    const getLeagueName = (tag) => leagues.has(tag) ? convLeagueName(leagues.get(tag).name) : '';
+
+    function createLeagueIcon(tag) {
+      const league = leagues.get(tag);
+      const iconUrls = league?.iconUrls ?? league?.iconUrl;
+      const icon = createElement(iconUrls?.small ? 'img' : 'span', 'league-icon');
+      if (iconUrls?.small) {
+        icon.src = iconUrls.small;
+        icon.alt = convLeagueName(league.name);
       }
-      else {
-        const {iconUrls} = leagueMap[105000000]; // unranked
-        leagueIconImg.src = iconUrls.small;
+      return icon;
+    }
+
+    // 좁은 시상대에서 항목 중간이 아니라 구분점에서 줄이 바뀌도록 한다
+    const keepParts = (text) => text.split(' · ').map(part => part.replaceAll(' ', '\u00a0')).join(' · ');
+
+    function createRateBar(rate) {
+      const bar = createElement('div', `rate-bar ${rate === 100 ? 'perfect' : ''}`);
+      bar.setAttribute('aria-hidden', true);
+      const fill = createElement('span');
+      fill.style.width = `${rate}%`;
+      bar.appendChild(fill);
+      return bar;
+    }
+
+    // 기록에 마우스를 올리거나 누르면 설명을 보여준다
+    function createTooltipValue(text, description) {
+      const button = createElement('button', 'value', text);
+      button.type = 'button';
+      const tooltip = createElement('div', 'value-tooltip', description);
+      tooltip.popover = 'auto';
+      button.popoverTargetElement = tooltip;
+
+      tooltip.addEventListener('beforetoggle', ({ newState }) => {
+        if (newState !== 'open') return;
+        const { left, width, top } = button.getBoundingClientRect();
+        const half = 90; // 툴팁 폭의 절반
+        const center = Math.min(Math.max(left + width / 2, half + 12), document.documentElement.clientWidth - half - 12);
+        tooltip.style.left = `${center - half}px`;
+        tooltip.style.bottom = `${document.documentElement.clientHeight - top + 8}px`;
+        window.addEventListener('scroll', () => tooltip.hidePopover(), { once: true });
+      });
+      button.addEventListener('pointerenter', ({ pointerType }) => pointerType === 'mouse' && tooltip.showPopover());
+      button.addEventListener('pointerleave', ({ pointerType }) => pointerType === 'mouse' && tooltip.hidePopover());
+      return [button, tooltip];
+    }
+
+    function createEntry(player, rank, { value, detail, podiumDetail = detail, rate, tooltip, hasLeague }) {
+      const entry = createElement('div', rank <= 3 ? `podium-item rank-${rank}` : 'rank-item');
+      const link = createElement('a', 'entry-link', player.name);
+      link.href = `/player/record?tag=${encodeURIComponent(player.tag)}`;
+
+      const identity = createElement('div', 'identity');
+      const name = createElement('div', 'name');
+      name.appendChild(link);
+      identity.appendChild(name);
+      if (rate) identity.appendChild(createRateBar(rate(player)));
+      identity.appendChild(createElement('div', 'detail', keepParts((rank <= 3 ? podiumDetail : detail)(player))));
+      entry.append(createElement('span', 'rank', rank <= 3 ? `${rank}위` : rank), identity,
+                   ...(tooltip ? createTooltipValue(value(player), tooltip(player)) : [createElement('strong', 'value', value(player))]));
+      if (hasLeague) {
+        const icon = createLeagueIcon(player.tag);
+        identity.before(icon);
+        decorateLeagueIcon(icon, leagues.get(player.tag));
       }
-
-      toggleDisplay(leagueIconImg); // show
-
-      const townHallTag = topPlayer.querySelector(`.${hideIconClassName}`);
-      toggleDisplay(townHallTag); // hide
+      return entry;
     }
 
-    function makeTopPlayerRow(rank, player) {
-      const { name, score, townHallLevel, iconClassName, leagueId } = player
-      const topPlayerTemplate = copyTemplateById('leaderboard-top-player-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                                     .replace(/{SCORE}/, Number(score).toLocaleString())
-                                     .replace(/{ICON_CLASS_NAME}/, iconClassName);
-
-      // leagueId 가 존재할 경우 리그 아이콘으로 표시
-      if (leagueId) {
-        renderingLeagueIcon(topPlayer, leagueId, 'town-hall');
-      }
-
-      const medalIcon = getMedalIcon(rank);
-      topPlayer.prepend(medalIcon);
-
-      topPlayer.classList.add(`top-player-${rank}`);
-
-      return topPlayer;
-    }
-
-    function makePlayerRow(rank, player) {
-      const { name, score, iconClassName, leagueId } = player
-      const topPlayerTemplate = copyTemplateById('leaderboard-player-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{RANK}/, rank)
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{SCORE}/, Number(score).toLocaleString())
-                                     .replace(/{ICON_CLASS_NAME}/, iconClassName);
-
-      // leagueId 가 존재할 경우 리그 아이콘으로 표시
-      if (leagueId) {
-        renderingLeagueIcon(topPlayer, leagueId, 'base-icon');
-      }
-
-      return topPlayer;
-    }
-
-    function drawLeaderBoardTopPlayer(leaderboard, topPlayers, functionMakePlayerRow) {
-      const target = leaderboard.querySelector('.top-3');
-
-      const recordRows = [];
-      let rank = 1;
-      for (const topPlayer of topPlayers) {
-        const topPlayerRow = functionMakePlayerRow(rank, topPlayer);
-
-        switch (rank) {
-          case 1: recordRows.push(topPlayerRow); break; // 배열의 가운데 위치해야함
-          case 2: recordRows.unshift(topPlayerRow); break; // 배열의 첫번째 위치해야함
-          case 3: recordRows.push(topPlayerRow); break; // 배열의 마지막에 위치해야함
-        }
-
-        rank++;
-      }
-
-      // 빈 순위 채워주기
-      for (let rowCount = recordRows.length; rowCount < 3; rowCount++) {
-        const emptyRow = makeTopPlayerEmptyRow();
-        if (recordRows.length === 1) {
-          recordRows.unshift(emptyRow);
-        } else {
-          recordRows.push(emptyRow);
-        }
-      }
-
-      recordRows.forEach(record => target.appendChild(record));
-    }
-
-    function drawLeaderBoardOtherPlayer(leaderboard, players, functionMakePlayerRow) {
-      const target = leaderboard.querySelector('.other-players');
-
-      let rank = 4;
-      for (const player of players) {
-        const playerRow = functionMakePlayerRow(rank, player);
-        target.appendChild(playerRow);
-
-        rank++;
-      }
-    }
-
-    function makeTopPlayerDonationRow(rank, player) {
-      const { name, townHallLevel, troopCount, spellCount, siegeCount } = player;
-
-      const topPlayerTemplate = copyTemplateById('leaderboard-top-player-donation-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                                     .replace(/{TROOP_COUNT}/, Number(troopCount).toLocaleString())
-                                     .replace(/{SPELL_COUNT}/, Number(spellCount).toLocaleString())
-                                     .replace(/{SIEGE_COUNT}/, Number(siegeCount).toLocaleString());
-
-      const medalIcon = getMedalIcon(rank);
-      topPlayer.prepend(medalIcon);
-
-      topPlayer.classList.add(`top-player-${rank}`);
-
-      return topPlayer;
-    }
-
-    function makePlayerDonationRow(rank, player) {
-      const { name, troopCount, spellCount, siegeCount } = player;
-      const topPlayerTemplate = copyTemplateById('leaderboard-player-donation-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{RANK}/, rank)
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{TROOP_COUNT}/, Number(troopCount).toLocaleString())
-                                     .replace(/{SPELL_COUNT}/, Number(spellCount).toLocaleString())
-                                     .replace(/{SIEGE_COUNT}/, Number(siegeCount).toLocaleString());
-
-      return topPlayer;
-    }
-
-    function drawLeaderboardRecord(leaderboard, rankingRecords, functionMakeTopPlayerRow, functionMakePlayerRow) {
-      drawLeaderBoardTopPlayer(leaderboard, rankingRecords.splice(0, 3), functionMakeTopPlayerRow);
-      drawLeaderBoardOtherPlayer(leaderboard, rankingRecords, functionMakePlayerRow);
-    }
-
-    function makeTopPlayerClanWarRow(rank, player) {
-      const { name, townHallLevel, clan_name, totalStars, totalDestructionPercentage, avgDuration } = player;
-
-      const topPlayerTemplate = copyTemplateById('leaderboard-top-player-clan-war-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                                     .replace(/{STARS}/, totalStars)
-                                     .replace(/{PERCENTAGES}/, totalDestructionPercentage)
-                                     .replace(/{DURATION}/, formatMinuteSecond(Number(avgDuration)));
-
-      const medalIcon = getMedalIcon(rank);
-      topPlayer.prepend(medalIcon);
-
-      topPlayer.classList.add(`top-player-${rank}`);
-
-      return topPlayer;
-    }
-
-    function makePlayerClanWarRow(rank, player) {
-      const { name, clan_name, totalStars, totalDestructionPercentage, avgDuration } = player;
-      const topPlayerTemplate = copyTemplateById('leaderboard-player-clan-war-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{RANK}/, rank)
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{STARS}/, totalStars)
-                                     .replace(/{PERCENTAGES}/, totalDestructionPercentage)
-                                     .replace(/{DURATION}/, formatMinuteSecond(Number(avgDuration)));
-
-      return topPlayer;
-    }
-
-
-    function makeTopPlayerLeagueRow(rank, player) {
-      const { name, townHallLevel, avgDuration } = player
-      const topPlayerTemplate = copyTemplateById('leaderboard-top-player-league-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{USER_HALL_LEVEL}/, townHallLevel)
-                                     .replace(/{DURATION}/, formatMinuteSecond(Number(avgDuration)));
-
-      const medalIcon = getMedalIcon(rank);
-      topPlayer.prepend(medalIcon);
-
-      topPlayer.classList.add(`top-player-${rank}`);
-
-      return topPlayer;
-    }
-
-    function makePlayerLeagueRow(rank, player) {
-      const { name, avgDuration } = player
-      const topPlayerTemplate = copyTemplateById('leaderboard-player-league-template');
-      const topPlayer = topPlayerTemplate.querySelector('.player');
-
-      topPlayer.innerHTML = topPlayer.innerHTML
-                                     .replace(/{RANK}/, rank)
-                                     .replace(/{NAME}/, name)
-                                     .replace(/{DURATION}/, formatMinuteSecond(Number(avgDuration)));
-
-      return topPlayer;
-    }
-
-    function renderLeaderboard(sectionClassName, leaderboardTitle, rankingRecords, iconClassName) {
-      const leaderboard = makeLeaderboard(leaderboardTitle);
-
-      const drawRecords = rankingRecords.map(rankingRecord => makeDrawRecord(rankingRecord, iconClassName));
-
-      if (drawRecords.length) {
-        drawLeaderboardRecord(leaderboard, drawRecords, makeTopPlayerRow, makePlayerRow);
-      } else {
-        // 데이터가 없을 경우
-        // 데이터 없을 경우
-        leaderboard.querySelector('.top-3').innerHTML = `
-          <div class="empty" style="width: 100%;">데이터 집계중</div>
-        `;
-      }
-
-      rendering(sectionClassName, leaderboard);
-
-      function makeDrawRecord(rankingRecord, iconClassName) {
-        return {
-          ...rankingRecord,
-          iconClassName: iconClassName
-        }
-      }
-    }
-
-    function makeLeaderboard(title) {
-      const leaderboardTemplate = copyTemplateById('leaderboard-template');
-      const leaderboard = leaderboardTemplate.querySelector('.leaderboard');
-      leaderboard.innerHTML = leaderboard.innerHTML.replace(/{LEADERBOARD_TITLE}/, title);
-      return leaderboard;
-    }
-
-    function rendering(sectionClassName, leaderboard) {
-      const targetSection = document.querySelector(`.leaderboard-wrapper.${sectionClassName}`);
-      targetSection.appendChild(leaderboard);
-    }
-
-    function clearLeaderboard(sectionClassName) {
-      const targetLeaderboard = document.querySelector(`.leaderboard-wrapper.${sectionClassName} .leaderboard`);
-      if (targetLeaderboard)
-        targetLeaderboard.remove();
-    }
-
-    function renderLeaderboardForDonation(sectionClassName, leaderboardTitle, rankingRecords) {
-      const leaderboard = makeLeaderboard(leaderboardTitle);
-
-      if (rankingRecords.length) {
-        drawLeaderboardRecord(leaderboard, rankingRecords, makeTopPlayerDonationRow, makePlayerDonationRow);
-      } else {
-        // 데이터가 없을 경우
-        // 데이터 없을 경우
-        leaderboard.querySelector('.top-3').innerHTML = `
-          <div class="empty" style="width: 100%;">데이터 집계중</div>
-        `;
-      }
-
-      rendering(sectionClassName, leaderboard);
-    }
-
-    function renderLeaderboardForLeague(sectionClassName, leaderboardTitle, rankingRecords) {
-      clearLeaderboard(sectionClassName);
-
-      const leaderboard = makeLeaderboard(leaderboardTitle);
-
-      if (rankingRecords.length) {
-        drawLeaderboardRecord(leaderboard, rankingRecords, makeTopPlayerLeagueRow, makePlayerLeagueRow);
-      } else {
-        // 데이터 없을 경우
-        leaderboard.querySelector('.top-3').innerHTML = `
-          <div class="empty" style="width: 100%;">아쉽게도 없습니다.</div>
-        `;
-      }
-
-      rendering(sectionClassName, leaderboard);
-    }
-
-    function renderLeaderboardForClanWar(sectionClassName, leaderboardTitle, rankingRecords) {
-      clearLeaderboard(sectionClassName);
-
-      const leaderboard = makeLeaderboard(leaderboardTitle);
-
-      if (rankingRecords.length) {
-        drawLeaderboardRecord(leaderboard, rankingRecords, makeTopPlayerClanWarRow, makePlayerClanWarRow);
-      } else {
-        // 데이터 없을 경우
-        // 데이터 없을 경우
-        leaderboard.querySelector('.top-3').innerHTML = `
-          <div class="empty" style="width: 100%;">클랜전 기록이 없습니다.</div>
-        `;
-      }
-
-      rendering(sectionClassName, leaderboard);
-    }
-
-    async function fetchRaidCurrentSeason() {
-      const targetClassName = 'raid-current-season';
-      const leaderboardTitle = "현재 시즌 순위";
-      const displayIcon = "icon icon-clan-capital";
-      showLoading(targetClassName);
-      const rankings = await fetchRankingRaidCurrentSeason();
-      renderLeaderboard(targetClassName, leaderboardTitle, rankings, displayIcon);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchRaidAverageSeason() {
-      const targetClassName = 'raid-average-season';
-      const leaderboardTitle = "지난 3주 평균 순위";
-      const displayIcon = "icon icon-clan-capital";
-      showLoading(targetClassName);
-      const rankings = await fetchRankingRaidAverageSeason();
-      renderLeaderboard(targetClassName, leaderboardTitle, rankings, displayIcon);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchCurrentTrophies() {
-      const targetClassName = 'legend-trophies';
-      const leaderboardTitle = "전설 트로피 순위";
-      const displayIcon = "icon trophies";
-      showLoading(targetClassName);
-      const rankings = await fetchRankingPlayerTrophies();
-      renderLeaderboard(targetClassName, leaderboardTitle, rankings, displayIcon);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchCurrentTierTrophies() {
-      const targetClassName = 'tier-trophies';
-      const leaderboardTitle = "티어 트로피 순위";
-      const displayIcon = "icon trophies";
-      showLoading(targetClassName);
-      const rankings = await fetchRankingTierPlayerTrophies();
-      renderLeaderboard(targetClassName, leaderboardTitle, rankings, displayIcon);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchCurrentDonations() {
-      const targetClassName = 'donations';
-      const leaderboardTitle = "현재 지원왕";
-      showLoading(targetClassName);
-      const rankings = await fetchRankingPlayerDonations();
-      renderLeaderboardForDonation(targetClassName, leaderboardTitle, rankings);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchCurrentDonationsReceived() {
-      const targetClassName = 'donations-received';
-      const leaderboardTitle = "현재 수혜왕";
-      const displayIcon = "icon icon-caret-up color-blue";
-      showLoading(targetClassName);
-      const rankings = await fetchRankingPlayerDonationsReceived();
-      renderLeaderboard(targetClassName, leaderboardTitle, rankings, displayIcon);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchThisMonthClanWarStars(clanTag) {
-      const baseMonth = dayjs();
-      const targetClassName = 'this-month-clan-war-stars';
-      showLoading(targetClassName);
-      const rankings = await fetchRankingClanWarStars(baseMonth.valueOf(), clanTag);
-
-      const leaderboardTitle = `[${formatYYM(baseMonth)}] 완파 순위`;
-      renderLeaderboardForClanWar(targetClassName, leaderboardTitle, rankings);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchLastMonthClanWarStars(clanTag) {
-      const baseMonth = dayjs().add(-1, 'month');
-      const targetClassName = 'last-month-clan-war-stars';
-      showLoading(targetClassName);
-      const rankings = await fetchRankingClanWarStars(baseMonth.valueOf(), clanTag);
-
-      const leaderboardTitle = `[${formatYYM(baseMonth)}] 완파 순위`;
-      renderLeaderboardForClanWar(targetClassName, leaderboardTitle, rankings);
-      hideLoading(targetClassName);
-    }
-
-    function getTargetElement(targetClassName) {
-      return document.querySelector(`.${targetClassName}`);
-    }
-
-    function renderLeagueWarClans(targetClassName, rankings) {
-      // 리그전 완파클랜원이 존재하는 클랜 Set 획득
-      const clans = rankings.map(data => convertClanInfo(data)).sort((a, b) => a.order - b.order);
-      const clanMap = new Map();
-      clans.forEach(clan => clanMap.set(clan.tag, clan));
-
-      renderClans(Array.from(clanMap.values()), 'league', targetClassName);
-
-      function convertClanInfo(data) {
-        return {
-          tag:data.clanTag,
-          name:data.clanName,
-          order:data.clanOrder
-        }
-      }
-    }
-
-    async function fetchThisMonthClanLeagueWar(tag) {
-      let clanTag = tag;
-      if (clanTag === 'all') clanTag = '';
-
-      const baseMonth = dayjs();
-      const targetClassName = 'this-month-league-war';
-      showLoading(targetClassName);
-      const rankings = await fetchRankingClanLeagueWarStars(baseMonth.valueOf(), clanTag, 'ALL', true);
-
-      if (clanTag === '') {
-        // 리그전 완파 클랜원이 존재하는 클랜 목록 표기
-        renderLeagueWarClans(targetClassName, rankings);
-      }
-
-      const leaderboardTitle = `[${formatYYM(baseMonth)}] 완파 클랜원 (총: ${rankings.length} 명)`;
-      renderLeaderboardForLeague(targetClassName, leaderboardTitle, rankings);
-      hideLoading(targetClassName);
-    }
-
-    async function fetchLastMonthClanLeagueWar(tag) {
-      let clanTag = tag;
-      if (clanTag === 'all') clanTag = '';
-
-      const baseMonth = dayjs().add(-1, 'month');
-      const targetClassName = 'last-month-league-war';
-      showLoading(targetClassName);
-
-      const rankings = await fetchRankingClanLeagueWarStars(baseMonth.valueOf(), clanTag, 'ALL', true);
-
-      if (clanTag === '') {
-        // 리그전 완파 클랜원이 존재하는 클랜 목록 표기
-        renderLeagueWarClans(targetClassName, rankings);
-      }
-
-      const leaderboardTitle = `[${formatYYM(baseMonth)}] 완파 클랜원 (총: ${rankings.length} 명)`;
-      renderLeaderboardForLeague(targetClassName, leaderboardTitle, rankings);
-      hideLoading(targetClassName);
-    }
-
-    function renderClan(clan, type = 'clan', targetClassRootName) {
-      const { tag, name } = clan;
-      const radioItem = getRadioItemTemplateByType();
-      const radio = radioItem.querySelector('.radio.item');
-
-      radio.innerHTML = radio.innerHTML
-                             .replace(/{TYPE}/, targetClassRootName)
-                             .replace(/{CLAN_TAG}/, tag)
-                             .replace(/{CLAN_NAME}/, name);
-
-      if (type === 'league') {
-        // add click event
-        const radioButton = radio.querySelector('input[type="radio"]');
-        radioButton.onclick = () => targetClassRootName.startsWith('this') ? fetchThisMonthClanLeagueWar(tag) : fetchLastMonthClanLeagueWar(tag);
-      }
-
-      const radioInputs = getRadioInputsByType(targetClassRootName);
-      radioInputs.appendChild(radio);
-
-      function getRadioItemTemplateByType() {
-        if (type === 'clan')
-          return copyTemplateById('clan-war-radio-item-template');
-
-        return copyTemplateById('league-war-radio-item-template');
-      }
-    }
-
-    function getRadioInputsByType(targetClassRootName) {
-      return document.querySelector(`.${targetClassRootName} .radio-inputs`);
-    }
-
-    function renderClans(clans, type, targetClassRootName) {
-      const target = getRadioInputsByType(targetClassRootName);
-      if (target.children.length > 1) return; // 초기 구성 완료된 경우 더이상 그리지 않음
-      for(const clan of clans) {
-        renderClan(clan, type, targetClassRootName);
-      }
-    }
-
-    async function fetchClanWarStars(type) {
-      let clanTag = type;
-      if (clanTag === 'all') clanTag = '';
-      fetchThisMonthClanWarStars(clanTag);
-      fetchLastMonthClanWarStars(clanTag);
-    }
-
-    function displaySections(targetClassName) {
-      const flipCards = document.querySelector('.flip-cards');
-      const sections = flipCards.querySelectorAll('.section-wrapper.sections');
-      sections.forEach(section => section.classList.add('display-none'));
-
-      if (targetClassName === 'all') {
-        sections.forEach(section => section.classList.remove('display-none'));
+    // 늦게 도착한 이전 요청이 화면을 덮지 않도록 마지막 요청만 표시
+    const requests = new Map();
+    async function renderRanking(tab, ranking) {
+      const target = document.querySelector(`[data-tab=${tab}] .ranking`);
+      requests.set(tab, ranking);
+      target.replaceChildren(createElement('div', 'empty-message loading-text', '불러오는 중'));
+
+      const players = await ranking.load() ?? [];
+      if (requests.get(tab) !== ranking) return;
+
+      if (!players.length) {
+        target.replaceChildren(createElement('div', 'empty-message', ranking.emptyMessage ?? '아직 기록이 없습니다'));
         return;
       }
 
-      const targetSection = flipCards.querySelector(`.${targetClassName}`);
-      if (targetSection) {
-        targetSection.classList.remove('display-none');
+      const entries = players.map((player, index) => createEntry(player, index + 1, ranking));
+      const podium = createElement('div', `podium ${ranking.hasLeague ? '' : 'compact'}`);
+      podium.append(...entries.slice(0, 3));
+      target.replaceChildren(createElement('p', 'note', ranking.note), podium);
+
+      if (entries.length > 3) {
+        const list = createElement('div', 'rank-list panel');
+        list.append(...entries.slice(3));
+        target.appendChild(list);
       }
     }
 
-    function swipeSection() {
-      const flipCards = document.querySelector('.flip-cards');
-      const swipeSection = document.querySelector('.section-wrapper.swipe:last-child');
-      flipCards.prepend(swipeSection);
+    // 월·클랜 선택이 있는 순위 (클랜전, 리그전)
+    function initMonthlyTab(tab, clans, createRanking) {
+      const thisMonth = dayjs().startOf('month');
+      const months = [thisMonth, thisMonth.subtract(1, 'month')];
+      const condition = { month: months[0].valueOf(), clanTag: '' };
+      const update = (values) => renderRanking(tab, createRanking(...Object.values(Object.assign(condition, values))));
+
+      const filters = document.querySelector(`[data-tab=${tab}] .filters`);
+      filters.appendChild(createSegment(`${tab}-month`, months.map(month => [month.valueOf(), month.format('YYYY년 M월')]), month => update({ month })));
+      if (clans.length > 1) {
+        filters.appendChild(createSegment(`${tab}-clan`, [ ['', '전체'], ...clans.map(({ tag, name }) => [tag, name]) ], clanTag => update({ clanTag })));
+      }
+      update({});
     }
 
+    const initTabs = {
+      personal: () => {
+        const segment = createSegment('personal-type', [ ['league', '리그'], ['attack', '공격'] ],
+                                      type => renderRanking('personal', personalRankings[type]));
+        document.querySelector('[data-tab=personal] .filters').appendChild(segment);
+        renderRanking('personal', personalRankings.league);
+      },
+      raid: () => {
+        const segment = createSegment('raid-type', [ ['current', '최근 시즌'], ['average', '3주 평균'] ], type => renderRanking('raid', raidRankings[type]));
+        document.querySelector('[data-tab=raid] .filters').appendChild(segment);
+        renderRanking('raid', raidRankings.current);
+      },
+      war: async () => initMonthlyTab('war', await fetchWarClans('none') ?? [], warRanking),
+      league: async () => initMonthlyTab('league', await fetchWarClans('league') ?? [], leagueWarRanking),
+    };
 
-    function intervalSwipeSection() {
-      setInterval(() => {
-        swipeSection();
-      }, 5000)
-    }
-
-    let leagueMap = {}
-    async function loadLeagues() {
-      // 리그 목록 조회
-      const leagues = await fetchLeagues();
-      leagues.map(league => {
-        leagueMap[league.id] = league;
-      });
+    // 탭을 처음 열 때만 조회한다
+    function showTab(tab) {
+      document.querySelectorAll('[data-tab]').forEach(element => element.hidden = element.dataset.tab !== tab);
+      const init = initTabs[tab];
+      delete initTabs[tab];
+      init?.();
     }
 
     window.onload = async () => {
-      //리그 정보
-      await loadLeagues();
-
-      //개인 기록 부문
-      fetchCurrentTrophies();
-      fetchCurrentTierTrophies();
-      fetchCurrentDonations();
-      fetchCurrentDonationsReceived();
-
-      //클랜전 부문
-      const warClans = await fetchWarClans('none');
-      await renderClans(warClans, 'clan', 'clan-war');
-      fetchClanWarStars('all');
-
-      //리그전 부문
-      fetchThisMonthClanLeagueWar('all');
-      fetchLastMonthClanLeagueWar('all');
-
-      //습격전 부문
-      fetchRaidCurrentSeason();
-      fetchRaidAverageSeason();
-
-      // 각 부문 순서 변경
-      //intervalSwipeSection();
+      const players = await fetchAllPlayersSummary() ?? [];
+      leagues = new Map(players.filter(({ league }) => league).map(({ tag, league }) => [tag, league]));
+      showTab(document.querySelector('.tabs input:checked').value);
     }
   </script>
-
-  <title>명예의전당</title>
 </head>
-<body>
-    <div class="title hall-of-fame" onclick="renderPage('/hall-of-fame'); return false;">
-      <i class="fa-solid fa-trophy"></i>
-      명예의전당
-      <i class="fa-solid fa-medal"></i>
+<body class="theme-dark">
+<div class="page fame-page">
+  <header class="page-header">
+    <a class="back" href="/">홈</a>
+    <h1>명예의전당</h1>
+    <button class="info-button" type="button" popovertarget="data-info" aria-label="갱신 주기 안내">i</button>
+    <div id="data-info" class="data-info" popover>
+      <strong>갱신 주기</strong>
+      <dl>
+        <div><dt>개인 · 리그</dt><dd>5분마다</dd></div>
+        <div><dt>개인 · 공격</dt><dd>1시간마다</dd></div>
+        <div><dt>습격전</dt><dd>습격전 화면을 열 때, 종료 후</dd></div>
+        <div><dt>클랜전 · 리그전</dt><dd>10분마다</dd></div>
+      </dl>
     </div>
+  </header>
 
-    <div class="support-area">
-      <div class="section-filter radio-inputs">
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displaySections('all'); return false;" checked>
-          <span class="name">전체</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displaySections('player'); return false;">
-          <span class="name">개인</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displaySections('volunteer'); return false;">
-          <span class="name">지원</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displaySections('capital'); return false;">
-          <span class="name">습격전</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displaySections('clan-war'); return false;">
-          <span class="name">클랜전</span>
-        </label>
-        <label class="radio item">
-          <input type="radio" name="radio-league" onchange="displaySections('league-war'); return false;">
-          <span class="name">리그전</span>
-        </label>
-      </div>
-    </div>
+  <div class="segment tabs">
+    <label><input type="radio" name="tab" value="personal" checked onchange="showTab(this.value);"><span>개인</span></label>
+    <label><input type="radio" name="tab" value="raid" onchange="showTab(this.value);"><span>습격전</span></label>
+    <label><input type="radio" name="tab" value="war" onchange="showTab(this.value);"><span>클랜전</span></label>
+    <label><input type="radio" name="tab" value="league" onchange="showTab(this.value);"><span>리그전</span></label>
+  </div>
 
-    <div class="flip-cards">
-
-      <div class="section-wrapper sections player swipe">
-
-        <div class="section-title">개인 부문</div>
-
-        <div class="section-contents">
-
-          <div class="section leaderboard-wrapper legend-trophies">
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-          <div class="section leaderboard-wrapper tier-trophies">
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-      <div class="section-wrapper sections volunteer swipe">
-
-        <div class="section-title">지원 부문</div>
-
-        <div class="section-contents">
-
-          <div class="section leaderboard-wrapper donations">
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-          <div class="section leaderboard-wrapper donations-received">
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-      <div class="section-wrapper sections capital swipe">
-
-        <div class="section-title">습격전 부문</div>
-
-        <div class="section-contents">
-
-          <div class="section leaderboard-wrapper raid-current-season">
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-          <div class="section leaderboard-wrapper raid-average-season">
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-      <div class="section-wrapper sections clan-war swipe">
-
-        <div class="section-wrapper">
-          <div class="section-title">클랜전 부문</div>
-          <div class="support-area">
-            <div class="clan-list radio-inputs">
-              <label class="radio item">
-                <input type="radio" name="clan-war-radio-clan" onchange="fetchClanWarStars('all'); return false;" checked>
-                <span class="name">전체</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="section-contents">
-
-            <div class="section leaderboard-wrapper this-month-clan-war-stars">
-              <div class="loader-circle display-none">
-                <div class="bar1"></div>
-                <div class="bar2"></div>
-                <div class="bar3"></div>
-                <div class="bar4"></div>
-                <div class="bar5"></div>
-                <div class="bar6"></div>
-                <div class="bar7"></div>
-                <div class="bar8"></div>
-                <div class="bar9"></div>
-                <div class="bar10"></div>
-                <div class="bar11"></div>
-                <div class="bar12"></div>
-              </div>
-            </div>
-
-            <div class="section leaderboard-wrapper last-month-clan-war-stars">
-              <div class="loader-circle display-none">
-                <div class="bar1"></div>
-                <div class="bar2"></div>
-                <div class="bar3"></div>
-                <div class="bar4"></div>
-                <div class="bar5"></div>
-                <div class="bar6"></div>
-                <div class="bar7"></div>
-                <div class="bar8"></div>
-                <div class="bar9"></div>
-                <div class="bar10"></div>
-                <div class="bar11"></div>
-                <div class="bar12"></div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-      </div>
-
-      <div class="section-wrapper sections league-war swipe">
-
-        <div class="section-title">리그전 부문</div>
-
-        <div class="section-contents">
-
-          <div class="section leaderboard-wrapper this-month-league-war">
-            <div class="support-area">
-              <div class="league-clan-list radio-inputs">
-                <label class="radio item">
-                  <input type="radio" name="this-month-league-war-radio-clan" onchange="fetchThisMonthClanLeagueWar('all'); return false;" checked>
-                  <span class="name">전체</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-          <div class="section leaderboard-wrapper last-month-league-war">
-            <div class="support-area">
-              <div class="league-clan-list radio-inputs">
-                <label class="radio item">
-                  <input type="radio" name="last-month-league-war-radio-clan" onchange="fetchLastMonthClanLeagueWar('all'); return false;" checked>
-                  <span class="name">전체</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="loader-circle display-none">
-              <div class="bar1"></div>
-              <div class="bar2"></div>
-              <div class="bar3"></div>
-              <div class="bar4"></div>
-              <div class="bar5"></div>
-              <div class="bar6"></div>
-              <div class="bar7"></div>
-              <div class="bar8"></div>
-              <div class="bar9"></div>
-              <div class="bar10"></div>
-              <div class="bar11"></div>
-              <div class="bar12"></div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
+  <section data-tab="personal"><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
+  <section data-tab="raid" hidden><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
+  <section data-tab="war" hidden><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
+  <section data-tab="league" hidden><div class="filters"></div><div class="ranking"><div class="empty-message loading-text">불러오는 중</div></div></section>
+</div>
 </body>
-<template id="ranking-row-template">
-  <tr class="table-tr">
-    <td class="table-td rank">{RANK}</td>
-    <td class="table-td name">{NAME}</td>
-    <td class="table-td"><div class="td-wrap"><div class="{ICON_CLASS_NAME}"></div>{SCORE}</div></td>
-  </tr>
-</template>
-<template id="ranking-clan-war-row-template">
-  <tr class="table-tr">
-    <td class="table-td rank">{RANK}</td>
-    <td class="table-td name"><div class="td-wrap flex-colum">{NAME}<div class="chip bg-green">{CLAN_NAME}</div></div></td>
-    <td class="table-td"><i class="fa-solid fa-star"></i>{SCORE}</td>
-    <td class="table-td"><div class="td-wrap"><div class="icon-damage"></div>{DESTRUCTION_PERCENTAGE} %</div><div class="td-wrap"><div class="icon-clock"></div>{DURATION}</div></td>
-  </tr>
-</template>
-<template id="ranking-clan-war-empty-row-template">
-  <tr class="table-tr">
-    <td class="table-td empty" colspan="4">데이터 수집중</td>
-  </tr>
-</template>
-<template id="ranking-first-place-template">
-  <i class="fa-solid fa-medal first-place"></i>
-</template>
-<template id="ranking-second-place-template">
-  <i class="fa-solid fa-medal second-place"></i>
-</template>
-<template id="ranking-third-place-template">
-  <i class="fa-solid fa-medal third-place"></i>
-</template>
-<template id="clan-war-radio-item-template">
-  <label class="radio item">
-    <input type="radio" name="{TYPE}-radio-clan" onchange="fetchClanWarStars('{CLAN_TAG}'); return false;">
-    <span class="name">{CLAN_NAME}</span>
-  </label>
-</template>
-<template id="league-war-radio-item-template">
-  <label class="radio item">
-    <input type="radio" name="{TYPE}-radio-clan">
-    <span class="name">{CLAN_NAME}</span>
-  </label>
-</template>
-
-
-<template id="leaderboard-template">
-
-  <div class="leaderboard">
-    <h2 class="leaderboard-title">{LEADERBOARD_TITLE}</h2>
-    <div class="top-3"></div>
-    <ul class="other-players"></ul>
-  </div>
-
-</template>
-<template id="leaderboard-top-player-template">
-  <div class="player">
-    <div class="avatar">
-      <img class="display-none league-icon" src="" alt="">
-      <div class="town-hall th{USER_HALL_LEVEL}"></div>
-    </div>
-    <div class="details">
-      <span class="name">{NAME}</span>
-    </div>
-    <div class="score"><div class="{ICON_CLASS_NAME}"></div>{SCORE}</div>
-  </div>
-</template>
-<template id="leaderboard-player-template">
-  <li class="player">
-    <div class="score mr-20">
-      <img class="display-none league-icon" src="" alt="">
-      <div class="base-icon {ICON_CLASS_NAME}"></div><span class="ml-5">{SCORE}</span>
-    </div>
-    <span class="name">{NAME}</span>
-  </li>
-</template>
-<template id="leaderboard-top-player-donation-template">
-  <div class="player">
-    <div class="avatar">
-      <div class="town-hall th{USER_HALL_LEVEL}"></div>
-    </div>
-    <div class="details">
-      <span class="name">{NAME}</span>
-    </div>
-    <div class="info">
-      <div class="score"><div class="icon Barbarian"></div>{TROOP_COUNT}</div>
-      <div class="score column">
-        <div class="percentages">
-          <div class="score"><div class="icon LightningSpell"></div>{SPELL_COUNT}</div>
-        </div>
-        <div class="durations">
-          <div class="score"><div class="icon WallWrecker"></div>{SIEGE_COUNT}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-<template id="leaderboard-player-donation-template">
-  <li class="player with-row">
-    <div class="row">
-      <span class="rank">{RANK}th</span>
-      <span class="name">{NAME}</span>
-    </div>
-    <div class="row">
-      <div class="score"><div class="icon Barbarian"></div>{TROOP_COUNT}</div>
-      <div class="score"><div class="score icon LightningSpell"></div>{SPELL_COUNT}</div>
-      <div class="score"><div class="score icon WallWrecker"></div>{SIEGE_COUNT}</div>
-    </div>
-  </li>
-</template>
-<template id="leaderboard-top-player-clan-war-template">
-  <div class="player">
-    <div class="avatar">
-      <div class="town-hall th{USER_HALL_LEVEL}"></div>
-    </div>
-    <div class="details">
-      <span class="name">{NAME}</span>
-    </div>
-    <div class="info">
-      <div class="score"><i class="icon fa-solid fa-star"></i>{STARS}</div>
-      <div class="score column">
-        <div class="percentages">
-          <div class="score"><div class="icon icon-damage"></div>{PERCENTAGES} %</div>
-        </div>
-        <div class="durations">
-          <div class="score"><div class="icon icon-clock"></div>{DURATION}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-<template id="leaderboard-player-clan-war-template">
-  <li class="player with-row">
-    <div class="row">
-      <span class="rank">{RANK}th</span>
-      <span class="name">{NAME}</span>
-    </div>
-    <div class="row">
-      <div class="score"><i class="icon fa-solid fa-star"></i>{STARS}</div>
-      <div class="score"><div class="score icon icon-damage"></div>{PERCENTAGES} %</div>
-      <div class="score"><div class="score icon icon-clock"></div>{DURATION}</div>
-    </div>
-  </li>
-</template>
-<template id="leaderboard-top-player-league-template">
-  <div class="player">
-    <div class="avatar">
-      <div class="town-hall th{USER_HALL_LEVEL}"></div>
-    </div>
-    <div class="details">
-      <span class="name">{NAME}</span>
-    </div>
-    <div class="score"><div class="icon icon-clock"></div>{DURATION}</div>
-  </div>
-</template>
-<template id="leaderboard-player-league-template">
-  <li class="player">
-    <span class="rank">{RANK}th</span>
-    <span class="name">{NAME}</span>
-    <div class="score"><div class="icon icon-clock"></div>{DURATION}</div>
-  </li>
-</template>
 </html>

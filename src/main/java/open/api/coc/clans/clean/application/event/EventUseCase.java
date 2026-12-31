@@ -1,12 +1,9 @@
 package open.api.coc.clans.clean.application.event;
 
-import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import open.api.coc.clans.clean.application.event.mapper.EventUseCaseMapper;
-import open.api.coc.clans.clean.domain.event.exception.EventTeamLegendNotExistsException;
 import open.api.coc.clans.clean.domain.event.model.EventTeam;
 import open.api.coc.clans.clean.domain.event.model.EventTeamLegend;
 import open.api.coc.clans.clean.domain.event.model.EventTeamMember;
@@ -31,13 +28,8 @@ public class EventUseCase {
 
     @Transactional(readOnly = true)
     public EventTeamLegendResponse getLatestTeamLegend() {
-        LocalDateTime startDate = eventTeamLegendService.findLatestStartDate();
-        if (startDate == null) {
-            throw new EventTeamLegendNotExistsException();
-        }
-
         // 최신 팀 전설내기 이벤트 정보를 조회한다.
-        EventTeamLegend teamLegend = eventTeamLegendService.findLatestTeamLegend(startDate);
+        EventTeamLegend teamLegend = eventTeamLegendService.findLatestTeamLegend();
 
         // 응답한다.
         return useCaseMapper.toEventTeamLegendResponse(teamLegend);
@@ -45,31 +37,18 @@ public class EventUseCase {
 
     @Transactional
     public void processForTeamLegendRecord() {
-        LocalDateTime startDate = eventTeamLegendService.findLatestStartDate();
-        if (startDate == null) {
-            return;
-        }
-
         // 최신 팀 전설내기 이벤트 정보를 조회한다.
-        EventTeamLegend teamLegend = eventTeamLegendService.findLatestTeamLegend(startDate);
+        EventTeamLegend teamLegend = eventTeamLegendService.findLatestTeamLegend();
 
         // 이미 종료된 이벤트인 경우 종료
         if (teamLegend.isFinish()) return;
-
-        // 이벤트 시작일이 되지 않은 경우
-        if (teamLegend.isNotStartDate()) return;
-
-        // 이벤트 시작일시가 지났으나 진행중 상태가 아닌 경우
-        if (teamLegend.isNotStarted()) {
-            teamLegend.start();
-        }
 
         // 이벤트 데이터를 현행화한다.
         processSyncAllTeamMembers(teamLegend);
 
         // 종료일시가 지난경우 이벤트 상태 종료 처리.
         if (teamLegend.isPassedEndDate()) {
-            teamLegend.finish();
+            teamLegend.finishEvent();
         }
 
         // 이벤트 저장
@@ -86,7 +65,7 @@ public class EventUseCase {
         for (EventTeamMember member : allTeamMembers) {
             try {
                 PlayerResponse playerResponse = playersService.findPlayerBy(member.getTag());
-                member.refreshInfo(playerResponse.getName(), playerResponse.getTrophies(), playerResponse.getTownHallLevel());
+                member.refreshInfo(playerResponse.getName(), playerResponse.getTrophies());
             } catch (Exception e) {
                 log.error("%s (%s) 정보 동기화 실패".formatted(member.getName(), member.getTag()), e);
             }
@@ -105,9 +84,6 @@ public class EventUseCase {
 
         // 참여 팀 아이디 목록을 구한다.
         List<Long> teamIds = eventTeamLegend.getTeams().stream().map(EventTeam::getId).toList();
-
-        // 배정된 팀이 없는 경우
-        if (teamIds.isEmpty()) { return Collections.emptyList(); }
 
         // 참여팀의 일별 결과를 조회한다.
         return eventTeamLegendService.findAllTeamLegendDailyRankingsByIds(teamIds);

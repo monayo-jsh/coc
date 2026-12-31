@@ -12,6 +12,8 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ClanCurrentWarLeagueGroup {
 
+    private static final String GROUP_NOT_FOUND = "groupNotFound"; // COC API 의 리그 그룹 상태값
+
     private String state;
 
     @Setter
@@ -28,6 +30,21 @@ public class ClanCurrentWarLeagueGroup {
     @JsonIgnore
     public boolean isWarNotEnded() {
         return !isWarEnded();
+    }
+
+    @JsonIgnore
+    public boolean isGroupNotFound() {
+        return GROUP_NOT_FOUND.equals(state);
+    }
+
+    // 이번 시즌 리그전에 참가하지 않은 클랜
+    public static ClanCurrentWarLeagueGroup groupNotFound(String season) {
+        ClanCurrentWarLeagueGroup group = new ClanCurrentWarLeagueGroup();
+        group.state = GROUP_NOT_FOUND;
+        group.season = season;
+        group.clans = List.of();
+        group.rounds = List.of();
+        return group;
     }
 
     @JsonIgnore

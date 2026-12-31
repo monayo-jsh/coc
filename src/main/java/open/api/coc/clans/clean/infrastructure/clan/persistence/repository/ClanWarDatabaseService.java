@@ -28,11 +28,6 @@ public class ClanWarDatabaseService implements ClanWarRepository {
     }
 
     @Override
-    public Optional<ClanWarEntity> findByClanTagAndPreparationStartTime(String clanTag, LocalDateTime preparationStartTime) {
-        return queryRepository.findByClanTagAndPreparationStartTime(clanTag, preparationStartTime);
-    }
-
-    @Override
     public List<ClanWarDTO> findAllDTOByStartTime(LocalDateTime from, LocalDateTime to) {
         return queryRepository.findAllDTOByStartTime(from, to);
     }
@@ -43,8 +38,8 @@ public class ClanWarDatabaseService implements ClanWarRepository {
     }
 
     @Override
-    public Optional<ClanWarDTO> findDTOWithAllByClanTagAndPreparationStartTime(String clanTag, LocalDateTime preparationStartTime) {
-        return queryRepository.findDTOByClanTagAndPreparationStartTime(clanTag, preparationStartTime).map(this::fetchMemberDTOs);
+    public Optional<ClanWarDTO> findDTOWithAllByClanTagAndStartTime(String clanTag, LocalDateTime startTime) {
+        return queryRepository.findDTOByClanTagAndStartTime(clanTag, startTime).map(this::fetchMemberDTOs);
     }
 
     private ClanWarDTO fetchMemberDTOs(ClanWarDTO clanWar) {

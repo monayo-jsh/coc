@@ -8,7 +8,7 @@ import open.api.coc.clans.clean.domain.player.exception.PlayerAlreadyExistsExcep
 import open.api.coc.clans.clean.domain.player.exception.PlayerNotFoundException;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
 import open.api.coc.clans.clean.domain.player.model.Player;
-import open.api.coc.clans.clean.domain.player.model.dto.LeagueDistributionDTO;
+import open.api.coc.clans.clean.domain.player.model.UpgradeProgress;
 import open.api.coc.clans.clean.domain.player.model.dto.PlayerSearchQuery;
 import open.api.coc.clans.clean.domain.player.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
@@ -38,6 +38,11 @@ public class PlayerService {
     }
 
     @Transactional(readOnly = true)
+    public UpgradeProgress getUpgradeProgress(Player player) {
+        return UpgradeProgress.of(player, playerRepository.findUpgradeMaxLevels());
+    }
+
+    @Transactional(readOnly = true)
     public List<Player> findAllPlayers(String accountType, String name) {
         PlayerSearchQuery query = PlayerSearchQuery.create(accountType, name);
         return playerRepository.findAll(query);
@@ -52,10 +57,6 @@ public class PlayerService {
     @Transactional(readOnly = true)
     public List<Player> findTrophiesRanking(Integer pageSize) {
         return playerRepository.findTrophiesRanking(pageSize);
-    }
-
-    public List<Player> findTrophiesTierRanking(Integer pageSize) {
-        return playerRepository.findTrophiesTierRanking(pageSize);
     }
 
     @Transactional(readOnly = true)
@@ -112,10 +113,5 @@ public class PlayerService {
     public Player fetchAndCreate(String playerTag) {
         Player latestPlayer = playerClient.findByTag(playerTag);
         return create(latestPlayer);
-    }
-
-    @Transactional(readOnly = true)
-    public List<LeagueDistributionDTO> findLeagueDistribution() {
-        return playerRepository.findLeagueDistribution();
     }
 }

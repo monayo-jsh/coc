@@ -2,6 +2,7 @@ package open.api.coc.clans.clean.infrastructure.player.persistence.mapper;
 
 import open.api.coc.clans.clean.infrastructure.player.external.model.PlayerTroopResponse;
 import open.api.coc.clans.clean.domain.player.model.PlayerPet;
+import open.api.coc.clans.clean.domain.player.model.PlayerUnit;
 import open.api.coc.clans.clean.domain.player.model.PlayerSiegeMachine;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerTroopsEntity;
 import org.mapstruct.Mapper;
@@ -46,5 +47,21 @@ public interface PlayerTroopsEntityMapper {
 
     // from COC API
     PlayerSiegeMachine toPlayerSiegeMachine(PlayerTroopResponse playerTroopResponse);
+
+    @Mapping(target = "id.playerTag", source = "playerTag")
+    @Mapping(target = "id.name", source = "name")
+    @Mapping(target = "levelInfo.level", source = "level")
+    @Mapping(target = "levelInfo.maxLevel", source = "maxLevel")
+    PlayerTroopsEntity toPlayerUnitEntity(PlayerUnit playerUnit);
+
+    // from Entity
+    @Mapping(target = "playerTag", source = "id.playerTag")
+    @Mapping(target = "name", source = "id.name")
+    @Mapping(target = "level", source = "levelInfo.level")
+    @Mapping(target = "maxLevel", source = "levelInfo.maxLevel")
+    PlayerUnit toPlayerUnit(PlayerTroopsEntity playerTroopsEntity);
+
+    // from COC API
+    PlayerUnit toPlayerUnit(PlayerTroopResponse playerTroopResponse);
 
 }

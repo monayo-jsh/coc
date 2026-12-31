@@ -1,6 +1,6 @@
 :root {
-    --primary-color: #000000;
-    --secondary-color: #000000;
+    --primary-color: #4EA685;
+    --secondary-color: #57B894;
     --black: #000000;
     --white: #ffffff;
     --gray: #efefef;
@@ -293,12 +293,7 @@ body {
 }
 
 /* RESPONSIVE */
-@media only screen and (max-width: 620px) {
-    .text h2 {
-        margin: .5rem;
-        font-size: 2rem;
-    }
-}
+
 @media only screen and (max-width: 425px) {
 
     .container::before,

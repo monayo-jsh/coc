@@ -20,34 +20,28 @@ public class AdminViewController {
         return "cms/Admin";
     }
 
-    /** 시즌종료일 관리 */
-    @GetMapping("/season/manager")
-    public String seasonManager() {
-        return "cms/SeasonManager";
-    }
-
-    /** 연구소 관리 */
-    @GetMapping("/laboratory/manager")
-    public String laboratoryManager() {
-        return "cms/LaboratoryManager";
-    }
-
     /** 공지 관리 */
     @GetMapping("/notice/manager")
     public String noticeManager() {
         return "cms/NoticeManager";
     }
 
-    /** 월초 일정 관리 */
-    @GetMapping("/beginning-month-plan/manager")
-    public String beginningMonthPlanManager() {
-        return "cms/BeginningMonthPlanManager";
+    /** 스케줄러 현황 */
+    @GetMapping("/scheduler")
+    public String scheduler() {
+        return "cms/Scheduler";
+    }
+
+    /** 시즌종료일 관리 */
+    @GetMapping("/season/manager")
+    public String seasonManager() {
+        return "cms/SeasonManager";
     }
 
     /** 클랜원 관리 */
     @GetMapping("/member/manager")
     public String memberManager() {
-        return "cms/MemberManager";
+        return "clan/Member"; // 클랜원 화면의 관리 모드
     }
 
     /** 지원계정 관리 */
@@ -66,12 +60,6 @@ public class AdminViewController {
     @GetMapping("/clan/war/calendar")
     public String clanWarCalendar() {
         return "cms/ClanWarCalendar";
-    }
-
-    /** 클랜전 캘린더 */
-    @GetMapping("/clan/war/participation")
-    public String clanWarParticipation() {
-        return "cms/ClanWarParticipationPlayer";
     }
 
     /** 클랜전 월 완파 현황 */

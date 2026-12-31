@@ -7,41 +7,20 @@
   <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 
   <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/links.css" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/links.css}" />
 
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/lab.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/api/lab.js}"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script>
-    async function drawEnterCode() {
-      const meta = await fetchLatestLaboratoryEnterCode();
-      if (meta) {
-        const { code } = meta;
-        const target = document.querySelector('.enter-code');
-        target.innerHTML = code;
-
-        let enterAreaTag = target.closest('.enter-area');
-        toggleDisplay(enterAreaTag);
-      }
-    }
     async function getLabLinks() {
-      const links = await fetchLaboratories();
+      const links = await fetchLabLinkAll();
       renderLinks(links);
     }
 
     function renderLinks(links) {
-      const sortedLinks = links.map(link => {
-                                  if (!link.order) {
-                                    // 정렬값이 설정되지 않은 경우 id 채번으로 설정
-                                    link.order = link.id;
-                                  }
-                                  return link;
-                                })
-                               .sort((a, b) => a.order - b.order);
-
-      for(const link of sortedLinks) {
+      for(const link of links) {
         renderLink(link);
       }
     }
@@ -61,19 +40,20 @@
     }
 
     window.onload = async () => {
-      await drawEnterCode();
       await getLabLinks();
     }
   </script>
 
-  <title>톡방 안내</title>
+  <title>연구소 링크</title>
 </head>
 <body>
   <div class="content-wrapper">
     <div class="logo"></div>
 
-    <div class="description enter-area display-none">
-      <span class="small-text">입장코드: <span class="enter-code"></span></span>
+    <div class="description">
+      새로운 연구소 개설 희망시 운영진DM 주세요
+      <br><br>
+      <span class="small-text">입장코드: 0070</span>
     </div>
 
     <div class="contents">

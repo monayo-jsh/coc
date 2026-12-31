@@ -20,4 +20,13 @@ public class RaiderRankingDTO {
     @Schema(description = "점수")
     private final Integer resourceLooted;
 
+    @Schema(description = "클랜 이름 - 여러 시즌 평균은 클랜이 바뀔 수 있어 제공하지 않음")
+    private final String clanName;
+
+    @Schema(description = "공격 횟수 - 여러 시즌 평균은 전체 합계")
+    private final Integer attacks;
+
+    @Schema(description = "전체 획득 점수")
+    private final Integer totalResourceLooted;
+
 }

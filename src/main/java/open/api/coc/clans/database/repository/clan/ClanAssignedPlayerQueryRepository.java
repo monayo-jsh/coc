@@ -4,7 +4,6 @@ import static open.api.coc.clans.clean.infrastructure.player.persistence.entity.
 import static open.api.coc.clans.database.entity.clan.QClanAssignedPlayerEntity.clanAssignedPlayerEntity;
 import static open.api.coc.clans.database.entity.clan.QClanBadgeEntity.clanBadgeEntity;
 import static open.api.coc.clans.database.entity.clan.QClanEntity.clanEntity;
-import static open.api.coc.clans.database.entity.clan.QClanLeagueAssignedPlayerEntity.clanLeagueAssignedPlayerEntity;
 
 import com.querydsl.core.types.ConstructorExpression;
 import com.querydsl.core.types.Projections;
@@ -39,10 +38,7 @@ public class ClanAssignedPlayerQueryRepository {
                                                                                                      clanAssignedPlayerEntity.id.seasonDate.as("seasonDate"),
                                                                                                      clanAssignedPlayerEntity.id.playerTag.as("playerTag"),
                                                                                                      playerEntity.name.as("playerName"),
-                                                                                                     playerEntity.trophies.as("trophies"),
-                                                                                                     playerEntity.league.as("league"),
-                                                                                                     clanAssignedPlayerEntity.clan.as("clan"),
-                                                                                                     playerEntity.clan.as("joinedClan"));
+                                                                                                     clanAssignedPlayerEntity.clan.as("clan"));
         return queryFactory.select(clanAssignedPlayerDTO)
                            .from(clanAssignedPlayerEntity)
                            .join(playerEntity).on(playerEntity.playerTag.eq(clanAssignedPlayerEntity.id.playerTag))
@@ -52,4 +48,11 @@ public class ClanAssignedPlayerQueryRepository {
                            .fetch();
     }
 
+    public long deleteBySeasonDateAndPlayerTags(String seasonDate, List<String> playerTags) {
+        return queryFactory.delete(clanAssignedPlayerEntity)
+                           .where(clanAssignedPlayerEntity.id.seasonDate.eq(seasonDate)
+                                                                              .and(clanAssignedPlayerEntity.id.playerTag.in(playerTags)))
+                           .execute();
+
+    }
 }

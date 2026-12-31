@@ -12,7 +12,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import open.api.coc.clans.clean.common.event.Events;
 import open.api.coc.clans.clean.domain.player.event.SupportPlayerChangedEvent;
-import open.api.coc.clans.clean.infrastructure.league.persistence.entity.LeagueEntity;
 import open.api.coc.clans.database.entity.common.YnType;
 import open.api.coc.external.coc.config.HeroConfig;
 import org.springframework.util.StringUtils;
@@ -55,12 +54,11 @@ public class Player {
     private List<PlayerHeroEquipment> heroEquipments; // 영웅장비 목록
 
     private List<PlayerSpell> spells; // 마법 목록
+    private List<PlayerUnit> units; // 유닛 목록
     private List<PlayerPet> pets; // 펫 목록
     private List<PlayerSiegeMachine> siegeMachines; // 시즈머신 목록
 
     private Integer clanGamePoint; // 클랜게임 포인트
-
-    private PlayerAchievementDonationInfo donationInfo; // 업적 지원 정보
 
     public boolean isJoinedClan() {
         return StringUtils.hasText(this.clanTag);
@@ -110,6 +108,7 @@ public class Player {
         changeHero(latestPlayer.getHeroes());
         changeHeroEquipments(latestPlayer.getHeroEquipments());
         changeSpells(latestPlayer.getSpells());
+        changeUnits(latestPlayer.getUnits());
         changePets(latestPlayer.getPets());
         changeSiegeMachines(latestPlayer.getSiegeMachines());
     }
@@ -129,6 +128,24 @@ public class Player {
 
             // 정보 현행화
             findOrigSiegeMachine.changeInfo(newSiegeMachine);
+        }
+    }
+
+    private void changeUnits(List<PlayerUnit> newUnits) {
+        Map<String, PlayerUnit> origUnitMap = this.units.stream()
+                                                     .collect(Collectors.toMap(PlayerUnit::getName, unit -> unit));
+
+        for(PlayerUnit newUnit : newUnits) {
+            // 기존 정보 조회
+            PlayerUnit findOrigUnit = origUnitMap.get(newUnit.getName());
+            if (findOrigUnit == null) {
+                // 기존 정보 없으면 추가
+                this.units.add(newUnit);
+                continue;
+            }
+
+            // 정보 현행화
+            findOrigUnit.changeInfo(newUnit);
         }
     }
 
@@ -234,39 +251,12 @@ public class Player {
         this.warPreference = latestPlayer.getWarPreference(); // 전쟁 선호도
     }
 
-    public boolean isRecoding(Player originPlayer) {
-        // 공격 성공 수치 다른 경우 기록
-        if (!Objects.equals(this.attackWins, originPlayer.getAttackWins())) return true;
-
-        // 방어 성공 수치 다른 경우 기록
-        if (!Objects.equals(this.defenseWins, originPlayer.getDefenseWins())) return true;
-
-        // 트로피 점수 다른 경우 기록
-        if (!Objects.equals(this.trophies, originPlayer.getTrophies())) {
-
-            // 랭킹전은 매주 초기화되어 주석
-//            if (this.trophies - originPlayer.getTrophies() > 80) {
-//                // 플레이어 트로피 값이 초기화되지 않은 상태로 넘어온 경우 기록하지 않도록 예외 처리 기준 설정
-//                return false;
-//            }
-
-            return true;
-        }
-
-        // 그 외는 기록하지 않음
-        return false;
-    }
-
     public boolean isNotInLeague() {
         return !isInLeague();
     }
 
     public void changeNickname(String nickname) {
         this.nickname = nickname;
-    }
-
-    public boolean isNotInLegend() {
-        return !LeagueEntity.isLegend(this.leagueId);
     }
 
     // 기본값 설정을 위한 빌더 객체
@@ -277,6 +267,7 @@ public class Player {
         private List<PlayerHeroEquipment> heroEquipments = new ArrayList<>(); // 영웅장비 목록
 
         private List<PlayerSpell> spells = new ArrayList<>(); // 마법 목록
+        private List<PlayerUnit> units = new ArrayList<>(); // 유닛 목록
         private List<PlayerPet> pets = new ArrayList<>(); // 펫 목록
         private List<PlayerSiegeMachine> siegeMachines = new ArrayList<>(); // 시즈머신 목록
 
@@ -303,6 +294,7 @@ public class Player {
             this.heroes.forEach(hero -> hero.assignPlayerTagIfAbsent(tag));
             this.heroEquipments.forEach(heroEquipment -> heroEquipment.assignPlayerTagIfAbsent(tag));
             this.spells.forEach(spell -> spell.assignPlayerTagIfAbsent(tag));
+            this.units.forEach(unit -> unit.assignPlayerTagIfAbsent(tag));
             this.pets.forEach(pet -> pet.assignPlayerTagIfAbsent(tag));
             this.siegeMachines.forEach(siegeMachine -> siegeMachine.assignPlayerTagIfAbsent(tag));
         }

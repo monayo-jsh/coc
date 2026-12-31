@@ -5,30 +5,25 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberLeagueRecordQuery;
-import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberNecessaryAttackCommand;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberRecordQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMissingAttackPlayerQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMissingAttackQuery;
-import open.api.coc.clans.clean.application.clan.dto.war.ClanWarParticipationRecordQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarQuery;
 import open.api.coc.clans.clean.application.clan.mapper.ClanWarUseCaseMapper;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarDTO;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarParticipantDTO;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarParticipantMissingAttackDTO;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarParticipantRecordDTO;
-import open.api.coc.clans.clean.domain.clan.model.ClanWarParticipationStatusRecordDTO;
 import open.api.coc.clans.clean.domain.clan.model.query.ClanWarMemberRecordSearchCriteria;
 import open.api.coc.clans.clean.domain.clan.model.query.ClanWarMissingAttackSearchCriteria;
-import open.api.coc.clans.clean.domain.clan.model.query.ClanWarParticipationRecordSearchCriteria;
 import open.api.coc.clans.clean.domain.clan.service.ClanWarParticipantService;
 import open.api.coc.clans.clean.domain.clan.service.ClanWarRecordService;
 import open.api.coc.clans.clean.domain.clan.service.ClanWarService;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarDetailResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberMissingAttackResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberRecordResponse;
-import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipantRecordResponse;
-import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipationStatusRecordResponse;
+import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipantResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarResponse;
 import open.api.coc.clans.database.entity.clan.ClanWarEntity;
 import org.springframework.stereotype.Service;
@@ -65,9 +60,9 @@ public class ClanWarUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<ClanWarParticipantRecordResponse> getClanWarParticipants(ClanWarMemberQuery query) {
+    public List<ClanWarParticipantResponse> getClanWarParticipants(ClanWarMemberQuery query) {
         // 클랜 전쟁 정보를 조회한다.
-        ClanWarDTO clanWar = clanWarService.findDTOWithAllByClanTagAndPreparationStartTimeOrThrow(query.clanTag(), query.preparationStartTime());
+        ClanWarDTO clanWar = clanWarService.findDTOWithAllByClanTagAndStartTimeOrThrow(query.clanTag(), query.startTime());
 
         // 필수 참석 여부 조건에 따른 참여자 목록을 조회한다.
         List<ClanWarParticipantDTO> members = clanWar.getNecessaryAttackParticipants(query.necessaryAttackYn());
@@ -84,18 +79,6 @@ public class ClanWarUseCase {
 
         // 클랜 참여자의 필수 참석 여부를 전환한다.
         clanWar.changeMemberNecessaryAttack(playerTag);
-
-        // 클랜 참여자 정보를 저장한다.
-        clanWarService.save(clanWar);
-    }
-
-    @Transactional
-    public void changeClanWarMemberNecessaryAttack(ClanWarMemberNecessaryAttackCommand command) {
-        // 클랜 도메인 조회
-        ClanWarEntity clanWar = clanWarService.findByClanTagAndPreparationStartTimeOrThrow(command.clanTag(), command.preparationStartTime());
-
-        // 클랜 참여자의 필수 참석 여부를 전환한다.
-        clanWar.changeMemberNecessaryAttack(command.playerTag());
 
         // 클랜 참여자 정보를 저장한다.
         clanWarService.save(clanWar);
@@ -171,20 +154,4 @@ public class ClanWarUseCase {
                       .map(clanWarUseCaseMapper::toClanWarMemberRecordResponse)
                       .toList();
     }
-
-    @Transactional(readOnly = true)
-    public List<ClanWarParticipationStatusRecordResponse> getClanWarParticipationRecords(ClanWarParticipationRecordQuery query) {
-        // 조회를 위한 크리테리아 획득
-        ClanWarParticipationRecordSearchCriteria criteria = query.toSearchCriteria();
-
-        // 조회
-        List<ClanWarParticipationStatusRecordDTO> participationRecords = recordService.getParticipationRecords(criteria);
-
-        // 응답
-        return participationRecords.stream()
-                                   .map(clanWarUseCaseMapper::toClanWarParticipationStatusRecordResponse)
-                                   .toList();
-    }
-
-
 }

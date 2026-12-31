@@ -14,11 +14,11 @@ public interface JpaRaiderRepository extends JpaRepository<RaiderEntity, Long> {
         value = " select raider.* "
               + " from ( "
               + " select raider_seq, tag, name, attacks, resource_looted, raid_id, "
-              + " rank() over(partition by tag order by raider_seq desc) as rank "
+              + " rank() over(partition by tag order by raider_seq desc) as raid_rank "
               + " from tb_raider "
               + " where tag = :playerTag "
               + " ) as raider "
-              + " where raider.rank <= :limit "
+              + " where raider.raid_rank <= :limit "
               + " order by raider.tag "
     )
     List<RaiderEntity> findAllByPlayerTag(String playerTag, Integer limit);
@@ -28,11 +28,11 @@ public interface JpaRaiderRepository extends JpaRepository<RaiderEntity, Long> {
         value = " select raider.* "
               + " from ( "
               + " select raider_seq, tag, name, attacks, resource_looted, raid_id, "
-              + " rank() over(partition by tag order by raider_seq desc) as rank "
+              + " rank() over(partition by tag order by raider_seq desc) as raid_rank "
               + " from tb_raider "
               + " where name like CONCAT(:playerName, '%') "
               + " ) as raider "
-              + " where raider.rank <= :limit "
+              + " where raider.raid_rank <= :limit "
               + " order by raider.tag "
     )
     List<RaiderEntity> findAllByPlayerName(String playerName, Integer limit);

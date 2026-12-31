@@ -1,7 +1,6 @@
 package open.api.coc.clans.clean.application.player;
 
 
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -21,27 +20,18 @@ import open.api.coc.clans.clean.domain.league.model.League;
 import open.api.coc.clans.clean.domain.league.service.LeagueService;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
 import open.api.coc.clans.clean.domain.player.model.Player;
-import open.api.coc.clans.clean.domain.player.model.PlayerRecordHistory;
-import open.api.coc.clans.clean.domain.player.model.dto.LeagueDistributionDTO;
-import open.api.coc.clans.clean.domain.player.model.dto.PlayerDonationDTO;
-import open.api.coc.clans.clean.domain.player.model.dto.PlayerDonationReceiveDTO;
-import open.api.coc.clans.clean.domain.player.model.dto.PlayerLegendRecordTargetDTO;
+import open.api.coc.clans.clean.domain.player.model.UpgradeProgress;
 import open.api.coc.clans.clean.domain.player.model.dto.RankingHeroEquipmentDTO;
-import open.api.coc.clans.clean.domain.player.service.PlayerDonationService;
-import open.api.coc.clans.clean.domain.player.service.PlayerLegendRecordService;
+import open.api.coc.clans.clean.domain.player.service.PlayerBattleLogService;
 import open.api.coc.clans.clean.domain.player.service.PlayerRankingService;
 import open.api.coc.clans.clean.domain.player.service.PlayerService;
 import open.api.coc.clans.clean.domain.player.service.PlayerSupportService;
 import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
-import open.api.coc.clans.clean.presentation.player.dto.LeagueDistributionResponse;
-import open.api.coc.clans.clean.presentation.player.dto.PlayerLegendRecordResponse;
 import open.api.coc.clans.clean.presentation.player.dto.PlayerResponse;
-import open.api.coc.clans.clean.presentation.player.dto.RankingHallOfFameDonationResponse;
+import open.api.coc.clans.clean.presentation.player.dto.RankingAttackResponse;
 import open.api.coc.clans.clean.presentation.player.dto.RankingHeroEquipmentResponse;
 import open.api.coc.clans.common.config.HallOfFameConfig;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -58,8 +48,7 @@ public class PlayerUseCase {
     private final PlayerRankingService rankingService;
 
     private final ClanGameService clanGameService;
-    private final PlayerLegendRecordService legendRecordService;
-    private final PlayerDonationService playerDonationService;
+    private final PlayerBattleLogService battleLogService;
 
     private final ClanRegistrationService clanService;
     private final ClanAssignService clanAssignService;
@@ -108,7 +97,7 @@ public class PlayerUseCase {
             league = leagueMap.get(player.getLeagueId());
         }
 
-        return playerUseCaseMapper.toPlayerResponse(player, clan, league);
+        return playerUseCaseMapper.toPlayerResponse(player, clan, league, null);
     }
 
     @Transactional(readOnly = true)
@@ -123,10 +112,14 @@ public class PlayerUseCase {
         Player player = playerService.findByIdOrThrow(playerTag);
 
         // 응답한다.
-        return mapToPlayerResponse(player);
+        return mapToPlayerResponse(player, playerService.getUpgradeProgress(player));
     }
 
     private PlayerResponse mapToPlayerResponse(Player player) {
+        return mapToPlayerResponse(player, null);
+    }
+
+    private PlayerResponse mapToPlayerResponse(Player player, UpgradeProgress upgradeProgress) {
         // 플레이어 클랜 정보를 조회한다.
         Clan clan = null;
         if (player.isJoinedClan()) {
@@ -142,7 +135,7 @@ public class PlayerUseCase {
             league = leagueService.findById(player.getLeagueId());
         }
 
-        return playerUseCaseMapper.toPlayerResponse(player, clan, league);
+        return playerUseCaseMapper.toPlayerResponse(player, clan, league, upgradeProgress);
     }
 
     @Transactional
@@ -174,12 +167,6 @@ public class PlayerUseCase {
         // 플레이어가 가입한 클랜 데이터 생성
         clanService.createIfNotExists(latestPlayer.getClanTag());
 
-        // 플레이어의 트로피, 공/방 변화를 기록한다.
-        legendRecordService.createHistoryIfNotLegendLeagueExcept(player, latestPlayer);
-
-        // 플레이어의 지원 통계를 기록한다.
-        playerDonationService.collect(player, latestPlayer);
-
         // 클랜 게임 수집
         clanGameService.collect(latestPlayer);
 
@@ -190,15 +177,6 @@ public class PlayerUseCase {
         playerService.save(player);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void synchronizePlayerFromSchedule(String taskName, String playerTag) {
-        try {
-            synchronizePlayer(playerTag);
-        } catch (Exception e) {
-            log.error("[%s] 플레이어 동기화 실패: %s".formatted(taskName, playerTag), e);
-        }
-    }
-
     @Transactional
     public void removePlayer(String playerTag) {
         // 최근 클랜 배정 삭제
@@ -206,9 +184,6 @@ public class PlayerUseCase {
 
         // 최근 리그 배정 삭제
         clanLeagueAssignService.excludeRecently(playerTag);
-
-        // 전설기록 타겟 삭제 -- 등록된 경우
-        legendRecordService.delete(playerTag);
 
         // 플레이어 삭제
         playerService.delete(playerTag);
@@ -262,26 +237,8 @@ public class PlayerUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<PlayerLegendRecordResponse> getLegendRecord(String playerTag) {
-        List<PlayerRecordHistory> legendRecords = legendRecordService.findAllLatest(playerTag);
-        return legendRecords.stream()
-                            .map(playerUseCaseMapper::toPlayerLegendRecordResponse)
-                            .toList();
-    }
-
-
-    @Transactional(readOnly = true)
     public List<RankingHallOfFameResponse> getRankingTrophies() {
         List<Player> players = playerService.findTrophiesRanking(hallOfFameConfig.getRanking());
-
-        return players.stream()
-                      .map(playerUseCaseMapper::toRankingTrophiesResponse)
-                      .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<RankingHallOfFameResponse> getTierRankingTrophies() {
-        List<Player> players = playerService.findTrophiesTierRanking(hallOfFameConfig.getRanking());
 
         return players.stream()
                       .map(playerUseCaseMapper::toRankingTrophiesResponse)
@@ -298,29 +255,11 @@ public class PlayerUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<RankingHallOfFameDonationResponse> getRankingDonations() {
-        // 현재 시즌 종료일을 가져온다.
-        LocalDate currentLeagueSeasonEndDate = playerDonationService.getLeagueSeasonEndDate();
-
-        // 플레이어 지원 랭킹 목록을 가져온다.
-        List<PlayerDonationDTO> donations = playerDonationService.findDonationRanking(currentLeagueSeasonEndDate, hallOfFameConfig.getRanking());
-
-        return donations.stream()
-                        .map(playerUseCaseMapper::toRankingDonationResponse)
-                        .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<RankingHallOfFameResponse> getRankingDonationReceived() {
-        // 현재 시즌 종료일을 가져온다.
-        LocalDate currentLeagueSeasonEndDate = playerDonationService.getLeagueSeasonEndDate();
-
-        // 플레이어 지원 랭킹 목록을 가져온다.
-        List<PlayerDonationReceiveDTO> donations = playerDonationService.findDonationReceivedRanking(currentLeagueSeasonEndDate, hallOfFameConfig.getRanking());
-
-        return donations.stream()
-                        .map(playerUseCaseMapper::toRankingDonationReceiveResponse)
-                        .toList();
+    public List<RankingAttackResponse> getRankingAttacks() {
+        return battleLogService.findAttackRanking(hallOfFameConfig.getRanking())
+                               .stream()
+                               .map(RankingAttackResponse::from)
+                               .toList();
     }
 
     public PlayerResponse getPlayerFromExternal(String playerTag) {
@@ -331,20 +270,9 @@ public class PlayerUseCase {
         return mapToPlayerResponse(latestPlayer);
     }
 
-    @Transactional(readOnly = true)
-    public List<LeagueDistributionResponse> getLeagueDistribution() {
-        List<LeagueDistributionDTO> leagueDistributionDTOS = playerService.findLeagueDistribution();
-        return leagueDistributionDTOS.stream()
-                                     .map(playerUseCaseMapper::toLeagueDistribution)
-                                     .toList();
-    }
-
-    @Transactional(readOnly = true)
     public List<RankingHeroEquipmentResponse> getRankingHeroEquipments(String clanTag) {
         // 최근 배정일을 가져온다.
         String latestAssignedDate = clanAssignService.findLatestAssignedMonth();
-
-        if (StringUtils.isEmpty(latestAssignedDate)) return Collections.emptyList();
 
         // 클랜에 최근 배정 목록을 가져온다.
         List<ClanAssignedPlayer> clanAssignedPlayers = clanAssignService.findAll(latestAssignedDate, clanTag);
@@ -364,34 +292,6 @@ public class PlayerUseCase {
     }
 
     @Transactional
-    public void registerPlayerLegendRecord(String playerTag) {
-        // 서버에 등록된 계정 조회 & 검증
-        Player player = playerService.findByIdOrThrow(playerTag);
-
-        // 전설 기록 수집 계정으로 등록
-        legendRecordService.registerCollectionTarget(player);
-    }
-
-    @Transactional
-    public void updatePlayerLegendRecordOrder(String playerTag, Integer order) {
-        // 서버에 등록된 계정 조회 & 검증
-        Player player = playerService.findByIdOrThrow(playerTag);
-
-//        // 전설 기록 수집 계정 조회
-//        PlayerRecordEntity playerRecord = legendRecordService.findByTagOrThrow(player.getTag());
-//
-//        // 조회 순서 업데이트
-//        playerRecord.changeOrder(order);
-//
-//        legendRecordService.save(playerRecord);
-    }
-
-    @Transactional(readOnly = true)
-    public List<PlayerLegendRecordTargetDTO> findAllLegendRecordTags(String name) {
-        return legendRecordService.findAllTagByName(name);
-    }
-
-    @Transactional
     public void settingPlayerNickname(String playerTag, String nickname) {
         // 플레이어를 조회 및 검증
         Player player = playerService.findByIdOrThrow(playerTag);
@@ -401,10 +301,5 @@ public class PlayerUseCase {
 
         // 닉네임을 저장한다.
         playerService.save(player);
-    }
-
-    @Transactional(readOnly = true)
-    public List<PlayerLegendRecordTargetDTO> findAllLegendRecords(String season) {
-        return legendRecordService.findAllBySeason(season);
     }
 }

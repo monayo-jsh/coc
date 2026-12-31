@@ -1,5 +1,6 @@
 package open.api.coc.external.coc.clan.domain.clan;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,6 +17,7 @@ public class ClanMember {
     private Integer townHallLevel;
     private Integer expLevel;
 
+    @JsonProperty("leagueTier") // league 는 개편 이전 리그라 실제 등급과 다르다
     private Label league;
     private Integer trophies;
     private Integer clanRank;

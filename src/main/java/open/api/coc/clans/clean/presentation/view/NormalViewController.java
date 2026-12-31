@@ -32,22 +32,16 @@ public class NormalViewController {
         return "event/TeamLegend";
     }
 
-    /** 전설 기록 확인용 */
-    @GetMapping("/legend/record")
-    public String playerLegendRecord() {
-        return "player/legendRecord";
-    }
-
     /** 클랜원 목록 */
     @GetMapping("/clan/member")
     public String clanMember() {
         return "clan/Member";
     }
 
-    /** 클랜원 목록 - 검색 */
+    /** 클랜원 목록 */
     @GetMapping("/find/member")
     public String findClanMember() {
-        return "clan/FindMember";
+        return "clan/Member"; // 클랜원 화면의 검색 모드
     }
 
     /** 연구소 */
@@ -62,6 +56,12 @@ public class NormalViewController {
         return "clan/Clan";
     }
 
+    /** 플레이어 리그 기록 */
+    @GetMapping("/player/record")
+    public String playerRecord() {
+        return "player/Record";
+    }
+
     /** 클랜 배정표 */
     @GetMapping("/assigned-member")
     public String clanAssigned() {
@@ -72,12 +72,6 @@ public class NormalViewController {
     @GetMapping("/hero/equipments")
     public String rankingHeroEquipments() {
         return "ranking/HeroEquipments";
-    }
-
-    /** 티어 현황 */
-    @GetMapping("/distribution/league-tier")
-    public String distributionLeagueTier() {
-        return "distribution/LeagueTier";
     }
 
     /** 습격전 현황 */

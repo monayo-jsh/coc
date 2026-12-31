@@ -81,7 +81,9 @@ public class ClanDatabaseService implements ClanRepository {
 
         // 클랜 배지 매핑
         ClanBadgeEntity badgeEntity = badgeEntityMapper.toClanBadgeEntity(clan.getBadgeUrl());
-        clanEntity.changeBadgeUrl(badgeEntity);
+        if (badgeEntity != null) { // 아직 COC API 와 동기화되지 않은 클랜은 배지가 없다
+            clanEntity.changeBadgeUrl(badgeEntity);
+        }
 
         ClanEntity saveEntity = repository.save(clanEntity);
         return clanEntityMapper.toClan(saveEntity);

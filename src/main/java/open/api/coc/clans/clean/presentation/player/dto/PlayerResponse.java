@@ -67,6 +67,9 @@ public class PlayerResponse {
     @Schema(description = "마법 목록")
     private List<PlayerTroopResponse> spells;
 
+    @Schema(description = "유닛 목록 (스쿼드 포함)")
+    private List<PlayerTroopResponse> units;
+
     @Schema(description = "펫 목록")
     private List<PlayerTroopResponse> pets;
 
@@ -78,5 +81,8 @@ public class PlayerResponse {
 
     @Schema(description = "보유 영웅 최대 레벨 합")
     private Integer heroTotalMaxLevel;
+
+    @Schema(description = "업그레이드 진행률 (단건 조회에서만 제공)")
+    private UpgradeProgressResponse upgradeProgress;
 
 }

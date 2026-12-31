@@ -9,7 +9,7 @@ import open.api.coc.clans.clean.domain.player.model.PlayerTroopType;
 public enum PetConfig {
 
     LASSI(PlayerTroopType.PET, 1, "L.A.S.S.I", "라씨"),
-    MIGHTY_YAK(PlayerTroopType.PET, 2, "Mighty Yak", "마이트 야크"),
+    MIGHTY_YAK(PlayerTroopType.PET, 2, "Mighty Yak", "마이티 야크"),
     ELECTRO_OWL(PlayerTroopType.PET, 3, "Electro Owl", "일렉트로 아울"),
     UNICORN(PlayerTroopType.PET, 4, "Unicorn",  "유니콘"),
     PHOENIX(PlayerTroopType.PET, 5, "Phoenix",  "피닉스"),
@@ -19,6 +19,7 @@ public enum PetConfig {
     SPIRIT_FOX(PlayerTroopType.PET, 9, "Spirit Fox", "스피릿 폭스"),
     ANGRY_JELLY(PlayerTroopType.PET, 10, "Angry Jelly", "앵그리 젤리"),
     SNEEZY(PlayerTroopType.PET, 11, "Sneezy", "스니지"),
+    GREEDY_RAVEN(PlayerTroopType.PET, 12, "Greedy Raven", "그리디 레이븐"),
 
     UNKNOWN(PlayerTroopType.UNKNOWN, 99,"unknown", "알 수 없음");
 

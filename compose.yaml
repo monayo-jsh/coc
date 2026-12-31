@@ -1,0 +1,29 @@
+# 가계부(household-ledger)의 MySQL 과 Cloudflare 터널을 함께 쓴다. 가계부를 먼저 켜야 한다.
+name: coc
+services:
+  coc-app:
+    build: .
+    image: coc-app
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/coc
+      DB_USERNAME: coc
+      DB_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 적어 주세요}
+      COC_API_KEY: ${COC_API_KEY:?.env에 COC_API_KEY를 적어 주세요}
+      ADMIN_ID: ${ADMIN_ID:?.env에 ADMIN_ID를 적어 주세요}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env에 ADMIN_PASSWORD를 적어 주세요}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    volumes: ["data:/data"]
+    networks: [data, edge]
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+    healthcheck: { test: [CMD, wget, -qO-, "http://127.0.0.1:8080/clan/cms/login"], interval: 30s, timeout: 5s, retries: 3, start_period: 60s, start_interval: 2s }
+
+networks:
+  data: { external: true, name: ledger_data }
+  edge: { external: true, name: ledger_edge }
+volumes:
+  data: {}

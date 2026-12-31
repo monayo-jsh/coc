@@ -70,6 +70,9 @@ public class PlayerTroopsEntity implements Persistable<PlayerItemInfoPK> {
     public boolean isPet() {
         return Objects.equals(type, TroopType.PET);
     }
+    public boolean isUnit() {
+        return type == TroopType.ELIXIR || type == TroopType.DARK_ELIXIR || type == TroopType.SQUAD;
+    }
     public boolean isSiegeMachine() {
         return Objects.equals(type, TroopType.SIEGE_MACHINE);
     }

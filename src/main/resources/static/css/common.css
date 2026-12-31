@@ -38,112 +38,130 @@ body::before {
 
   /* load images */
   content:
-      url("/images/hero/Barbarian_King.png");
-      url("/images/hero/Archer_Queen.png");
-      url("/images/hero/Grand_Warden.png");
-      url("/images/hero/Royal_Champion.png");
-      url("/images/hero/Minion_Prince.png");
+      url(/images/hero/Barbarian_King.png);
+      url(/images/hero/Archer_Queen.png);
+      url(/images/hero/Grand_Warden.png);
+      url(/images/hero/Royal_Champion.png);
+      url(/images/hero/Minion_Prince.png);
+      url(/images/hero/Dragon_Duke.png);
 
-      url("/images/hero/equipment/Archer_Puppet.png");
-      url("/images/hero/equipment/Barbarian_Puppet.png");
-      url("/images/hero/equipment/Earthquake_Boots.png");
-      url("/images/hero/equipment/Eternal_Tome.png");
-      url("/images/hero/equipment/Fireball.png");
-      url("/images/hero/equipment/Frozen_Arrow.png");
-      url("/images/hero/equipment/Giant_Arrow.png");
-      url("/images/hero/equipment/Giant_Gauntlet.png");
-      url("/images/hero/equipment/Haste_Vial.png");
-      url("/images/hero/equipment/Healer_Puppet.png");
-      url("/images/hero/equipment/Healing_Tome.png");
-      url("/images/hero/equipment/Hog_Rider_Puppet.png");
-      url("/images/hero/equipment/Invisibility_Vial.png");
-      url("/images/hero/equipment/Lavaloon_Puppet.png");
-      url("/images/hero/equipment/Life_Gem.png");
-      url("/images/hero/equipment/Rage_Gem.png");
-      url("/images/hero/equipment/Rage_Vial.png");
-      url("/images/hero/equipment/Royal_Gem.png");
-      url("/images/hero/equipment/Seeking_Shield.png");
-      url("/images/hero/equipment/Vampstache.png");
-      url("/images/hero/equipment/Spiky_Ball.png");
-      url("/images/hero/equipment/Rocket_Spear.png");
+      url(/images/hero/equipment/Archer_Puppet.png);
+      url(/images/hero/equipment/Barbarian_Puppet.png);
+      url(/images/hero/equipment/Earthquake_Boots.png);
+      url(/images/hero/equipment/Eternal_Tome.png);
+      url(/images/hero/equipment/Fireball.png);
+      url(/images/hero/equipment/Frozen_Arrow.png);
+      url(/images/hero/equipment/Giant_Arrow.png);
+      url(/images/hero/equipment/Giant_Gauntlet.png);
+      url(/images/hero/equipment/Haste_Vial.png);
+      url(/images/hero/equipment/Healer_Puppet.png);
+      url(/images/hero/equipment/Healing_Tome.png);
+      url(/images/hero/equipment/Hog_Rider_Puppet.png);
+      url(/images/hero/equipment/Invisibility_Vial.png);
+      url(/images/hero/equipment/Lavaloon_Puppet.png);
+      url(/images/hero/equipment/Life_Gem.png);
+      url(/images/hero/equipment/Rage_Gem.png);
+      url(/images/hero/equipment/Rage_Vial.png);
+      url(/images/hero/equipment/Royal_Gem.png);
+      url(/images/hero/equipment/Seeking_Shield.png);
+      url(/images/hero/equipment/Vampstache.png);
+      url(/images/hero/equipment/Spiky_Ball.png);
+      url(/images/hero/equipment/Rocket_Spear.png);
       url("/images/hero/equipment/Magic_Mirror.png");
       url("/images/hero/equipment/Henchmen_Puppet.png");
       url("/images/hero/equipment/Dark_Orb.png");
       url("/images/hero/equipment/Electro_Boots.png");
-      url("/images/hero/equipment/Snake_Bracelet.png");
-      url("/images/hero/equipment/Metal_Pants.png");
-      url("/images/hero/equipment/Noble_Iron.png");
-      url("/images/hero/equipment/Action_Figure.png");
-      url("/images/hero/equipment/Dark_Crown.png");
-      url("/images/hero/equipment/Heroic_Torch.png");
-      url("/images/hero/equipment/Meteor_Staff.png");
-      url("/images/hero/equipment/Frost_Flake.png");
+      url(/images/hero/equipment/Blizzard_Axe.png);
+      url(/images/hero/equipment/Snake_Bracelet.png);
+      url(/images/hero/equipment/Stick_Horse.png);
+      url(/images/hero/equipment/Monolith_Arrow.png);
+      url(/images/hero/equipment/Action_Figure.png);
+      url(/images/hero/equipment/Heroic_Torch.png);
+      url(/images/hero/equipment/Frost_Flake.png);
+      url(/images/hero/equipment/Metal_Pants.png);
+      url(/images/hero/equipment/Noble_Iron.png);
+      url(/images/hero/equipment/Dark_Crown.png);
+      url(/images/hero/equipment/Meteor_Staff.png);
+      url(/images/hero/equipment/Portal_Pendant.png);
+      url(/images/hero/equipment/Fire_Heart.png);
+      url(/images/hero/equipment/Stun_Blaster.png);
+      url(/images/hero/equipment/Flame_Blower.png);
+      url(/images/hero/equipment/Electro_Fangs.png);
+      url(/images/hero/equipment/Rocket_Backpack.png);
+      url(/images/hero/equipment/Revenge_Deck.png);
 
-      url("/images/etc/trophies.png");
-      url("/images/etc/max_level.png");
-      url("/images/etc/xp.png");
+      url(/images/etc/trophies.png);
+      url(/images/etc/max_level.png);
+      url(/images/etc/xp.png);
 
-      url("/images/pets/Lassi.png");
-      url("/images/pets/Mighty_Yak.png");
-      url("/images/pets/Electro_Owl.png");
-      url("/images/pets/Phoenix.png");
-      url("/images/pets/Unicorn.png");
-      url("/images/pets/Frosty.png");
-      url("/images/pets/Poison_Lizard.png");
-      url("/images/pets/Diggy.png");
-      url("/images/pets/Spirit_Fox.png");
-      url("/images/pets/Angry_Jelly.png");
+      url(/images/pets/Lassi.png);
+      url(/images/pets/Mighty_Yak.png);
+      url(/images/pets/Electro_Owl.png);
+      url(/images/pets/Phoenix.png);
+      url(/images/pets/Unicorn.png);
+      url(/images/pets/Frosty.png);
+      url(/images/pets/Poison_Lizard.png);
+      url(/images/pets/Diggy.png);
+      url(/images/pets/Spirit_Fox.png);
+      url(/images/pets/Angry_Jelly.png);
+      url(/images/pets/Sneezy.png);
+      url(/images/pets/Greedy_Raven.png);
 
-      url("/images/townhall/18.png");
-      url("/images/townhall/17.png");
-      url("/images/townhall/16.png");
-      url("/images/townhall/15.png");
-      url("/images/townhall/14.png");
-      url("/images/townhall/13.png");
-      url("/images/townhall/12.png");
-      url("/images/townhall/11.png");
-      url("/images/townhall/10.png");
-      url("/images/townhall/9.png");
-      url("/images/townhall/8.png");
-      url("/images/townhall/7.png");
-      url("/images/townhall/6.png");
-      url("/images/townhall/5.png");
-      url("/images/townhall/4.png");
-      url("/images/townhall/3.png");
-      url("/images/townhall/2.png");
-      url("/images/townhall/1.png");
+      url(/images/townhall/19.png);
+      url(/images/townhall/18.png);
+      url(/images/townhall/17.png);
+      url(/images/townhall/16.png);
+      url(/images/townhall/15.png);
+      url(/images/townhall/14.png);
+      url(/images/townhall/13.png);
+      url(/images/townhall/12.png);
+      url(/images/townhall/11.png);
+      url(/images/townhall/10.png);
+      url(/images/townhall/9.png);
+      url(/images/townhall/8.png);
+      url(/images/townhall/7.png);
+      url(/images/townhall/6.png);
+      url(/images/townhall/5.png);
+      url(/images/townhall/4.png);
+      url(/images/townhall/3.png);
+      url(/images/townhall/2.png);
+      url(/images/townhall/1.png);
 
-      url("/images/siegemachine/Wall_Wrecker.png");
-      url("/images/siegemachine/Battle_Blimp.png");
-      url("/images/siegemachine/Stone_Slammer.png");
-      url("/images/siegemachine/Siege_Barracks.png");
-      url("/images/siegemachine/Log_Launcher.png");
-      url("/images/siegemachine/Flame_Flinger.png");
-      url("/images/siegemachine/Battle_Drill.png");
+      url(/images/siegemachine/Wall_Wrecker.png);
+      url(/images/siegemachine/Battle_Blimp.png);
+      url(/images/siegemachine/Stone_Slammer.png);
+      url(/images/siegemachine/Siege_Barracks.png);
+      url(/images/siegemachine/Log_Launcher.png);
+      url(/images/siegemachine/Flame_Flinger.png);
+      url(/images/siegemachine/Battle_Drill.png);
+      url(/images/siegemachine/Troop_Launcher.png);
+      url(/images/siegemachine/Sky_Wagon.png);
 
-      url("/images/spell/Bat_Spell.png");
-      url("/images/spell/Clone_Spell.png");
-      url("/images/spell/Earthquake_Spell.png");
-      url("/images/spell/Freeze_Spell.png");
-      url("/images/spell/Haste_Spell.png");
-      url("/images/spell/Healing_Spell.png");
-      url("/images/spell/Invisibility_Spell.png");
-      url("/images/spell/Jump_Spell.png");
-      url("/images/spell/Lightning_Spell.png");
-      url("/images/spell/Overgrowth_Spell.png");
-      url("/images/spell/Ice_Block_Spell.png");
-      url("/images/spell/Poison_Spell.png");
-      url("/images/spell/Rage_Spell.png");
-      url("/images/spell/Recall_Spell.png");
-      url("/images/spell/Skeleton_Spell.png");
-      url("/images/spell/Totem_Spell.png");
-      url("/images/spell/Revive_Spell.png");
+      url(/images/spell/Bat_Spell.png);
+      url(/images/spell/Clone_Spell.png);
+      url(/images/spell/Earthquake_Spell.png);
+      url(/images/spell/Freeze_Spell.png);
+      url(/images/spell/Haste_Spell.png);
+      url(/images/spell/Healing_Spell.png);
+      url(/images/spell/Invisibility_Spell.png);
+      url(/images/spell/Jump_Spell.png);
+      url(/images/spell/Lightning_Spell.png);
+      url(/images/spell/Overgrowth_Spell.png);
+      url(/images/spell/Poison_Spell.png);
+      url(/images/spell/Rage_Spell.png);
+      url(/images/spell/Recall_Spell.png);
+      url(/images/spell/Skeleton_Spell.png);
+      url(/images/spell/Revive_Spell.png);
+      url(/images/spell/Totem_Spell.png);
+      url(/images/spell/Heroic_Spell.png);
+      url(/images/spell/Ice_Block_Spell.png);
+      url(/images/spell/Angry_Spell.png);
 }
 
 .logo {
   width: 150px;
   height: 150px;
-  background-image: url("/images/logo_v2.png");
+  background-image: url("/images/logo.png");
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -157,15 +175,6 @@ body::before {
 }
 .ml-5 {
   margin-left: 5px !important;
-}
-
-.mr-20 {
-  margin-right: 20px !important;
-}
-
-
-.p-5 {
-  padding: 5px;
 }
 
 .font-nowrap {
@@ -187,7 +196,7 @@ body::before {
   display: flex;
   justify-content: center;
   align-items: center;
-  background-image: url("/images/etc/max_level.png");
+  background-image: url(/images/etc/max_level.png);
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
@@ -592,31 +601,15 @@ body::before {
 .icon.trophies {
   width: 35px;
   height: 35px;
-  background-image: url("/images/etc/trophies.png");
+  background-image: url(/images/etc/trophies.png);
   background-repeat: no-repeat;
   background-size: contain;
   background-position: center;
 }
-.icon.xp {
-  position: relative;
-  padding: 16px;
-  background-image: url("/images/etc/xp.png");
-  background-size: contain;
-  background-repeat: no-repeat;
-
-  .level {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    color: #fff;
-    font-weight: bold;
-    font-size: .9em;
-    word-break: keep-all;
-  }
-}
 .icon.Barbarian {
   width: 35px;
   height: 35px;
-  background-image: url("/images/etc/Icon_Barbarian.png");
+  background-image: url(/images/etc/Icon_Barbarian.png);
   background-repeat: no-repeat;
   background-size: contain;
   background-position: center;
@@ -625,7 +618,7 @@ body::before {
 .icon.LightningSpell {
   width: 35px;
   height: 35px;
-  background-image: url("/images/etc/Icon_Lightning_Spell.png");
+  background-image: url(/images/etc/Icon_Lightning_Spell.png);
   background-repeat: no-repeat;
   background-size: contain;
   background-position: center;
@@ -634,7 +627,7 @@ body::before {
 .icon.WallWrecker {
   width: 35px;
   height: 35px;
-  background-image: url("/images/etc/Icon_Wall_Wrecker.png");
+  background-image: url(/images/etc/Icon_Wall_Wrecker.png);
   background-repeat: no-repeat;
   background-size: contain;
   background-position: center;
@@ -761,11 +754,30 @@ body::before {
 
 }
 
-/** toastify custom*/
-.toastify.custom {
-  border-radius: 10px;
+/* 화면 아래 알림 */
+.toast-message {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 9999;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border: 1px solid var(--line, #d0d0d0);
+  border-radius: 999px;
+  background-color: var(--surface-raised, #fff);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+  color: var(--text, #333);
   font-size: 14px;
-  padding: 10px 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: toast-fade 2s ease both;
+  pointer-events: none;
+}
+
+@keyframes toast-fade {
+  0%, 100% { opacity: 0; }
+  8%, 88% { opacity: 1; }
 }
 
 /** date-picker */
@@ -810,14 +822,52 @@ body::before {
 
 a.link {
   color: white;
+  text-decoration: none;
+}
+/* 불러오는 중: 모든 화면이 함께 쓰는 조회 표시 */
+.loading-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-sub, #6b6b6b);
+  font-size: 13px;
+  font-weight: 400;
 }
 
-select {
-  padding: 5px;
-  border-radius: 5px;
+.loading-text::before {
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line, #d0d0d0);
+  border-top-color: var(--text, #333);
+  border-radius: 50%;
+  content: '';
+  animation: loading-spin 0.8s linear infinite;
 }
 
-.highlight {
-  background-color: yellow;
-  font-weight: bold;
+@keyframes loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 화면 가운데 표시 */
+#page-loading {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 9999;
+  padding: 12px 18px;
+  border: 1px solid var(--line, #d0d0d0);
+  border-radius: 12px;
+  background-color: var(--surface-raised, #fff);
+  transform: translate(-50%, -50%);
+}
+
+.loading-row .loading-text {
+  padding: 24px 0;
+}
+
+tbody:has(> .loading-row) > tr:not(.loading-row) {
+  display: none;
 }

@@ -1,7 +1,6 @@
 package open.api.coc.external.coc.config;
 
 
-import java.time.Duration;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -13,17 +12,7 @@ public class ClashOfClanConfig {
     private final String apiKey;
     private final String domain;
 
-    private final Timeout timeout;
-
     private final EndPoint endPoint;
-
-    @RequiredArgsConstructor
-    private static class Timeout {
-        private final Duration connect;
-        private final Duration response;
-        private final Duration read;
-        private final Duration write;
-    }
 
     @Getter
     @RequiredArgsConstructor
@@ -32,7 +21,6 @@ public class ClashOfClanConfig {
         private final Clans clans;
         private final Players players;
         private final Leagues leagues;
-        private final LeagueTier leagueTier;
         private final ClanWarLeagues clanWarLeagues;
 
         @RequiredArgsConstructor
@@ -61,9 +49,19 @@ public class ClashOfClanConfig {
         private static class Players {
             private final String prefix;
             private final String player;
+            private final String battleLog;
+            private final String leagueHistory;
 
             public String getPlayer() {
                 return prefix + player;
+            }
+
+            public String getBattleLog() {
+                return prefix + battleLog;
+            }
+
+            public String getLeagueHistory() {
+                return prefix + leagueHistory;
             }
         }
 
@@ -71,19 +69,19 @@ public class ClashOfClanConfig {
         private static class Leagues {
             private final String prefix;
             private final String leagues;
+            private final String leagueTiers;
+            private final String leagueGroup;
 
             public String getLeagues() {
                 return prefix + leagues;
             }
-        }
 
-        @RequiredArgsConstructor
-        private static class LeagueTier {
-            private final String prefix;
-            private final String leagueTier;
+            public String getLeagueTiers() {
+                return prefix + leagueTiers;
+            }
 
-            public String getLeagueTier() {
-                return prefix + leagueTier;
+            public String getLeagueGroup() {
+                return prefix + leagueGroup;
             }
         }
 
@@ -115,25 +113,26 @@ public class ClashOfClanConfig {
         return getEndPoint().getPlayers().getPlayer();
     }
 
+    public String getPlayerBattleLogUri() {
+        return getEndPoint().getPlayers().getBattleLog();
+    }
+
+    public String getPlayerLeagueHistoryUri() {
+        return getEndPoint().getPlayers().getLeagueHistory();
+    }
+
     public String getLeaguesUri() {
         return getEndPoint().getLeagues().getLeagues();
     }
+
     public String getLeagueTiersUri() {
-        return getEndPoint().getLeagueTier().getLeagueTier();
+        return getEndPoint().getLeagues().getLeagueTiers();
+    }
+
+    public String getLeagueGroupUri() {
+        return getEndPoint().getLeagues().getLeagueGroup();
     }
 
     public String getClanWarLeagueUri() { return getEndPoint().getClanWarLeagues().getClanWarLeagues();}
 
-    public Duration getConnectTimeout() {
-        return timeout.connect;
-    }
-    public Duration getReadTimeout() {
-        return timeout.read;
-    }
-    public Duration getWriteTimeout() {
-        return timeout.write;
-    }
-    public Duration getResponseTimeout() {
-        return timeout.response;
-    }
 }

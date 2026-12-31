@@ -15,10 +15,8 @@ import open.api.coc.clans.clean.infrastructure.league.persistence.repository.Jpa
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerHeroEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerHeroEquipmentEntity;
-import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerRecordEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerSpellEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerTroopsEntity;
-import open.api.coc.clans.clean.infrastructure.player.persistence.repository.JpaPlayerRecordRepository;
 import open.api.coc.clans.common.ExceptionCode;
 import open.api.coc.clans.common.exception.CustomRuntimeException;
 import open.api.coc.clans.database.entity.clan.ClanBadgeEntity;
@@ -34,7 +32,6 @@ import open.api.coc.clans.database.entity.player.converter.PlayerHeroEquipmentEn
 import open.api.coc.clans.database.entity.player.converter.PlayerSpellEntityConverter;
 import open.api.coc.clans.database.entity.player.converter.PlayerTroopEntityConverter;
 import open.api.coc.clans.database.repository.clan.ClanRepository;
-import open.api.coc.clans.database.repository.player.PlayerQueryRepository;
 import open.api.coc.clans.database.repository.player.PlayerRepository;
 import open.api.coc.clans.domain.players.PlayerResponse;
 import open.api.coc.clans.domain.players.converter.PlayerResponseConverter;
@@ -61,9 +58,7 @@ public class PlayersService {
     private final ClanRepository clanRepository;
 
     private final PlayerRepository playerRepository;
-    private final PlayerQueryRepository playerQueryRepository;
 
-    private final JpaPlayerRecordRepository playerRecordRepository;
     private final PlayerResponseConverter playerResponseConverter;
 
     private final LeagueEntityConverter leagueEntityConverter;
@@ -92,11 +87,6 @@ public class PlayersService {
                          .filter(Optional::isPresent)
                          .map(player -> playerResponseConverter.convert(player.get()))
                          .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<PlayerEntity> findAllWithoutRecordTarget() {
-        return playerQueryRepository.findAllWithoutRecordTarget();
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -246,12 +236,6 @@ public class PlayersService {
 
     public List<PlayerEntity> findAllPlayersBy(List<String> playerTags) {
         return playerRepository.findAllById(playerTags);
-    }
-
-
-    @Transactional(readOnly = true)
-    public List<String> findAllLegendTier() {
-        return playerRepository.findAllByLeagueTier(LeagueEntity.getLegendTierId());
     }
 
 }

@@ -34,19 +34,6 @@ public class JpaClanWarQueryRepository {
         return Optional.ofNullable(findClanWar);
     }
 
-    public Optional<ClanWarEntity> findByClanTagAndPreparationStartTime(String clanTag, LocalDateTime preparationStartTime) {
-        BooleanBuilder condition = new BooleanBuilder();
-        condition.and(clanWarEntity.clanTag.eq(clanTag))
-                 .and(clanWarEntity.preparationStartTime.eq(preparationStartTime));
-
-        ClanWarEntity findClanWar = queryFactory.select(clanWarEntity)
-                                                .from(clanWarEntity)
-                                                .where(condition)
-                                                .fetchOne();
-
-        return Optional.ofNullable(findClanWar);
-    }
-
     public Optional<ClanWarDTO> findDTOById(Long warId) {
         BooleanBuilder condition = new BooleanBuilder();
         condition.and(clanWarEntity.warId.eq(warId));
@@ -66,10 +53,10 @@ public class JpaClanWarQueryRepository {
                                       .fetch();
     }
 
-    public Optional<ClanWarDTO> findDTOByClanTagAndPreparationStartTime(String clanTag, LocalDateTime preparationStartTime) {
+    public Optional<ClanWarDTO> findDTOByClanTagAndStartTime(String clanTag, LocalDateTime startTime) {
         BooleanBuilder condition = new BooleanBuilder();
         condition.and(clanWarEntity.clanTag.eq(clanTag))
-                 .and(clanWarEntity.preparationStartTime.eq(preparationStartTime));
+                 .and(clanWarEntity.startTime.eq(startTime));
 
         ClanWarDTO clanWar = createClanWarDTOQuery().where(condition).fetchOne();
 

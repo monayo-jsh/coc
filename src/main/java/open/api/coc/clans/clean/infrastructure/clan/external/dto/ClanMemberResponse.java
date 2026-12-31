@@ -1,5 +1,6 @@
 package open.api.coc.clans.clean.infrastructure.clan.external.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,8 +18,8 @@ public class ClanMemberResponse {
     private Integer townHallLevel; // 타운홀 레벨
     private Integer expLevel; // EXP 레벨
 
+    @JsonProperty("leagueTier") // league 는 개편 이전 리그라 실제 등급과 다르다
     private LeagueResponse league; // 리그 정보
-    private LeagueResponse leagueTier; // 리그 티어 정보
 
     private Integer trophies; // 현재 트로피
 

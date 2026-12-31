@@ -12,6 +12,8 @@ public enum PlayerTroopType {
 
     PET, // 펫 유닛
 
+    SQUAD, // 스쿼드 (유닛 묶음)
+
     UNKNOWN // 매핑 필요한 상태
 
 }

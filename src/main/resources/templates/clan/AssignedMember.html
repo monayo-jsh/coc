@@ -7,18 +7,17 @@
 
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/loader.css" />
-  <link rel="stylesheet" type="text/css" href="/css/button.css" />
-  <link rel="stylesheet" type="text/css" href="/css/warLeague.css" />
-  <link rel="stylesheet" type="text/css" href="/css/clan/assignedMember.css" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/warLeague.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/clan/assignedMember.css}" />
 
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/league.js"></script>
-  <script src="/js/api/clan.js"></script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/api/league.js}"></script>
+  <script th:src="@{/js/api/clan.js}"></script>
 
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
@@ -38,42 +37,21 @@
     }
 
     function drawMember(member) {
-      const { tag, name, trophies, league, joinedClan } = member;
+      const { tag, name } = member;
       const rowTemplate = copyTemplateById('assigned-table-row-template');
       const row = rowTemplate.querySelector('.row');
 
-      let clanName = "알 수 없음";
-      if (joinedClan) {
-        clanName = joinedClan.name
-      }
-
       row.innerHTML = row.innerHTML
-                         .replace(/{PLAYER_NAME}/, name)
-                         .replace(/{PLAYER_TAG}/, tag)
-                         .replace(/{CLAN_NAME}/, clanName)
-                         .replace(/{SCORE}/, trophies);
+                         .replace(/{PLAYER_NAME}/, name);
 
-      const leagueTier = row.querySelector('.league-tier');
-      let leagueIconImg = leagueTier.querySelector('.icon');
-      if (league) {
-        const { iconUrls } = league;
-        leagueIconImg.src = iconUrls.small;
-      } else {
-        const { iconUrls } = leagueMap.get("Unranked");
-        leagueIconImg.src = iconUrls.small;
-      }
-
-      row.classList.add('player-item', `player-${removeHashTag(tag)}`)
-
-      // set dataset
-      row.dataset.name = name;
+      row.classList.add(`player-${removeHashTag(tag)}`)
 
       return row;
     }
 
     function appendMember(table, clanAssignedMembers) {
       const tableTbody = table.querySelector('.table-tbody');
-      const sortedMembers = sortByTrophies(clanAssignedMembers);
+      const sortedMembers = clanAssignedMembers.sort((a, b) => a.name.localeCompare(b.name));
       for (const member of sortedMembers) {
         const memberRow = drawMember(member);
         tableTbody.appendChild(memberRow);
@@ -146,19 +124,14 @@
     }
 
     function renderAssignedDate(viewType, assignedDate) {
-      let isLeagueView = viewType === 'league';
-
       const assignedLabel = document.querySelector('.assigned-label:not(.loading)');
 
-      if (isLeagueView) {
-        const target = assignedLabel.querySelector('.assigned-date');
-        if (assignedDate) {
-          target.innerHTML = formatYYYYMM(dayjs(assignedDate));
-        }
+      const target = assignedLabel.querySelector('.assigned-date');
+      if (assignedDate) {
+        target.innerHTML = formatYYYYMM(dayjs(assignedDate));
       }
-
       const viewTypeTarget = assignedLabel.querySelector('.view-type');
-      viewTypeTarget.innerHTML = isLeagueView ? "리그전" : "클랜전"
+      viewTypeTarget.innerHTML = viewType === 'league' ? "리그전" : "클랜전"
 
       toggleDisplay(assignedLabel);
 
@@ -171,10 +144,7 @@
       // 리그 목록 조회
       const leagues = await fetchLeagues();
       leagues.map(league => {
-        const { id, name } = league;
-        if (isClanWarLeagueId(id)) {
-          leagueMap.set(name, league);
-        }
+        leagueMap.set(league.name, league);
       });
     }
 
@@ -182,37 +152,16 @@
       const clans = await fetchWarClans(viewType);
 
       if (viewType === 'league') {
-        // 선점제 그룹
-        const occupyClans = clans
-        .filter(c => c.isLeagueOccupy)
-        .sort((a, b) => {
-          const aId = getLeagueId(a.warLeague.name);
-          const bId = getLeagueId(b.warLeague.name);
-          if (aId !== bId) return bId - aId; // 리그 id 내림차순
-          return a.order - b.order; // order 오름차순
+        // 리그 & 클랜 정렬
+        return clans.sort((a, b) => {
+          const aWarLeague = leagueMap.get(a.warLeague.name);
+          const bWarLeague = leagueMap.get(b.warLeague.name);
+          return bWarLeague.id - aWarLeague.id || a.order - b.order;
         });
-
-        // 동점제 그룹
-        const normalClans = clans
-        .filter(c => !c.isLeagueOccupy)
-        .sort((a, b) => {
-          const aId = getLeagueId(a.warLeague.name);
-          const bId = getLeagueId(b.warLeague.name);
-          if (aId !== bId) return bId - aId; // 리그 id 내림차순
-          return a.order - b.order;
-        });
-
-        // 병합
-        return [...occupyClans, ...normalClans];
       }
 
       // 클랜 정렬
-      return [...clans].sort((a, b) => a.order - b.order);
-    }
-
-    function getLeagueId(warLeagueName) {
-        const league = leagueMap.get(warLeagueName)
-        return league ? league.id : 0;
+      return clans.sort((a, b) => a.order - b.order);
     }
 
     async function renderJoinedFlag(clan, assignedTable, assignedMembers) {
@@ -220,21 +169,16 @@
       const currentJoinedMemberMap = convertArrayToMapByKey(currentJoinedMembers)
 
       for (const member of assignedMembers) {
-        const joinMember = currentJoinedMemberMap.get(member.tag);
-        if (!joinMember) {
+        const isJoined = currentJoinedMemberMap.get(member.tag);
+        if (!isJoined) {
           const row = assignedTable.querySelector(`.player-${removeHashTag(member.tag)}`);
-          // row.classList.add('bg-crimson', 'font-white');
-          // 가입중인 클랜 표기
-          let clanLabel = row.querySelector('.clan-info');
-          toggleDisplay(clanLabel);
+          row.classList.add('bg-crimson', 'font-white');
         }
       }
     }
 
     async function drawAssignedMember() {
       const viewType = getUriForClanWarViewType();
-
-      showWifiLoading(".section");
 
       const clans = await fetchViewClans(viewType);
       const clanAssignedMembers = await fetchAssignedMembers(viewType);
@@ -245,7 +189,6 @@
       const clanAssignedMemberMap = convertAssignedMemberArrayToMapByKey(clanAssignedMembers?.players);
 
       const assignedTableWrapper = document.querySelector('.assigned-table-wrapper');
-
       for(const clan of clans) {
         let assignedMembers = clanAssignedMemberMap.get(clan.tag);
         if (!assignedMembers) assignedMembers = [];
@@ -256,75 +199,24 @@
         setTimeout(() => renderJoinedFlag(clan, assignedTable, assignedMembers), 100);
       }
 
-      hideWifiLoading(".section");
-    }
-
-    function initSearchPlayerName() {
-      // search event 등록
-      const searchKeyword = document.querySelector('#player-search-input');
-
-      searchKeyword.addEventListener('input', filterPlayer);
-    }
-
-    function filterPlayer(event) {
-      const keyword = event.target.value.trim();
-      const players = document.querySelectorAll('.player-item');
-
-      players.forEach(player => {
-        const name = player.dataset.name;
-
-        if (!keyword) {
-          // 입력값 없음
-          player.classList.remove('display-none');
-          player.querySelector('.name').classList.remove('highlight')
-        } else if (name.includes(keyword)) {
-          // 포함된 계정
-          player.classList.remove('display-none');
-          player.querySelector('.name').classList.add('highlight')
-        } else {
-          // 미포함 계정
-          player.classList.add('display-none');
-          player.querySelector('.name').classList.remove('highlight')
-        }
-      });
+      hidePageLoading(".section");
     }
 
     window.onload = async () => {
+      showPageLoading(".section");
       await loadLeagues();
 
       await drawAssignedMember();
-
-      initSearchPlayerName();
     }
   </script>
 
 </head>
 <body>
 <div class="section">
-  <div id="wifi-loader" class="display-none">
-    <svg class="circle-outer" viewBox="0 0 86 86">
-      <circle class="back" cx="43" cy="43" r="40"></circle>
-      <circle class="front" cx="43" cy="43" r="40"></circle>
-      <circle class="new" cx="43" cy="43" r="40"></circle>
-    </svg>
-    <svg class="circle-middle" viewBox="0 0 60 60">
-      <circle class="back" cx="30" cy="30" r="27"></circle>
-      <circle class="front" cx="30" cy="30" r="27"></circle>
-    </svg>
-    <svg class="circle-inner" viewBox="0 0 34 34">
-      <circle class="back" cx="17" cy="17" r="14"></circle>
-      <circle class="front" cx="17" cy="17" r="14"></circle>
-    </svg>
-    <div class="text" data-text="Searching"></div>
-  </div>
-
-  <div class="assigned-label loading">배정표 불러오는중 ...</div>
+  <div class="assigned-label loading">배정표</div>
   <div class="assigned-label display-none"><div class="assigned-date"></div><div class="view-type"></div><div>배정표</div></div>
   <div class="assigned-legend">
-    배정된 클랜에 가입되지 않은 계정은 <div class="clan-info chip">가입중인 클랜</div> 표기
-  </div>
-  <div class="assigned-legend">
-    계정 검색 <input id="player-search-input" class="ml-5 input player-search-input" type="text">
+    배정된 클랜에 가입되지 않은 계정은 <div class="highlight">계정명</div> 표기
   </div>
   <div class="assigned-table-wrapper"></div>
 </div>
@@ -368,21 +260,7 @@
 </template>
 <template id="assigned-table-row-template">
   <tr class="table-tr row">
-    <td class="table-td">
-      <div class="member-info">
-        <div class="user-info">
-          <div class="league-tier">
-            <img class="icon" src="" alt="">
-            <div class="score">{SCORE}</div>
-          </div>
-          <div class="player flex-gap">
-            <div class="name">{PLAYER_NAME}</div>
-            <div class="chip">{PLAYER_TAG}</div>
-            <div class="clan-info chip display-none">{CLAN_NAME}</div>
-          </div>
-        </div>
-      </div>
-    </td>
+    <td class="table-td name">{PLAYER_NAME}</td>
   </tr>
 </template>
 </html>

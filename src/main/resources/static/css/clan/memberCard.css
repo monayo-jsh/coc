@@ -1,0 +1,508 @@
+/* 클랜원 카드 (theme.css 와 함께 사용) */
+.member-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  background-color: var(--bg);
+
+  .segment {
+    flex: 1 1 100%;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: 16px; /* iOS 입력 시 화면 확대 방지 */
+  }
+
+  .search-input::placeholder {
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+
+  .expand-all {
+    position: relative;
+    flex: none;
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    span {
+      display: flex;
+      align-items: center;
+      height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    input:checked + span {
+      border-color: var(--text);
+      background-color: var(--text);
+      color: #000;
+    }
+
+    input:focus-visible + span {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (min-width: 720px) {
+  .member-toolbar .segment {
+    flex: 0 0 260px;
+  }
+}
+
+.member-summary {
+  display: flex;
+  gap: 16px;
+  padding: 4px 2px 12px;
+  color: var(--text-sub);
+  font-size: 13px;
+
+  .count {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+.clan-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 10px;
+  min-height: 50vh;
+
+  .empty {
+    grid-column: 1 / -1;
+    padding: 64px 0;
+    color: var(--text-sub);
+    text-align: center;
+  }
+}
+
+.member {
+  overflow: hidden;
+}
+
+.member-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 0;
+
+  .league-icon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+
+  .identity {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .trophies {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    align-self: flex-start;
+    color: var(--gold);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+
+  .trophies::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background: url(/images/etc/trophies.png) center / contain no-repeat;
+  }
+}
+
+.member .player-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+
+  .league-tier-name {
+    order: -1;
+    border-color: transparent;
+    background: var(--text);
+    color: #000;
+    font-weight: 600;
+  }
+}
+
+.member-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 12px 14px 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+
+  div {
+    text-align: center;
+  }
+
+  dt {
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+
+  dd {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+
+  .hall {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .town-hall {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* 트로피·전쟁 기록 */
+.member-records {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 0;
+  border-top: 0;
+}
+
+/* 영웅 - 레벨이 이미지를 가리지 않도록 아래에 표시 */
+.member .heroes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 12px 10px;
+
+  .hero-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: none;
+    color: var(--text-sub);
+    cursor: pointer;
+  }
+
+  .hero-button.active {
+    border-color: var(--text);
+    background-color: var(--surface-raised);
+  }
+
+  .hero {
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border-radius: 8px;
+  }
+}
+
+.member .level {
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* 착용 장비 - 카드 안에서 펼쳐 다른 영웅을 가리지 않는다 */
+.worn-equipments {
+  display: flex;
+  gap: 8px;
+  margin: 0 14px 12px;
+
+  .worn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 10px;
+    background-color: var(--surface-raised);
+    font-size: 12px;
+  }
+
+  .worn .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .none {
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+}
+
+.member .img-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--surface-raised);
+}
+
+.member .equipment-tile .img-icon {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background-color: transparent;
+}
+
+.member-detail {
+  padding: 12px 14px 4px;
+  border-top: 1px solid var(--line);
+
+  h3 {
+    margin-bottom: 6px;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .units {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    gap: 6px 2px;
+    margin-bottom: 14px;
+  }
+
+  .unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+}
+
+.member-actions {
+  display: flex;
+
+  .ghost-button + .ghost-button {
+    border-left: 1px solid var(--line);
+  }
+}
+
+.member .nickname-button {
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* 클랜원 관리 */
+.member-actions .remove-button { color: var(--negative); }
+.member-actions .register-button { color: var(--positive); }
+
+.register-form {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0 0;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px; /* iOS 입력 시 화면 확대 방지 */
+  }
+
+  input::placeholder {
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+
+  button {
+    flex: none;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--radius);
+    background-color: var(--text);
+    color: var(--bg);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.register-result:not(:empty) { margin-top: 8px; }
+
+.member .more-button {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background-color: transparent;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* 업그레이드 진행률 */
+.upgrade-summary {
+  margin-bottom: 14px;
+
+  .progress {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 4px 6px;
+  }
+
+  .name { color: var(--text-sub); font-size: 12px; }
+  .percent { color: var(--text); font-size: 13px; }
+  .complete .percent { color: var(--gold); }
+
+  .bar {
+    grid-column: 1 / -1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--line);
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background-color: var(--text);
+    }
+  }
+
+  .complete .bar span { background-color: var(--gold); }
+
+  .total-progress {
+    margin-bottom: 12px;
+
+    .name { color: var(--text); font-size: 13px; font-weight: 600; }
+    .percent { font-size: 20px; }
+    .bar { height: 8px; border-radius: 4px; }
+  }
+
+  .type-progress {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+
+  .progress-button {
+    padding: 8px 10px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    .percent::after {
+      display: inline-block;
+      margin-left: 6px;
+      color: var(--text-sub);
+      font-size: 18px;
+      line-height: 14px;
+      content: '›';
+      transition: transform 0.15s;
+    }
+  }
+
+  .progress-button[aria-expanded=true] {
+    border-color: var(--text);
+    background-color: var(--surface-raised);
+
+    .name { color: var(--text); }
+    .percent::after { transform: rotate(90deg); }
+  }
+
+  .progress-list { margin-top: 14px; }
+
+  .list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 14px;
+
+    span { color: var(--text-sub); font-size: 12px; }
+  }
+
+  .progress-note {
+    margin: 10px 0 0;
+    color: var(--text-sub);
+    font-size: 11px;
+  }
+}
+
+/* 영웅별 남은 레벨 */
+.hero-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13px;
+
+  .hero {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .name { flex: 1; color: var(--text); font-size: 13px; }
+  .levels { color: var(--text-sub); }
+  .remain { width: 60px; text-align: right; }
+  .remain.complete { color: var(--gold); }
+}
+
+.hero-level + .hero-level { border-top: 1px solid var(--line); }

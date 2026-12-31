@@ -7,25 +7,20 @@
 
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/loader.css" />
-  <link rel="stylesheet" type="text/css" href="/css/button.css" />
-  <link rel="stylesheet" type="text/css" href="/css/cms/noticeManager.css" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/cms/noticeManager.css}" />
 
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/notice.js"></script>
-  <script src="/js/api/beginningMonthPlan.js"></script>
-
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/api/notice.js}"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/duration.min.js" integrity="sha512-t0b2NyBypSms8nA81pldWo0mXbfMotsdYgvs4awmbi/GU/25YBNLnXj+I9DAMV7WGZ8+z8wtRolX7zSF2LN8UQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/locale/ko.min.js" integrity="sha512-ycjm4Ytoo3TvmzHEuGNgNJYSFHgsw/TkiPrGvXXkR6KARyzuEpwDbIfrvdf6DwXm+b1Y+fx6mo25tBr1Icg7Fw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <title>공지사항</title>
   <script>
-    dayjs.locale('ko');
     dayjs.extend(dayjs_plugin_duration);
 
     function showDetail(noticeElement) {
@@ -58,7 +53,7 @@
       const timer = noticeRow.querySelector('.timer');
       const leftUntilTime = getLeftUntilByTime(dayjs(postingEndDate));
 
-      const isFinishTimer = leftUntilTime.valueOf() <= 0;
+      const isFinishTimer = leftUntilTime.seconds() <= 0;
 
       if (isFinishTimer) {
         timer.innerHTML = "";
@@ -101,9 +96,8 @@
         noticeRow.classList.add('cursor-pointer');
 
         const detail = noticeRow.querySelector('.detail');
-        const contentWithLink = convertContainTextToLink(content);
-        const contentWithImage = convertMarkdownImageToTag(contentWithLink);
-        detail.innerHTML = contentWithImage;
+        const noticeContent = convertContainTextToLink(content);
+        detail.innerHTML = noticeContent;
       }
 
       addTimerEvent(noticeRow, notice);
@@ -113,6 +107,7 @@
 
     function renderNotices(notices) {
       const target = document.querySelector('.notice-wrapper');
+      target.replaceChildren();
       for(const notice of notices) {
         const noticeRow = makeNoticeRow(notice);
         target.appendChild(noticeRow);
@@ -137,70 +132,7 @@
       }
     }
 
-    function makePlanRow(plan) {
-      const { date, leagueWar, clanWar, capital } = plan;
-
-      const planDate = dayjs(date);
-
-      const planRowTemplate = copyTemplateById('beginning-month-template');
-      const planRow = planRowTemplate.querySelector('.table-tr');
-
-      const displayDate = formatDDddd(date);
-      planRow.innerHTML = planRow.innerHTML
-                                 .replace(/{DATE}/, displayDate)
-                                 .replace(/{LEAGUE_WAR}/, leagueWar)
-                                 .replace(/{CLAN_WAR}/, clanWar)
-                                 .replace(/{CAPITAL}/, capital);
-
-      const dateCell = planRow.querySelector('.date');
-      const planRowDay = planDate.get('day');
-      if (planRowDay === 0) { // 일요일
-        dateCell.classList.add('color-red');
-      }
-      if (planRowDay === 6) { // 토요일
-        dateCell.classList.add('color-green');
-      }
-
-      const todayDate = dayjs().get('date');
-      const planRowDate = planDate.get('date');
-      if (todayDate === planRowDate) {
-        planRow.classList.add('today');
-      }
-
-      return planRow;
-    }
-
-    async function drawBeginningMonthPlans() {
-      const beginningMonth = await fetchBeginningMonthLatest();
-      if (!beginningMonth) return;
-
-      const { plans } = beginningMonth;
-
-      const today = dayjs().startOf('day');
-      const lastPlan = plans[plans.length-1];
-      const lastPlanDate = dayjs(lastPlan.date);
-      if (today > lastPlanDate) {
-        // 마지막 일정 지난 경우 표기하지 않음
-        return;
-      }
-
-      const beginningMonthPlanElement = document.querySelector('.beginning-month-plan');
-
-      const target = beginningMonthPlanElement.querySelector('.table-tbody');
-      for(const plan of plans) {
-        if (dayjs(plan.date) < today) {
-          continue; // 지난 일정은 표시하지 않음
-        }
-
-        const planRow = makePlanRow(plan);
-        target.appendChild(planRow);
-      }
-
-      toggleDisplay(beginningMonthPlanElement);
-    }
-
     window.onload = async () => {
-      await drawBeginningMonthPlans();
       await drawNotice();
 
       showDetailPage();
@@ -213,40 +145,9 @@
   <span class="label">공지사항</span>
 </div>
 
-<div class="beginning-month-plan display-none">
-  <table class="table">
-    <caption class="table-caption">월초 일정</caption>
-    <thead class="table-thead">
-      <tr class="table-tr bg-black">
-        <th class="table-th">날짜</th>
-        <th class="table-th">리그전</th>
-        <th class="table-th">클랜전</th>
-        <th class="table-th">습격전</th>
-      </tr>
-    </thead>
-    <tbody class="table-tbody">
-    </tbody>
-    <tfoot class="table-tfoot">
-      <tr class="table-tr bg-black">
-        <th class="table-td">매칭/오픈시간</th>
-        <th class="table-td">오후 9시</th>
-        <th class="table-td">오후 9시</th>
-        <th class="table-td">오후 4시</th>
-      </tr>
-    </tfoot>
-  </table>
-</div>
-<div class="notice-wrapper"></div>
+<div class="notice-wrapper"><div class="loading-text">불러오는 중</div></div>
 
 </body>
-<template id="beginning-month-template">
-  <tr class="table-tr">
-    <td class="table-td date">{DATE}</td>
-    <td class="table-td">{LEAGUE_WAR}</td>
-    <td class="table-td">{CLAN_WAR}</td>
-    <td class="table-td">{CAPITAL}</td>
-  </tr>
-</template>
 <template id="notice-template">
   <div class="notice">
     <div class="row">

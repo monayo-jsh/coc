@@ -1,12 +1,11 @@
 package open.api.coc.external.coc.clan.domain.player;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import java.util.Objects;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerEntity;
 import open.api.coc.clans.common.ExceptionCode;
 import open.api.coc.clans.common.exception.CustomRuntimeException;
 import open.api.coc.external.coc.clan.domain.common.Hero;
@@ -38,6 +37,7 @@ public class Player {
 
     private Integer warStars;
 
+    @JsonProperty("leagueTier") // league 는 개편 이전 리그라 실제 등급과 다르다
     private Label league;
 
     private String role;
@@ -51,24 +51,6 @@ public class Player {
     private List<Troops> spells;
 
     private List<AchievementProgressResponse> achievements;
-
-    public boolean isRecoding(PlayerEntity playerEntity) {
-        // 공격 성공 수치 다른 경우 기록
-        if (!Objects.equals(this.attackWins, playerEntity.getAttackWins())) return true;
-
-        // 방어 성공 수치 다른 경우 기록
-        if (!Objects.equals(this.defenseWins, playerEntity.getDefenseWins())) return true;
-
-        // 트로피 점수 다른 경우 기록
-        if (!Objects.equals(this.trophies, playerEntity.getTrophies())) return true;
-
-        // 그 외는 기록하지 않음
-        return false;
-    }
-
-    public boolean isNotRecoding(PlayerEntity playerEntity) {
-        return !isRecoding(playerEntity);
-    }
 
     public Integer getClanGamePoint() {
         return achievements.stream()

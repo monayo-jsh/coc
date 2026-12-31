@@ -21,9 +21,9 @@ import open.api.coc.clans.clean.domain.clan.model.Clan;
 import open.api.coc.clans.clean.domain.clan.model.ClanContentType;
 import open.api.coc.clans.clean.domain.clan.service.ClanQueryService;
 import open.api.coc.clans.clean.domain.clan.service.ClanRegistrationService;
-import open.api.coc.clans.clean.presentation.common.dto.RankingHallOfFameResponse;
 import open.api.coc.clans.clean.presentation.raid.dto.ClanCapitalRaidResponse;
 import open.api.coc.clans.clean.presentation.raid.dto.ClanCapitalRaidScoreResponse;
+import open.api.coc.clans.clean.presentation.raid.dto.RankingRaidResponse;
 import open.api.coc.clans.common.config.HallOfFameConfig;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -99,7 +99,7 @@ public class RaidUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<RankingHallOfFameResponse> getRankingCurrentSeason() {
+    public List<RankingRaidResponse> getRankingCurrentSeason() {
         // 현재 서버에 수집된 최근 시즌 날짜를 조회한다.
         LocalDate latestStartDate = clanCapitalService.findLatestStartDate();
 
@@ -113,7 +113,7 @@ public class RaidUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<RankingHallOfFameResponse> getRankingAverageSeason() {
+    public List<RankingRaidResponse> getRankingAverageSeason() {
         // 현재 서버에 수집된 최근 시작 날짜 목록을 조회한다.
         int searchCountOfRecent = hallOfFameConfig.getAverage() + 1;
         List<LocalDate> latestStartDates = clanCapitalService.findAllLatestStartDateByCount(searchCountOfRecent);
@@ -179,28 +179,17 @@ public class RaidUseCase {
         return raidUseCaseMapper.toClanCapitalRaidScoreResponse(member, raid, clan);
     }
 
+    /** 종료되지 않은 상태로 남아 있어 다시 수집해야 하는 클랜을 조회한다. */
+    @Transactional(readOnly = true)
+    public List<String> findClanTagsThatNeedSync() {
+        return clanCapitalService.findAllThatNeedSync().stream().map(ClanCapitalRaid::getClanTag).distinct().toList();
+    }
+
     @Transactional
-    public void collectCapitalCurrentSeason() {
-        // 수집이 필요한 클랜 캐피탈 목록을 조회한다.
-        List<ClanCapitalRaid> needSyncRaids = clanCapitalService.findAllThatNeedSync();
+    public void collectCapitalCurrentSeason(String clanTag) {
+        ClanCapitalRaidSeason currentSeason = clanCapitalClient.findCurrentSeasonByClanTag(clanTag);
+        ClanCapitalRaid result = clanCapitalService.collectCurrentSeason(clanTag, currentSeason);
 
-        for(ClanCapitalRaid needSyncRaid : needSyncRaids) {
-            // 클랜 정보를 조회한다.
-            Clan clan = clanService.findById(needSyncRaid.getClanTag());
-
-            try {
-                log.info("[%s] 클랜 캐피탈 현재 시즌 자동 수집 시작".formatted(clan.getName()));
-
-                // 클랜 캐피탈 현재 시즌을 조회한다.
-                ClanCapitalRaidSeason currentSeason = clanCapitalClient.findCurrentSeasonByClanTag(clan.getTag());
-
-                // 클랜 캐피탈 수집
-                ClanCapitalRaid result = clanCapitalService.collectCurrentSeason(clan.getTag(), currentSeason);
-
-                log.info("[%s] 클랜 캐피탈 현재 시즌 자동 수집 결과: %s".formatted(clan.getName(), result.getState()));
-            } catch (Exception e) {
-                log.error("[%s] 클랜 캐피탈 현재 시즌 자동 수집 실패".formatted(clan.getName()), e);
-            }
-        }
+        log.info("[%s] 클랜 캐피탈 현재 시즌 자동 수집 결과: %s".formatted(clanTag, result.getState()));
     }
 }

@@ -7,15 +7,14 @@
 
     <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-    <link rel="stylesheet" href="/css/common.css" />
-    <link rel="stylesheet" href="/css/townhall.css" />
-    <link rel="stylesheet" href="/css/card.css" />
-    <link rel="stylesheet" href="/css/loader.css" />
-    <link rel="stylesheet" href="/css/clan/war.css" />
+    <link rel="stylesheet" th:href="@{/css/common.css}" />
+    <link rel="stylesheet" th:href="@{/css/townhall.css}" />
+    <link rel="stylesheet" th:href="@{/css/card.css}" />
+    <link rel="stylesheet" th:href="@{/css/clan/war.css}" />
     <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
 
     <!-- 부트스트랩 자바스크립트 CDN 추가 (jQuery 포함) -->
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
@@ -44,7 +43,7 @@
             let cardIndex = 0;
 
             const showCard = () => {
-                showWifiLoading('.card-container');
+                showPageLoading('.card-container');
 
                 cardIndex = cardIndex === cardContents.length ? 0 : cardIndex < 0 ? cardContents.length - 1 : cardIndex;
 
@@ -67,7 +66,7 @@
                     cardContents.forEach(cardContent => cardContent.classList.add('display-none'));
                     cardContents[cardIndex].classList.remove('display-none');
 
-                    hideWifiLoading('.card-container');
+                    hidePageLoading('.card-container');
                 })
             };
 
@@ -267,7 +266,7 @@
 
 
         function getLeagueClan(clanTag) {
-            showWifiLoading('.card-container');
+            showPageLoading('.card-container');
 
             function transformArrayByIndex(arr) {
                 function transformArray(arr) {
@@ -317,7 +316,7 @@
                             .replace(/{CLAN_NAME}/g, name);
 
                         if (index === 0) {
-                            settingLeagueWar(clanWarContents, tag, roundTag, round).then(() => hideWifiLoading('.card-container'))
+                            settingLeagueWar(clanWarContents, tag, roundTag, round).then(() => hidePageLoading('.card-container'))
                             clanWarContents.classList.remove('display-none');
                         }
 
@@ -403,7 +402,7 @@
 
     </style>
 
-    <script src="/js/common.js"></script>
+    <script th:src="@{/js/common.js}"></script>
 
     <title>리그전 현황</title>
 </head>
@@ -458,23 +457,6 @@
         </nav>
 
         <section class="card-wrapper" >
-            <div id="wifi-loader" class="display-none">
-                <svg class="circle-outer" viewBox="0 0 86 86">
-                    <circle class="back" cx="43" cy="43" r="40"></circle>
-                    <circle class="front" cx="43" cy="43" r="40"></circle>
-                    <circle class="new" cx="43" cy="43" r="40"></circle>
-                </svg>
-                <svg class="circle-middle" viewBox="0 0 60 60">
-                    <circle class="back" cx="30" cy="30" r="27"></circle>
-                    <circle class="front" cx="30" cy="30" r="27"></circle>
-                </svg>
-                <svg class="circle-inner" viewBox="0 0 34 34">
-                    <circle class="back" cx="17" cy="17" r="14"></circle>
-                    <circle class="front" cx="17" cy="17" r="14"></circle>
-                </svg>
-                <div class="text" data-text="Searching"></div>
-            </div>
-
             <i class="fa-solid fa-arrow-left button" id="prev"></i>
             <div class="card-container">
                 <div class="carousel"></div>

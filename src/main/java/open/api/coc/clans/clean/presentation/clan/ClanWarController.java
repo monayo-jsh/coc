@@ -9,27 +9,22 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import open.api.coc.clans.clean.application.clan.ClanWarUseCase;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberLeagueRecordQuery;
-import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberNecessaryAttackCommand;
-import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberNecessaryAttackRequest;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMissingAttackPlayerQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMissingAttackQuery;
-import open.api.coc.clans.clean.application.clan.dto.war.ClanWarParticipationRecordQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMemberRecordQuery;
 import open.api.coc.clans.clean.application.clan.mapper.ClanWarUseCaseMapper;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarDetailResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberMissingAttackResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberRecordResponse;
-import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipantRecordResponse;
-import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipationStatusRecordResponse;
+import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipantResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +32,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -88,40 +82,21 @@ public class ClanWarController {
     @Parameters(
         value = {
             @Parameter(name = "clanTag", description = "클랜 태그"),
-            @Parameter(name = "preparationStartTime", description = "전쟁 준비 시작일시"),
+            @Parameter(name = "startTime", description = "전쟁 시작일시"),
             @Parameter(name = "necessaryAttackYn", description = "필수 참여 여부: YN", required = false),
         }
     )
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(schema = @Schema(implementation = ClanWarParticipantRecordResponse.class))),
+        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(schema = @Schema(implementation = ClanWarParticipantResponse.class))),
         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
     })
     @GetMapping("/participants")
-    public ResponseEntity<List<ClanWarParticipantRecordResponse>> getClanWarParticipants(@RequestParam @NotBlank(message = "클랜 태그를 입력해주세요.") String clanTag,
-                                                                                         @RequestParam Long preparationStartTime,
-                                                                                         @RequestParam(required = false) @Pattern(regexp = "[YN]") String necessaryAttackYn) {
-        ClanWarMemberQuery query = clanWarUseCaseMapper.toClanWarMemberQuery(clanTag, preparationStartTime, necessaryAttackYn);
+    public ResponseEntity<List<ClanWarParticipantResponse>> getClanWarParticipants(@RequestParam @NotBlank(message = "클랜 태그를 입력해주세요.") String clanTag,
+                                                                                   @RequestParam Long startTime,
+                                                                                   @RequestParam(required = false) @Pattern(regexp = "[YN]") String necessaryAttackYn) {
+        ClanWarMemberQuery query = clanWarUseCaseMapper.toClanWarMemberQuery(clanTag, startTime, necessaryAttackYn);
         return ResponseEntity.status(HttpStatus.OK)
                              .body(clanWarUseCase.getClanWarParticipants(query));
-    }
-
-    @Operation(
-        summary = "클랜 전쟁 참여자의 필수 참여 여부를 수정한다. version: 1.00, Last Update: 25.10.31",
-        description = "이 API는 클랜 전쟁 참여자의 필수 참여 여부를 수정합니다."
-    )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(schema = @Schema(implementation = Void.class))),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
-    })
-    @PutMapping("/{playerTag}/necessary")
-    public ResponseEntity<Void> putClanWarNecessaryAttack(@PathVariable String playerTag,
-                                                          @Valid @RequestBody ClanWarMemberNecessaryAttackRequest request) {
-
-        ClanWarMemberNecessaryAttackCommand command = clanWarUseCaseMapper.toClanWarNecessaryAttackCommand(request, playerTag);
-        clanWarUseCase.changeClanWarMemberNecessaryAttack(command);
-
-        return ResponseEntity.status(HttpStatus.OK)
-                             .build();
     }
 
     @Operation(
@@ -226,31 +201,5 @@ public class ClanWarController {
         ClanWarMemberLeagueRecordQuery query = clanWarUseCaseMapper.toLeagueWarRecordQuery(type, month, clanTag, isPerfect);
         return ResponseEntity.ok()
                              .body(clanWarUseCase.getLeagueWarMemberRecords(query));
-    }
-
-    @Operation(
-        summary = "전쟁 참여 기록을 제공합니다. version: 1.00, Last Update: 25.04.25",
-        description = "이 API는 서버에 수집된 전쟁 기록을 제공합니다."
-    )
-    @Parameters(
-        value = {
-            @Parameter(name = "startDate", description = "조회 기간 시작일", required = true),
-            @Parameter(name = "endDate", description = "조회 기간 종료일", required = true),
-            @Parameter(name = "playerTag", description = "플레이어 태그"),
-            @Parameter(name = "playerName", description = "플레이어 이름")
-        }
-    )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "성공 응답 Body", content = @Content(schema = @Schema(implementation = ClanWarParticipationStatusRecordResponse.class))),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = Object.class)))
-    })
-    @GetMapping("/participation/record")
-    public ResponseEntity<List<ClanWarParticipationStatusRecordResponse>> getClanWarParticipationRecords(@RequestParam Long startDate,
-                                                                                                         @RequestParam Long endDate,
-                                                                                                         @RequestParam(required = false) String playerTag,
-                                                                                                         @RequestParam(required = false) String playerName) {
-        ClanWarParticipationRecordQuery query = clanWarUseCaseMapper.toParticipationRecordQuery(startDate, endDate, playerTag, playerName);
-        return ResponseEntity.ok()
-                             .body(clanWarUseCase.getClanWarParticipationRecords(query));
     }
 }

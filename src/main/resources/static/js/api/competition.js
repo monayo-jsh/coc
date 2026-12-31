@@ -38,14 +38,7 @@ async function fetchCompetitions() {
 }
 
 async function createCompetition(requestBody) {
-  const jsonData = JSON.stringify(Object.fromEntries(requestBody));
-  const options = {
-    headers: {
-      "Content-type": "application/json"
-    }
-  }
-
-  return axios.post(URI_COMPETITIONS, jsonData, options)
+  return axios.post(URI_COMPETITIONS, requestBody)
               .then(response => {
                 const { data } = response
                 let message = `대회 정보를 등록했습니다.`
@@ -66,14 +59,7 @@ async function createCompetition(requestBody) {
 async function updateCompetition(competitionId, requestBody) {
   const uri = URI_COMPETITION_UPDATE.replace(/{COMPETITION_ID}/, competitionId)
 
-  const jsonData = JSON.stringify(Object.fromEntries(requestBody));
-  const options = {
-    headers: {
-      "Content-type": "application/json"
-    }
-  }
-
-  return axios.put(uri, jsonData, options)
+  return axios.put(uri, requestBody)
               .then(response => {
                 const { data } = response
                 let message = `대회 정보를 수정했습니다.`
@@ -110,14 +96,7 @@ async function createCompetitionClanSchedule(competitionId, clanTag, requestBody
   const uri = URI_COMPETITION_CLAN_SCHEDULE.replace(/{COMPETITION_ID}/, competitionId)
                                            .replace(/{CLAN_TAG}/, encodeURIComponent(clanTag));
 
-  const jsonData = JSON.stringify(Object.fromEntries(requestBody));
-  const options = {
-    headers: {
-      "Content-type": "application/json"
-    }
-  }
-
-  return await axios.post(uri, jsonData, options)
+  return await axios.post(uri, requestBody)
                     .then((response) => {
                       return true;
                     })

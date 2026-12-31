@@ -23,13 +23,11 @@ import open.api.coc.clans.database.entity.clan.ClanAssignedPlayerPK;
 import open.api.coc.clans.database.entity.clan.ClanContentEntity;
 import open.api.coc.clans.database.entity.clan.ClanEntity;
 import open.api.coc.clans.database.entity.clan.ClanLeagueAssignedPlayerEntity;
-import open.api.coc.clans.database.entity.clan.ClanWarEntity;
 import open.api.coc.clans.database.entity.clan.ClanWarType;
 import open.api.coc.clans.database.entity.common.YnType;
 import open.api.coc.clans.database.repository.clan.ClanAssignedPlayerQueryRepository;
 import open.api.coc.clans.database.repository.clan.ClanAssignedPlayerRepository;
 import open.api.coc.clans.database.repository.clan.ClanContentRepository;
-import open.api.coc.clans.database.repository.clan.ClanLeagueAssignedPlayerQueryRepository;
 import open.api.coc.clans.database.repository.clan.ClanLeagueAssignedPlayerRepository;
 import open.api.coc.clans.database.repository.clan.ClanLeagueWarRepository;
 import open.api.coc.clans.database.repository.clan.ClanRepository;
@@ -51,6 +49,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
+import org.springframework.web.client.HttpClientErrorException;
 
 @Slf4j
 @Service
@@ -66,7 +65,6 @@ public class ClansService {
     private final ClanAssignedPlayerRepository clanAssignedPlayerRepository;
     private final ClanAssignedPlayerQueryRepository clanAssignedPlayerQueryRepository;
     private final ClanLeagueAssignedPlayerRepository clanLeagueAssignedPlayerRepository;
-    private final ClanLeagueAssignedPlayerQueryRepository clanLeagueAssignedPlayerQueryRepository;
 
     private final ClanLeagueWarRepository clanLeagueWarRepository;
 
@@ -85,8 +83,7 @@ public class ClansService {
         if (clanCurrentWar.isNotNotInWar()) {
             ClanWarType clanWarType = getClanWarType(clanTag);
             clanWarService.writeClanWarToFile(clanCurrentWar);
-            ClanWarEntity clanWarEntity = clanWarService.mergeClanWar(clanCurrentWar, clanWarType);
-            clanWarService.mergeClanWarMember(clanWarEntity, clanCurrentWar);
+            clanWarService.mergeClanWarWithMembers(clanCurrentWar, clanWarType);
         }
 
         return clanCurrentWarResConverter.convert(clanCurrentWar);
@@ -254,9 +251,12 @@ public class ClansService {
 
     public ClanAssignedMemberListResponse getLatestLeagueAssignedMembers() {
 
-        String latestSeasonDate = clanLeagueAssignedPlayerQueryRepository.findLatestSeasonDate();
+        String latestSeasonDate = clanLeagueAssignedPlayerRepository.findLatestLeagueSeasonDate();
+        if (ObjectUtils.isEmpty(latestSeasonDate)) {
+            latestSeasonDate = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        }
 
-        List<ClanAssignedPlayerDTO> clanAssignedPlayers = clanLeagueAssignedPlayerQueryRepository.findAllBySeasonDate(latestSeasonDate);
+        List<ClanAssignedPlayerDTO> clanAssignedPlayers = clanLeagueAssignedPlayerRepository.findBySeasonDate(latestSeasonDate);
 
         List<PlayerResponse> players = clanAssignedPlayers.stream()
                                                           .map(playerResponseConverter::convert)
@@ -266,7 +266,10 @@ public class ClansService {
     }
 
     public ClanAssignedMemberListResponse findClanLeagueAssignedMembers(String clanTag) {
-        String latestLeagueSeasonDate = clanLeagueAssignedPlayerQueryRepository.findLatestSeasonDate();
+        String latestLeagueSeasonDate = clanLeagueAssignedPlayerRepository.findLatestLeagueSeasonDate();
+        if (ObjectUtils.isEmpty(latestLeagueSeasonDate)) {
+            latestLeagueSeasonDate = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        }
 
         List<ClanLeagueAssignedPlayerEntity> clanLeagueAssignedPlayers = clanLeagueAssignedPlayerRepository.findClanLeagueAssignedPlayersByClanTagAndSeasonDate(clanTag, latestLeagueSeasonDate);
 
@@ -371,8 +374,12 @@ public class ClansService {
 
         if (ObjectUtils.isEmpty(clanCurrentWarLeagueGroup) || clanCurrentWarLeagueGroup.isWarNotEnded()) {
             //파일이 없거나 전쟁이 끝나지 않으면 연동 및 파일 생성 & 갱신
-            clanCurrentWarLeagueGroup = clanApiService.findClanCurrentWarLeagueGroupBy(clanTag)
-                                                      .orElseThrow(() -> createNotFoundException("클랜(%s) 현재 리그전 정보 조회 실패".formatted(clanTag)));
+            clanCurrentWarLeagueGroup = findLatestWarLeagueGroup(clanTag, season);
+
+            if (clanCurrentWarLeagueGroup.isGroupNotFound()) {
+                // 이후 참가할 수 있으므로 파일로 남기지 않는다
+                return clanCurrentWarLeagueGroupResponseConverter.convert(clanCurrentWarLeagueGroup);
+            }
 
             if (clanCurrentWarLeagueGroup.isNotInWar()) {
                 clanCurrentWarLeagueGroup.setSeason(season);
@@ -384,6 +391,16 @@ public class ClansService {
         return clanCurrentWarLeagueGroupResponseConverter.convert(clanCurrentWarLeagueGroup);
     }
 
+    private ClanCurrentWarLeagueGroup findLatestWarLeagueGroup(String clanTag, String season) {
+        try {
+            return clanApiService.findClanCurrentWarLeagueGroupBy(clanTag)
+                                 .orElseThrow(() -> createNotFoundException("클랜(%s) 현재 리그전 정보 조회 실패".formatted(clanTag)));
+        } catch (HttpClientErrorException.NotFound e) {
+            // COC API 는 리그전에 참가하지 않은 클랜에 404 를 응답한다
+            return ClanCurrentWarLeagueGroup.groupNotFound(season);
+        }
+    }
+
     private String getCurrentSeason() {
         return LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
     }
@@ -391,8 +408,9 @@ public class ClansService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void createClanLeagueWar(String clanTag, String season) {
 
-        ClanEntity clanEntity = clanRepository.findById(clanTag).orElseGet(null);
+        ClanEntity clanEntity = clanRepository.findById(clanTag).orElse(null);
         if (Objects.isNull(clanEntity)) return; // 클랜 메타 정보가 없는 경우
+        if (Objects.isNull(clanEntity.getWarLeague())) return; // 리그가 아직 동기화되지 않은 경우, 동기화 이후 조회 시 저장
 
         Optional<ClanLeagueWarEntity> findClanLeagueWar = clanLeagueWarRepository.findByClanTagAndSeason(clanTag, season);
 
@@ -451,6 +469,6 @@ public class ClansService {
     }
 
     public String getLatestLeagueAssignedDate() {
-        return clanLeagueAssignedPlayerQueryRepository.findLatestSeasonDate();
+        return clanLeagueAssignedPlayerRepository.findLatestLeagueSeasonDate();
     }
 }

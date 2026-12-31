@@ -4,13 +4,9 @@ import static open.api.coc.clans.clean.infrastructure.player.persistence.entity.
 
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import jakarta.persistence.EntityManager;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import open.api.coc.clans.clean.domain.player.model.dto.LeagueDistributionDTO;
 import open.api.coc.clans.clean.domain.player.model.dto.PlayerSearchQuery;
-import open.api.coc.clans.clean.domain.player.model.dto.RankingHeroEquipmentDTO;
-import open.api.coc.clans.clean.infrastructure.league.persistence.entity.LeagueEntity;
 import open.api.coc.clans.clean.infrastructure.player.persistence.entity.PlayerEntity;
 import open.api.coc.clans.database.entity.common.YnType;
 import org.springframework.stereotype.Repository;
@@ -19,7 +15,6 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class JpaPlayerCustomRepository {
 
-    private final EntityManager entityManager;
     private final JPAQueryFactory queryFactory;
 
     public List<String> findAllTag(PlayerSearchQuery query) {
@@ -58,22 +53,11 @@ public class JpaPlayerCustomRepository {
     public List<PlayerEntity> findTrophiesRanking(Integer pageSize) {
         return queryFactory.select(playerEntity)
                            .from(playerEntity)
-                           .orderBy(playerEntity.trophies.desc())
+                           .orderBy(playerEntity.league.id.desc(), playerEntity.trophies.desc()) // 트로피는 리그 등급 안에서만 비교할 수 있다
                            .offset(0)
                            .limit(pageSize)
                            .fetch();
     }
-
-    public List<PlayerEntity> findTierTrophiesRanking(Integer pageSize) {
-        return queryFactory.select(playerEntity)
-                           .from(playerEntity)
-                           .where(playerEntity.league.id.notIn(LeagueEntity.getUnrankedTierId(), LeagueEntity.getLegendTierId())) // 언랭크, 전설 리그
-                           .orderBy(playerEntity.trophies.desc())
-                           .offset(0)
-                           .limit(pageSize)
-                           .fetch();
-    }
-
 
     public List<PlayerEntity> findAttackWinsRanking(Integer pageSize) {
         return queryFactory.select(playerEntity)
@@ -98,17 +82,4 @@ public class JpaPlayerCustomRepository {
                            .execute();
     }
 
-    public List<LeagueDistributionDTO> findLeagueDistribution() {
-        String query = "select p.league_id, count(p.league_id) "
-                    + "from tb_player p "
-                    + "where p.league_id is not null "
-                    + "group by p.league_id";
-
-        List<Object[]> results = entityManager.createNativeQuery(query)
-                                              .getResultList();
-
-        return results.stream()
-                      .map(LeagueDistributionDTO::create)
-                      .toList();
-    }
 }

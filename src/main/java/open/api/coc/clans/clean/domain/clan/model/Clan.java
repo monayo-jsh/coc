@@ -118,6 +118,11 @@ public class Clan {
         this.clanContent = ClanContent.create(this.tag);
     }
 
+    public void changeBadgeUrl(IconUrl badgeUrl) {
+        if (badgeUrl == null) return; // 최신 배지를 받지 못하면 기존 배지 유지
+        this.badgeUrl = badgeUrl;
+    }
+
     public void changeWarLeague(League warLeague) {
         this.warLeague = warLeague;
     }
@@ -143,6 +148,7 @@ public class Clan {
     }
 
     public void changeLatestInfo(Clan latestClan) {
+        this.changeBadgeUrl(latestClan.getBadgeUrl()); // 클랜 배지 갱신
         this.changeWarLeague(latestClan.getWarLeague()); // 클랜 리그 정보 갱신
         this.changeClanCapitalInfo(latestClan.getClanCapital()); // 캐피탈 홀 레벨 갱신
         this.changeCapitalPoints(latestClan.getClanCapitalPoints()); // 캐피탈 트로피 점수 갱신

@@ -26,11 +26,10 @@ public class JpaEventCustomRepository {
     public LocalDateTime findLatestStartDate() {
         BooleanBuilder condition = createBaseCondition();
 
-        return queryFactory.select(eventEntity.startDate)
+        return queryFactory.select(eventEntity.startDate.max())
                            .from(eventEntity)
                            .where(condition)
-                           .orderBy(eventEntity.startDate.desc())
-                           .limit(1)
+                           .groupBy(eventEntity.startDate)
                            .fetchOne();
     }
 

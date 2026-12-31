@@ -7,23 +7,25 @@
   <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 
   <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="/css/common.css" />
-  <link rel="stylesheet" href="/css/button.css" />
-  <link rel="stylesheet" href="/css/loader.css" />
-  <link rel="stylesheet" href="/css/clan/member.css" />
-  <link rel="stylesheet" href="/css/townhall.css" />
-  <link rel="stylesheet" href="/css/hero.css" />
-  <link rel="stylesheet" href="/css/heroEquipment.css" />
-  <link rel="stylesheet" href="/css/pet.css" />
-  <link rel="stylesheet" href="/css/siegemachine.css" />
-  <link rel="stylesheet" href="/css/spell.css" />
+  <link rel="stylesheet" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" th:href="@{/css/townhall.css}" />
+  <link rel="stylesheet" th:href="@{/css/hero.css}" />
+  <link rel="stylesheet" th:href="@{/css/heroEquipment.css}" />
+  <link rel="stylesheet" th:href="@{/css/unit.css}" />
+  <link rel="stylesheet" th:href="@{/css/pet.css}" />
+  <link rel="stylesheet" th:href="@{/css/siegemachine.css}" />
+  <link rel="stylesheet" th:href="@{/css/spell.css}" />
+  <link rel="stylesheet" th:href="@{/css/theme.css}" />
+  <link rel="stylesheet" th:href="@{/css/clan/memberCard.css}" />
+  <link rel="stylesheet" th:href="@{/css/effects.css}" />
 
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/league.js"></script>
-  <script src="/js/api/clan.js"></script>
-  <script src="/js/api/player.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/battle.js}"></script>
+  <script th:src="@{/js/api/league.js}"></script>
+  <script th:src="@{/js/api/clan.js}"></script>
+  <script th:src="@{/js/api/player.js}"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/locale/ko.min.js" integrity="sha512-ycjm4Ytoo3TvmzHEuGNgNJYSFHgsw/TkiPrGvXXkR6KARyzuEpwDbIfrvdf6DwXm+b1Y+fx6mo25tBr1Icg7Fw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -31,9 +33,6 @@
   <script src="https://unpkg.com/@popperjs/core@2"></script>
   <script src="https://unpkg.com/tippy.js@6"></script>
 
-  <!-- toast-ui -->
-  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 
   <script>
     dayjs.locale('ko')
@@ -41,66 +40,54 @@
   <title>클랜원 현황</title>
 
   <script>
-    function cardClick(e, event) {
-      event.preventDefault();
-      event.stopPropagation();
+    // 보유 정보를 카드 아래로 펼치거나 접는다
+    function toggleDetail(memberElement, isOpen, openType) {
+      const detailElement = memberElement.querySelector('.member-detail');
 
-      const classList = e.closest('.member.row').classList;
-
-      const activeClassName = 'active';
-      if (classList.contains(activeClassName)) {
-        classList.remove(activeClassName);
-      } else {
-        classList.add(activeClassName);
+      // 펼칠 때 한 번만 그린다
+      if (isOpen && !detailElement.children.length) {
+        renderDetail(detailElement, memberElement.player, openType);
+        if (!memberElement.player.isDetailLoaded) detailElement.appendChild(createMoreButton(memberElement, openType));
       }
 
-      // 장비 보기 켜져 있으면 닫기
-      e.querySelectorAll('.hero.active')
-       .forEach((ele) => ele.classList.remove(activeClassName));
+      detailElement.hidden = !isOpen;
+
+      const button = memberElement.querySelector('.detail-button');
+      button.textContent = isOpen ? '접기' : '보유 정보';
+      button.setAttribute('aria-expanded', isOpen);
     }
-    function heroClick(e, event) {
-      event.preventDefault();
-      event.stopPropagation();
 
-      const classList = e.classList;
+    function detailClick(button) {
+      const memberElement = button.closest('.member');
+      const isOpen = memberElement.querySelector('.member-detail').hidden;
+      const detailElement = memberElement.querySelector('.member-detail');
 
-      const activeClassName = 'active';
+      // 받기 전에는 불러오는 중만 표시한다
+      if (isOpen && !memberElement.player.isDetailLoaded && !detailElement.children.length) detailElement.appendChild(createMoreButton(memberElement));
+      toggleDetail(memberElement, isOpen);
+      if (isOpen) loadDetail(memberElement);
+    }
 
-      e.closest('.heroes')
-       .querySelectorAll('.hero.active')
-       .forEach((ele) => {
-         if (ele !== e) {
-           //다른 장비가 켜져있으면 닫기
-           ele.classList.remove(activeClassName);
-         }
-       });
+    // 선택한 영웅이 착용한 장비를 표시하고, 다시 누르면 닫는다
+    function heroClick(button, hero) {
+      const memberElement = button.closest('.member');
+      const isOpen = !button.classList.contains('active');
 
-      if (classList.contains(activeClassName)) {
-        classList.remove(activeClassName);
-      } else {
-        classList.add(activeClassName);
-      }
+      memberElement.querySelectorAll('.hero-button').forEach((element) => {
+        element.classList.toggle('active', element === button && isOpen);
+        element.setAttribute('aria-expanded', element === button && isOpen);
+      });
+
+      const wornElement = memberElement.querySelector('.worn-equipments');
+      wornElement.replaceChildren();
+      wornElement.hidden = !isOpen;
+      if (isOpen) renderWornEquipments(wornElement, hero.equipments);
     }
 
     function sortByTrophies(members) {
       // 트로피 순 > 이름 순
-      return members.map(member => {
-                      // 정렬을 위한 트로피 설정
-                      member.sortTrophies = member.trophies
-                      const { league } = member;
-
-                      if (!league) {
-                        // 리그 정보 없는 경우
-                        member.sortTrophies = -1;
-                      }
-                      if (league.name === 'Unranked') {
-                        // 언랭크
-                        member.sortTrophies = -1;
-                      }
-
-                      return member;
-                    })
-                    .sort((a, b) => b.sortTrophies - a.sortTrophies || b.name.localeCompare(a.name));
+      return members.map(member => member)
+                    .sort((a, b) => b.trophies - a.trophies || b.name.localeCompare(a.name));
     }
 
     function sortByHeroLevelSum(members) {
@@ -112,16 +99,18 @@
     // 사용자 목록
     const members = []
 
+    // 클랜원 검색(/find/member)은 검색어를 입력했을 때만 결과를 표시
+    const isSearchMode = location.pathname === '/find/member';
+    // 클랜원 관리(/clan/cms/member/manager)는 등록·삭제를 함께 제공
+    const isManageMode = location.pathname === '/clan/cms/member/manager';
+
     function clearClanMembers() {
       const clanMembers = document.querySelector('.clan-members');
       clanMembers.innerHTML = '';
     }
 
     function scrollTop() {
-      //스크롤 상단 이동
-      document.querySelector('.clan-members').scrollTo({
-        top: 0
-      })
+      window.scrollTo({ top: 0 });
     }
 
     function drawMember(members) {
@@ -136,10 +125,10 @@
     }
 
     function renderingMembers(members, isShowLoading) {
-      if (isShowLoading) showWifiLoading('.clan-members');
+      if (isShowLoading) showPageLoading('.clan-members');
       setTimeout(() => {
         drawMember(members);
-        if (isShowLoading) hideWifiLoading('.clan-members');
+        if (isShowLoading) hidePageLoading('.clan-members');
       }, 500);
     }
 
@@ -152,6 +141,8 @@
       const searchKeyword = getSearchKeyword();
       if (searchKeyword.value) {
         drawMembers = filterKeywordMatchedMembers(searchKeyword.value, drawMembers);
+      } else if (isSearchMode) {
+        drawMembers = [];
       }
 
       const sortedMembers = sortByTrophies(drawMembers);
@@ -163,263 +154,261 @@
       const searchKeyword = getSearchKeyword();
       if (searchKeyword.value) {
         drawMembers = filterKeywordMatchedMembers(searchKeyword.value, drawMembers);
+      } else if (isSearchMode) {
+        drawMembers = [];
       }
       const sortedMembers = sortByHeroLevelSum(drawMembers);
 
       renderingMembers(sortedMembers, isShowLoading);
     }
 
-    function settingAssignClan(originPlayers, latestClanAssignedPlayerObj) {
-      const { seasonDate, players } = latestClanAssignedPlayerObj;
-      const latestClanAssignedPlayerMap = convertArrayToMapByKey(players);
-
-      for(const player of originPlayers) {
-        const clanAssignedPlayer = latestClanAssignedPlayerMap.get(player.tag);
-        if (clanAssignedPlayer && clanAssignedPlayer.clan) {
-          player.assignedClan = {
-            seasonDate,
-            ...clanAssignedPlayer.clan
-          };
-        }
-      }
-    }
-    function settingAssignLeague(originPlayers, latestLeagueAssignedPlayerObj) {
-      const { seasonDate, players } = latestLeagueAssignedPlayerObj;
-      const latestLeagueAssignedPlayerMap = convertArrayToMapByKey(players);
-
-      for(const player of originPlayers) {
-        const clanAssignedPlayer = latestLeagueAssignedPlayerMap.get(player.tag);
-        if (clanAssignedPlayer && clanAssignedPlayer.clan) {
-          player.assignedLeague = {
-            seasonDate,
-            ...clanAssignedPlayer.clan
-          };
-        }
-      }
-    }
-
-    function getUriForViewType() {
-      const urlSearchParams = new URLSearchParams(location.search);
-      return urlSearchParams.get('view');
-    }
-
-    async function fetchPlayers() {
-      const view = getUriForViewType();
-      if (view === 'support') {
-        // 지원계정 목록 처리
-        return await fetchSupportPlayers();
-      }
-
-      // 일반 목록 처리
-      const players = await fetchAllPlayersSummary();
-      let latestClanAssignedPlayerObj = await latestClanAssignedMembers();
-      settingAssignClan(players, latestClanAssignedPlayerObj);
-      let latestLeagueAssignedPlayerObj = await latestLeagueAssignedMembers();
-      settingAssignLeague(players, latestLeagueAssignedPlayerObj);
-
-      return players;
-    }
-
     async function getClanMembers() {
-      showWifiLoading('.clan-members');
-      let view = getUriForViewType();
-      let players = await fetchPlayers();
+      let players = await fetchAllPlayersSummary();
       members.push(...players);
 
       const sortedMembers = sortByTrophies(members);
-      drawMember(sortedMembers);
+      drawMember(isSearchMode ? [] : sortedMembers);
 
-      hideWifiLoading('.clan-members');
+      hidePageLoading('.clan-members');
     }
 
-    function renderEquipments(heroElement, equipments) {
-      const equipmentWrapperElement = heroElement.querySelector('.equipment-wrapper');
+    function renderWornEquipments(wornElement, equipments) {
+      if (!equipments || !equipments.length) {
+        const none = document.createElement('div');
+        none.className = 'none';
+        none.textContent = '착용한 장비가 없습니다';
+        wornElement.appendChild(none);
+        return;
+      }
 
-      for(const equipment of equipments) {
-        renderImgIcon(equipmentWrapperElement, equipment);
+      for (const equipment of equipments) {
+        const worn = copyTemplateById('worn-equipment').querySelector('.worn');
+        worn.prepend(createImgIcon(equipment));
+        worn.querySelector('.title').textContent = equipment.koreanName ?? equipment.name;
+        settingLevel(worn.querySelector('.level'), equipment, 'Lv.');
+        wornElement.appendChild(worn);
       }
     }
 
-    function renderHero(memberHtml, hero) {
-      const { name, koreanName, level, maxLevel, village, equipments } = hero;
-
-      // 본 마을 영웅만 표기
-      if (village !== 'home') return;
-
-      const heroesElement = memberHtml.querySelector('.inner-section .heroes');
-      const memberHeroTemplate = document.querySelector('#member-hero');
-      const memberHero = document.importNode(memberHeroTemplate.content, true);
-      const heroElement = memberHero.querySelector('.hero');
-
-
-      let heroIconClassName = name.toLowerCase().replace(/\s/g, "_")
-      heroElement.classList.add(heroIconClassName);
-
-      heroElement.innerHTML = heroElement.innerHTML
-                                         .replace(/{LEVEL}/, level)
-                                         .replace(/{IS_MAX}/, level === maxLevel ? 'is-max' : '');
-
-      // hero name set
-      heroElement.dataset.name = koreanName ? koreanName : name;
-
-      heroesElement.appendChild(heroElement);
-
-      if (equipments) {
-        renderEquipments(heroElement, equipments);
-      }
+    function settingLevel(levelElement, { level, maxLevel }, prefix = '') {
+      levelElement.textContent = `${prefix}${level}`;
+      levelElement.classList.toggle('max-level', level === maxLevel);
     }
 
-    function renderHeroes(memberHtml, player) {
-      const { heroes } = player
+    function convImageClassName(name) {
+      return name.toLowerCase().replace(/\s/g, '_').replace(/\./g, '');
+    }
+
+    function renderHeroes(memberHtml, { heroes }) {
       if (!heroes) return;
 
+      const heroesElement = memberHtml.querySelector('.heroes');
       for (const hero of sortedByCode(heroes)) {
-        renderHero(memberHtml, hero);
+        // 본 마을 영웅만 표기
+        if (hero.village !== 'home') continue;
+
+        const heroButton = copyTemplateById('member-hero').querySelector('.hero-button');
+        const heroName = hero.koreanName ?? hero.name;
+        heroButton.setAttribute('aria-label', `${heroName} 레벨 ${hero.level} 착용 장비`);
+        heroButton.onclick = () => heroClick(heroButton, hero);
+
+        const heroElement = heroButton.querySelector('.hero');
+        heroElement.classList.add(convImageClassName(hero.name));
+        heroElement.dataset.name = heroName;
+
+        settingLevel(heroButton.querySelector('.level'), hero);
+        heroesElement.appendChild(heroButton);
       }
     }
 
+    function createImgIcon({ name, rarity, koreanName }) {
+      const imgIcon = document.createElement('div');
+      imgIcon.className = 'img-icon';
+      imgIcon.classList.add(convImageClassName(name));
+      imgIcon.dataset.name = koreanName ?? 'coming soon';
+      if (koreanName) settingTooltip(imgIcon, koreanName);
+      if (!rarity) return imgIcon;
 
-    function renderHeroEquipments(memberHtml, player) {
-      const { heroEquipments } = player
-      if (!heroEquipments || !heroEquipments.length) return;
-
-      const sortedByHeroCode = heroEquipments.sort((a, b) => a.heroCode - b.heroCode)
-
-      const heroEquipmentMap = convertArrayToMapByKey(sortedByHeroCode, 'heroName', true);
-
-      const innerSectionGroupTemplate = document.querySelector('#inner-section-group');
-
-      const innerSectionGroup = document.importNode(innerSectionGroupTemplate.content, true);
-      const innerSectionGroupElement = innerSectionGroup.querySelector('.inner-section-group');
-
-      for (const [key, value] of heroEquipmentMap) {
-        const sortedEquipments = value.sort((a, b) => b.code - a.code);
-        renderHeroEquipment(innerSectionGroupElement, convertHeroKoreanName(key), sortedEquipments);
-      }
-
-      const cardBackElement = memberHtml.querySelector('.card-back .inner-content');
-      cardBackElement.appendChild(innerSectionGroupElement);
+      // 장비는 등급별 배경 위에 표시
+      const tile = document.createElement('div');
+      tile.className = `equipment-tile ${rarity}`;
+      tile.appendChild(imgIcon);
+      return tile;
     }
 
-    function renderHeroEquipment(heroEquipmentElement, heroName, heroEquipments) {
-      const innerSectionTemplate = document.querySelector('#inner-section');
+    function renderUnits(detailElement, title, units) {
+      // 본 마을 유닛만 표기
+      const homeUnits = (units ?? []).filter(({ village }) => village === 'home');
+      if (!homeUnits.length) return;
 
-      const innerSection = document.importNode(innerSectionTemplate.content, true);
-      const innerSectionElement = innerSection.querySelector('.inner-section');
+      const section = copyTemplateById('member-units');
+      section.querySelector('h3').textContent = title;
+      section.querySelector('h3').hidden = !title;
 
-      innerSectionElement.innerHTML = innerSectionElement.innerHTML
-                                                         .replace(/{LABEL}/, heroName);
+      const unitsElement = section.querySelector('.units');
+      for (const unit of homeUnits) {
+        const unitElement = document.createElement('div');
+        unitElement.className = 'unit';
 
-      const contentsElement = innerSectionElement.querySelector('.contents');
-      for (const heroEquipment of heroEquipments) {
-        renderImgIcon(contentsElement, heroEquipment);
+        const levelElement = document.createElement('div');
+        levelElement.className = 'level';
+        settingLevel(levelElement, unit);
+
+        unitElement.append(createImgIcon(unit), levelElement);
+        unitsElement.appendChild(unitElement);
       }
 
-      heroEquipmentElement.appendChild(innerSectionElement);
+      detailElement.appendChild(section);
     }
 
-    function renderImgIcon(contentsElement, icon) {
-      const { name, level, maxLevel, village, rarity, koreanName } = icon;
+    function createMoreButton(memberElement, openType) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'more-button';
+      button.textContent = '진행률·유닛·펫·마법 더 보기';
+      button.onclick = () => loadDetail(memberElement, openType);
+      return button;
+    }
 
-      // 본 마을 영웅 장비만 표기
-      if (village !== 'home') return;
+    // 목록은 가볍게 받고, 진행률·유닛·펫·시즈머신·마법은 펼친 사람만 불러온다
+    async function loadDetail(memberElement, openType) {
+      const { player } = memberElement;
+      const moreButton = memberElement.querySelector('.more-button');
+      if (player.isDetailLoaded || moreButton?.disabled) return;
 
-      const iconsTemplate = document.querySelector('#icons');
-      const icons = document.importNode(iconsTemplate.content, true);
-      const imgIconElement = icons.querySelector('.img-icon');
-
-      imgIconElement.dataset.name = 'coming soon';
-
-      let equipmentIconClassName = name.toLowerCase()
-                                       .replace(/\s/g, "_")
-                                       .replace(/\./g, "");
-
-      imgIconElement.classList.add(equipmentIconClassName);
-
-      if (rarity)
-        imgIconElement.classList.add(rarity); // 장비 등급
-
-      imgIconElement.innerHTML = imgIconElement.innerHTML
-                                               .replace(/{LEVEL}/, level)
-                                               .replace(/{IS_MAX}/, level === maxLevel ? 'is-max' : '');
-
-      if (koreanName) {
-        settingTooltip(imgIconElement, koreanName);
-        imgIconElement.dataset.name = koreanName;
+      if (moreButton) {
+        moreButton.disabled = true;
+        moreButton.textContent = '불러오는 중';
+        moreButton.classList.add('loading-text');
       }
 
-      contentsElement.appendChild(imgIconElement);
-    }
+      try {
+        const { heroEquipments, units, pets, siegeMachines, spells, upgradeProgress } = await fetchPlayerDetail(player.tag);
+        Object.assign(player, { heroEquipments, units, pets, siegeMachines, spells, upgradeProgress, isDetailLoaded: true });
 
-
-    function renderSpells(memberHtml, player) {
-      const { spells } = player
-      if (!spells || !spells.length) return;
-
-      const spellMap = convertArrayToMapByKey(spells, 'type', true);
-      for (const [key, value] of Array.from(spellMap).reverse()) {
-        renderSpell(memberHtml, key, sortedByOrder(value));
+        const detailElement = memberElement.querySelector('.member-detail');
+        detailElement.replaceChildren();
+        renderDetail(detailElement, player, openType);
+      } catch (error) {
+        console.error(error);
+        if (moreButton) {
+          moreButton.disabled = false;
+          moreButton.classList.remove('loading-text');
+          moreButton.textContent = '불러오지 못했습니다. 다시 시도';
+        }
       }
     }
 
-    function renderSpell(memberHtml, type, spells) {
-      const innerSectionTemplate = document.querySelector('#inner-section');
+    const UPGRADE_NAMES = { HERO: '영웅', HERO_EQUIPMENT: '장비', UNIT: '유닛', SQUAD: '스쿼드', PET: '펫', SIEGE_MACHINE: '시즈머신', SPELL: '마법' };
 
-      const innerSection = document.importNode(innerSectionTemplate.content, true);
-      const innerSectionElement = innerSection.querySelector('.inner-section');
+    function createProgress(name, percent) {
+      const progress = copyTemplateById('member-progress').querySelector('.progress');
+      progress.classList.toggle('complete', percent >= 100);
+      progress.querySelector('.name').textContent = name;
+      progress.querySelector('.percent').textContent = `${percent}%`;
 
-      innerSectionElement.innerHTML = innerSectionElement.innerHTML
-                                                         .replace(/{LABEL}/, `${convertNameByType(type)}마법`);
-
-      const contentsElement = innerSectionElement.querySelector('.contents');
-      for (const spell of sortedByOrder(spells)) {
-        renderImgIcon(contentsElement, spell);
-      }
-
-      const cardBackElement = memberHtml.querySelector('.card-back .inner-content');
-      cardBackElement.appendChild(innerSectionElement);
+      const bar = progress.querySelector('.bar');
+      bar.setAttribute('aria-label', `${name} 진행률`);
+      bar.setAttribute('aria-valuenow', percent);
+      bar.firstElementChild.style.width = `${percent}%`;
+      return progress;
     }
 
-    function renderSiegeMachines(memberHtml, player) {
-      const { siegeMachines } = player
-      if (!siegeMachines || !siegeMachines.length) return;
+    // 영웅은 카드 위쪽에 레벨이 있으므로 최고 레벨까지 남은 레벨을 보여준다
+    function renderHeroLevels(target, { heroes }) {
+      const list = createElement('div', 'hero-levels');
+      for (const hero of sortedByCode(heroes ?? [])) {
+        if (hero.village !== 'home') continue;
 
-      const innerSectionTemplate = document.querySelector('#inner-section');
-
-      const innerSection = document.importNode(innerSectionTemplate.content, true);
-      const innerSectionElement = innerSection.querySelector('.inner-section');
-
-      innerSectionElement.innerHTML = innerSectionElement.innerHTML
-                                                         .replace(/{LABEL}/, '시즈머신');
-
-      const contentsElement = innerSectionElement.querySelector('.contents');
-      for (const siegeMachine of sortedByOrder(siegeMachines)) {
-        renderImgIcon(contentsElement, siegeMachine);
+        const { name, koreanName, level, maxLevel } = hero;
+        const row = createElement('div', 'hero-level');
+        const isMax = level >= maxLevel;
+        row.append(createElement('span', `hero ${convImageClassName(name)}`),
+                   createElement('span', 'name', koreanName ?? name),
+                   createElement('span', 'levels', `${level} / ${maxLevel}`),
+                   createElement('strong', `remain ${isMax ? 'complete' : ''}`, isMax ? '최고 레벨' : `${maxLevel - level} 남음`));
+        list.appendChild(row);
       }
-
-      const cardBackElement = memberHtml.querySelector('.card-back .inner-content');
-      cardBackElement.appendChild(innerSectionElement);
+      if (list.children.length) target.appendChild(list);
     }
 
-    function renderPets(memberHtml, player) {
-      const { pets } = player
-      if (!pets || !pets.length) return;
-
-      const innerSectionTemplate = document.querySelector('#inner-section');
-
-      const innerSection = document.importNode(innerSectionTemplate.content, true);
-      const innerSectionElement = innerSection.querySelector('.inner-section');
-
-      innerSectionElement.innerHTML = innerSectionElement.innerHTML
-                                                         .replace(/{LABEL}/, '펫');
-
-      const contentsElement = innerSectionElement.querySelector('.contents');
-      for (const pet of sortedByOrder(pets)) {
-        renderImgIcon(contentsElement, pet);
+    function renderEquipments(target, { heroEquipments }) {
+      const equipments = [...(heroEquipments ?? [])].sort((a, b) => a.heroCode - b.heroCode);
+      for (const [heroName, values] of convertArrayToMapByKey(equipments, 'heroName', true)) {
+        renderUnits(target, convertHeroKoreanName(heroName), values.sort((a, b) => b.code - a.code));
       }
+    }
 
-      const cardBackElement = memberHtml.querySelector('.card-back .inner-content');
-      cardBackElement.appendChild(innerSectionElement);
+    const filterByType = (values, type) => sortedByOrder((values ?? []).filter(value => value.type === type));
+
+    // 진행률 항목을 누르면 펼칠 목록
+    const DETAIL_LISTS = {
+      HERO: renderHeroLevels,
+      HERO_EQUIPMENT: renderEquipments,
+      UNIT: (target, { units }) => {
+        renderUnits(target, '일반유닛', filterByType(units, 'ELIXIR'));
+        renderUnits(target, '암흑유닛', filterByType(units, 'DARK_ELIXIR'));
+      },
+      SQUAD: (target, { units }) => renderUnits(target, '', filterByType(units, 'SQUAD')),
+      PET: (target, { pets }) => renderUnits(target, '', sortedByOrder(pets ?? [])),
+      SIEGE_MACHINE: (target, { siegeMachines }) => renderUnits(target, '', sortedByOrder(siegeMachines ?? [])),
+      SPELL: (target, { spells }) => {
+        const spellMap = convertArrayToMapByKey(spells ?? [], 'type', true);
+        for (const [type, values] of Array.from(spellMap).reverse()) {
+          renderUnits(target, `${convertNameByType(type)}마법`, sortedByOrder(values));
+        }
+      },
+    };
+
+    // 이름은 이미지가 없는 아이콘에만 대신 표시
+    function hideIconNames(target) {
+      target.querySelectorAll('.img-icon').forEach((icon) => {
+        if (getComputedStyle(icon).backgroundImage !== 'none') delete icon.dataset.name;
+      });
+    }
+
+    function renderProgress(detailElement, player, openType) {
+      const { upgradeProgress } = player;
+      const section = copyTemplateById('upgrade-summary');
+      section.querySelector('.total-progress').appendChild(createProgress('업그레이드 진행률', upgradeProgress.percent));
+
+      const listElement = section.querySelector('.progress-list');
+      const buttons = upgradeProgress.items.map((item) => {
+        const { type, percent, level, maxLevel } = item;
+        const name = UPGRADE_NAMES[type] ?? type;
+        const button = createElement('button', 'progress-button');
+        button.type = 'button';
+        button.setAttribute('aria-expanded', false);
+        button.appendChild(createProgress(name, percent));
+
+        // 한 자리에서 목록을 바꿔 보여주고, 같은 항목을 다시 누르면 접는다
+        button.onclick = () => {
+          const isOpen = button.getAttribute('aria-expanded') !== 'true';
+          buttons.forEach(element => element.setAttribute('aria-expanded', element === button && isOpen));
+          listElement.replaceChildren();
+          listElement.hidden = !isOpen;
+          if (!isOpen) return;
+
+          const head = createElement('div', 'list-head');
+          head.append(createElement('strong', '', name), createElement('span', '', `레벨 ${level.toLocaleString()} / ${maxLevel.toLocaleString()}`));
+          listElement.appendChild(head);
+          DETAIL_LISTS[type]?.(listElement, player);
+          hideIconNames(listElement);
+        };
+        return button;
+      });
+      section.querySelector('.type-progress').append(...buttons);
+      detailElement.appendChild(section);
+      buttons[upgradeProgress.items.findIndex(({ type }) => type === openType)]?.click();
+    }
+
+    // 상세 정보를 받기 전(장비 펼치기)에는 목록에 있는 장비만 보여준다
+    function renderDetail(detailElement, player, openType) {
+      if (player.upgradeProgress) renderProgress(detailElement, player, openType);
+      else renderEquipments(detailElement, player);
+      hideIconNames(detailElement);
+
+      if (!detailElement.children.length) detailElement.textContent = '보유 정보가 없습니다';
     }
 
     function createPlayerLabel(name, tooltip) {
@@ -432,77 +421,33 @@
       return clanLabel;
     }
 
-    function renderAssignedClan(playerLabels, assignedClan, currentClan) {
-      if (!assignedClan) return;
+    function createNicknameButton(player) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'nickname-button chip';
+      button.textContent = player.nickname || '별명 설정';
+      button.onclick = async () => {
+        const nickname = prompt(`${player.name}의 별명을 입력해주세요.`, player.nickname ?? '')?.trim();
+        if (!nickname || nickname === player.nickname) return;
 
-      const currentClanTag = currentClan?.tag;
-      const { seasonDate, name, tag } = assignedClan;
-      const isJoinedStatus = currentClanTag === tag;
-
-      const joinedStatusName = `이동 ${isJoinedStatus ? '완료' : '필요'}`;
-      const formattedSeasonDate = formatYYMMDate(seasonDate);
-      const assignedClanLabel = createPlayerLabel(name, `${formattedSeasonDate} 배정 클랜 ${joinedStatusName}`);
-      assignedClanLabel.classList.add('bg-green');
-
-      if (!isJoinedStatus) {
-        assignedClanLabel.classList.add('dim');
-      }
-
-      playerLabels.appendChild(assignedClanLabel);
-    }
-
-    function renderAssignedLeague(playerLabels, assignedLeague, currentClan) {
-      if (!assignedLeague) return;
-
-      const currentClanTag = currentClan?.tag;
-      const { seasonDate, name, tag } = assignedLeague;
-
-      const now = dayjs();
-      const assignedDate = dayjs(seasonDate);
-
-      // 매달 12일까지는 당월 리그 배정 라벨 표기
-      if (now.date() < 12) {
-        if (now.month() !== assignedDate.month()) return;
-      } else {
-        // 다음달 리그 배정 라벨 표기
-        if (now.month() >= assignedDate.month()) return;
-      }
-
-      const isJoinedStatus = currentClanTag === tag;
-
-      const joinedStatusName = `이동 ${isJoinedStatus ? '완료' : '필요'}`;
-      const formattedSeasonDate = formatYYMMDate(seasonDate);
-      const assignedLeagueLabel = createPlayerLabel(name, `${formattedSeasonDate} 리그 배정 클랜 ${joinedStatusName}`);
-      assignedLeagueLabel.classList.add('bg-crimson');
-
-      if (!isJoinedStatus) {
-        assignedLeagueLabel.classList.add('dim');
-      }
-
-      playerLabels.appendChild(assignedLeagueLabel);
-    }
-
-    function renderSupportLabel(playerLabels, supportYn) {
-      if (!supportYn) return;
-      if (supportYn !== 'Y') return;
-
-      const label = createPlayerLabel('지원계정', '계정 유형');
-      label.classList.add('bg-pink');
-      playerLabels.appendChild(label);
+        if (await updatePlayerNickname(player.tag, nickname)) {
+          player.nickname = nickname;
+          button.textContent = nickname;
+        }
+      };
+      return button;
     }
 
     function renderPlayerLabels(memberHtml, player) {
       const playerLabels = memberHtml.querySelector('.player-labels');
-      const { tag, clan, assignedClan, assignedLeague, role, supportYn } = player;
+      const { tag } = player;
 
       const tagLabel = createPlayerLabel(tag, '플레이어 태그');
       tagLabel.classList.add("cursor-pointer");
-      tagLabel.onclick = () => copyClipboard(tag, '플레이어 태그');
+      tagLabel.onclick = () => copyClipboard(tag);
       playerLabels.appendChild(tagLabel);
 
-      renderAssignedClan(playerLabels, assignedClan, clan);
-      renderAssignedLeague(playerLabels, assignedLeague, clan);
-      renderSupportLabel(playerLabels, supportYn);
+      if (player.nickname || isSearchMode) playerLabels.appendChild(createNicknameButton(player));
 
       // if (clan) {
       //   const clanLabel = createPlayerLabel(clan.name, '현재 클랜');
@@ -515,69 +460,62 @@
       // }
     }
 
+    // 화면에 보이는 카드만 효과를 재생한다
+    const effectObserver = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => target.classList.toggle('effects-paused', !isIntersecting));
+    });
+
     function renderMembers(members) {
+      effectObserver.disconnect();
       const clanMembersElement = document.querySelector('.clan-members');
 
-      let totalCount = 0, supportCount = 0, clanAssignedCount = 0;
-      let no = clanMembersElement.children.length + 1;
-      for(const player of members) {
-        const memberHtml = renderMember(no, player);
-        clanMembersElement.appendChild(memberHtml);
-        no++;
-
-        const { assignedClan, supportYn } = player;
-
-        totalCount++;
-        if (supportYn === 'Y') supportCount++;
-        if (assignedClan) clanAssignedCount++;
+      if (!members.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = isSearchMode && !getSearchKeyword().value ? '이름이나 별명을 입력하세요' : '일치하는 클랜원이 없습니다';
+        clanMembersElement.appendChild(empty);
       }
 
-      document.querySelector('.label.total .count').innerHTML = Number(totalCount).toLocaleString();
-      document.querySelector('.label.support-account .count').innerHTML = Number(supportCount).toLocaleString();
-      document.querySelector('.label.clan-assigned .count').innerHTML = Number(clanAssignedCount).toLocaleString();
+      members.forEach((player) => {
+        const memberElement = renderMember(player);
+        if (isManageMode) memberElement.querySelector('.member-actions').appendChild(createActionButton('삭제', () => removeMember(player), 'remove-button'));
+        memberElement.classList.add('effects-paused');
+        clanMembersElement.appendChild(memberElement);
+        effectObserver.observe(memberElement);
+      });
+
+      document.querySelector('.label.total .count').textContent = members.length.toLocaleString();
     }
 
-    function renderMember(no, player) {
-      const memberTemplate = document.querySelector('#member');
-      const templateMember = document.importNode(memberTemplate.content, true);
-      const memberHtml = templateMember.querySelector('.member');
+    function renderMember(player) {
+      const memberHtml = copyTemplateById('member').querySelector('.member');
+      const { name, tag, townHallLevel, expLevel, heroTotalLevel, league, trophies, donations, donationsReceived,
+              bestTrophies, warStars, attackWins, defenseWins } = player;
 
-      const { displayName, name, tag, role, townHallLevel, expLevel, heroTotalLevel, heroTotalMaxLevel, league, trophies, donations, donationsReceived } = player
-
+      memberHtml.player = player;
       memberHtml.dataset.tag = tag;
       memberHtml.dataset.name = name;
 
-      let writeName = ""
-      if (no) writeName += `${no}. `;
-      if (displayName) writeName += displayName;
-      else writeName += name;
+      const settingText = (selector, value) => memberHtml.querySelector(selector).textContent = value;
+      settingText('.nickname', name);
+      settingText('.trophies', Number(trophies).toLocaleString());
+      settingText('.hall-level', townHallLevel);
+      settingText('.exp-level', expLevel);
+      settingText('.hero-level-sum', heroTotalLevel);
+      settingText('.donations', Number(donations).toLocaleString());
+      settingText('.donations-received', Number(donationsReceived).toLocaleString());
+      settingText('.best-trophies', Number(bestTrophies ?? 0).toLocaleString());
+      settingText('.war-stars', Number(warStars ?? 0).toLocaleString());
+      settingText('.attack-wins', Number(attackWins ?? 0).toLocaleString());
+      settingText('.defense-wins', Number(defenseWins ?? 0).toLocaleString());
+      memberHtml.querySelector('.town-hall').classList.add(`th${townHallLevel}`);
 
-      memberHtml.innerHTML = memberHtml.innerHTML
-                                       .replace(/{NAME}/g, writeName)
-                                       .replace(/{TROPHIES}/g, trophies)
-                                       .replace(/{TOWN_HALL_LEVEL}/g, townHallLevel)
-                                       .replace(/{EXP_LEVEL}/g, expLevel)
-                                       .replace(/{HERO_LEVEL}/g, heroTotalLevel)
-                                       .replace(/{IS_HERO_MAX_LEVEL}/g, heroTotalLevel === heroTotalMaxLevel ? 'is-max' : '')
-                                       .replace(/{DONATIONS}/g, Number(donations).toLocaleString())
-                                       .replace(/{DONATIONS_RECEIVED}/g, Number(donationsReceived).toLocaleString());
+      memberHtml.querySelector('.record-link').href = `/player/record?tag=${encodeURIComponent(tag)}`;
 
-      renderPlayerLabels(memberHtml, player)
-
-      const leagueIconImg = memberHtml.querySelector('.league-icon');
-      if (league) {
-        const { iconUrls } = league;
-        leagueIconImg.src = iconUrls.small;
-      } else {
-        const { iconUrls } = leagueMap['Unranked'];
-        leagueIconImg.src = iconUrls.small;
-      }
-
+      renderPlayerLabels(memberHtml, player);
+      renderLeagueTier(memberHtml, league ?? leagueMap['Unranked']);
+      decorateLeagueIcon(memberHtml.querySelector('.league-icon'), league);
       renderHeroes(memberHtml, player);
-      renderHeroEquipments(memberHtml, player);
-      renderPets(memberHtml, player);
-      renderSiegeMachines(memberHtml, player);
-      renderSpells(memberHtml, player);
 
       return memberHtml;
     }
@@ -630,7 +568,7 @@
     function filterKeywordMatchedMembers(searchKeyword, members) {
       const regexp = createFuzzyMatcher(searchKeyword);
       return members.filter((member) => {
-        return regexp.test(member.name);
+        return regexp.test(member.name) || (member.nickname && regexp.test(member.nickname));
       });
       //               .map((member) => {
       //   const displayName = member.name;
@@ -651,7 +589,7 @@
     }
 
     function refreshRenderingMembers() {
-      const sortElement = document.querySelector('input[class=radio-button]:checked');
+      const sortElement = document.querySelector('input[name=member-sort]:checked');
       switch (sortElement.id) {
         case 'hero-level-sum':
           rederMemberSortByHeroLevelSum(members, false);
@@ -674,19 +612,8 @@
     }
 
     function switchCard() {
-      const swatchCardElement = getSwitchCardElement();
-      const activeClassName = 'active';
-
-      const memberCardElements = document.querySelectorAll('.member.row');
-      if (swatchCardElement.checked) {
-        memberCardElements.forEach((element) => element.classList.add(activeClassName));
-
-        // 장비 보기 켜져 있으면 닫기
-        document.querySelectorAll('.hero.active')
-                .forEach((ele) => ele.classList.remove(activeClassName));
-      } else {
-        memberCardElements.forEach((element) => element.classList.remove(activeClassName));
-      }
+      const isOpen = getSwitchCardElement().checked;
+      document.querySelectorAll('.member').forEach((element) => toggleDetail(element, isOpen, 'HERO_EQUIPMENT'));
     }
 
     function initSwitchCard() {
@@ -703,7 +630,85 @@
       });
     }
 
+    // 클랜원 등록·삭제 (관리 모드)
+    function createActionButton(text, onclick, className = '') {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `ghost-button ${className}`;
+      button.textContent = text;
+      button.onclick = onclick;
+      return button;
+    }
+
+    async function removeMember(player) {
+      if (!confirm(`${player.name}(${player.tag}) 클랜원을 삭제하시겠습니까 ?`)) return;
+
+      if (!await deleteMember(player.tag)) {
+        alert('삭제하지 못했습니다.');
+        return;
+      }
+      members.splice(members.findIndex(({ tag }) => tag === player.tag), 1);
+      refreshRenderingMembers();
+    }
+
+    async function addMember(tag) {
+      const player = await registerMember(tag);
+      if (!player) return;
+
+      document.querySelector('.register-result').replaceChildren();
+      document.querySelector('.register-form').reset();
+      members.push(player);
+      refreshRenderingMembers();
+    }
+
+    async function searchPlayer(event) {
+      event.preventDefault();
+      const tag = `#${event.target.elements.tag.value.trim().replace(/^#/, '').toUpperCase()}`;
+      const result = document.querySelector('.register-result');
+      const showMessage = (text) => {
+        const message = document.createElement('div');
+        message.className = 'empty-message';
+        message.textContent = text;
+        result.replaceChildren(message);
+      };
+
+      if (members.some(member => member.tag === tag)) {
+        showMessage('이미 등록된 클랜원입니다');
+        return;
+      }
+
+      showMessage('찾는 중');
+      try {
+        const memberElement = renderMember(await findPlayerFromExternal(tag));
+        const button = createActionButton('클랜원으로 등록', async () => {
+          button.disabled = true; // 중복 등록 방지
+          await addMember(tag);
+          button.disabled = false;
+        }, 'register-button');
+        memberElement.querySelector('.member-actions').replaceChildren(button);
+        result.replaceChildren(memberElement);
+      } catch (error) {
+        showMessage('플레이어를 찾지 못했습니다. 태그를 확인해주세요');
+      }
+    }
+
     window.onload = async () => {
+      if (isManageMode) {
+        document.title = '클랜원 관리';
+        document.querySelector('.page-header h1').textContent = '클랜원 관리';
+        const back = document.querySelector('.page-header .back');
+        back.href = '/clan/cms';
+        back.textContent = '운영';
+        document.querySelector('.member-register').hidden = false;
+      }
+
+      if (isSearchMode) {
+        document.title = '클랜원 검색';
+        document.querySelector('.page-header h1').textContent = '클랜원 검색';
+        document.querySelector('.search-input').focus();
+      }
+
+      showPageLoading('.clan-members');
       await loadLeagues();
       await getClanMembers();
       initSearchKeyword();
@@ -711,163 +716,125 @@
     }
   </script>
 </head>
-<body>
-<div class="content-wrapper">
-  <div id="wifi-loader" class="display-none">
-    <svg class="circle-outer" viewBox="0 0 86 86">
-      <circle class="back" cx="43" cy="43" r="40"></circle>
-      <circle class="front" cx="43" cy="43" r="40"></circle>
-      <circle class="new" cx="43" cy="43" r="40"></circle>
-    </svg>
-    <svg class="circle-middle" viewBox="0 0 60 60">
-      <circle class="back" cx="30" cy="30" r="27"></circle>
-      <circle class="front" cx="30" cy="30" r="27"></circle>
-    </svg>
-    <svg class="circle-inner" viewBox="0 0 34 34">
-      <circle class="back" cx="17" cy="17" r="14"></circle>
-      <circle class="front" cx="17" cy="17" r="14"></circle>
-    </svg>
-    <div class="text" data-text="Searching"></div>
+<body class="theme-dark">
+<div class="page">
+  <header class="page-header">
+    <a class="back" href="/">홈</a>
+    <h1>클랜원</h1>
+    <button class="info-button" type="button" popovertarget="data-info" aria-label="갱신 주기 안내">i</button>
+    <div id="data-info" class="data-info" popover>
+      <strong>갱신 주기</strong>
+      <dl>
+        <div><dt>클랜원 정보</dt><dd>5분마다</dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <section class="member-register" hidden>
+    <form class="register-form" onsubmit="searchPlayer(event);">
+      <input name="tag" placeholder="등록할 플레이어 태그 (#ABC123)" aria-label="등록할 플레이어 태그" autocomplete="off" required>
+      <button type="submit">찾기</button>
+    </form>
+    <div class="register-result"></div>
+  </section>
+
+  <div class="member-toolbar">
+    <div class="segment">
+      <label>
+        <input id="trophies" type="radio" name="member-sort" checked onchange="renderMemberSortByTrophies();">
+        <span>트로피순</span>
+      </label>
+      <label>
+        <input id="hero-level-sum" type="radio" name="member-sort" onchange="rederMemberSortByHeroLevelSum();">
+        <span>영웅합순</span>
+      </label>
+    </div>
+    <input class="search-input" type="search" placeholder="이름·별명 검색 (초성 가능)" aria-label="클랜원 이름 또는 별명 검색">
+    <label class="expand-all">
+      <input class="switch-card" type="checkbox">
+      <span>장비 펼치기</span>
+    </label>
   </div>
 
-  <div class="support-area">
-
-    <div class="container">
-      <div class="radio-tile-group">
-        <div class="input-container">
-          <input id="trophies" class="radio-button" type="radio" name="radio" checked onchange="renderMemberSortByTrophies();">
-          <div class="radio-tile">
-            <div class="icon trophies"></div>
-            <label for="trophies" class="radio-tile-label">트로피순</label>
-          </div>
-        </div>
-
-        <div class="input-container">
-          <input id="hero-level-sum" class="radio-button" type="radio" name="radio" onchange="rederMemberSortByHeroLevelSum();">
-          <div class="radio-tile">
-            <div class="icon hero barbarian_king"></div>
-            <label for="hero-level-sum" class="radio-tile-label">웅합순</label>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="container">
-      <div class="group">
-        <svg class="icon-search" aria-hidden="true" viewBox="0 0 24 24"><g><path d="M21.53 20.47l-3.66-3.66C19.195 15.24 20 13.214 20 11c0-4.97-4.03-9-9-9s-9 4.03-9 9 4.03 9 9 9c2.215 0 4.24-.804 5.808-2.13l3.66 3.66c.147.146.34.22.53.22s.385-.073.53-.22c.295-.293.295-.767.002-1.06zM3.5 11c0-4.135 3.365-7.5 7.5-7.5s7.5 3.365 7.5 7.5-3.365 7.5-7.5 7.5-7.5-3.365-7.5-7.5z"></path></g></svg>
-        <label>
-          <input placeholder="Search ..." type="search" class="search-input">
-        </label>
-      </div>
-      <div class="toggle-button-cover">
-        <div class="toggle-button">
-          <input type="checkbox" class="checkbox switch-card">
-          <div class="knobs" data-toggle-on="요약" data-toggle-off="장비"></div>
-          <div class="layer"></div>
-        </div>
-      </div>
-    </div>
+  <div class="member-summary">
+    <div class="label total">전체 <span class="count">0</span></div>
   </div>
 
-  <div class="clan-members-wrapper">
-    <div class="additional-area">
-      <div class="label total">
-        <span class="name">총 계정:</span>
-        <span class="count">0</span>
-      </div>
-      <div class="label support-account">
-        <span class="name">지원 계정:</span>
-        <span class="count">0</span>
-      </div>
-      <div class="label clan-assigned">
-        <span class="name">클랜 배정:</span>
-        <span class="count">0</span>
-      </div>
-    </div>
-    <div class="clan-members"></div>
-  </div>
+  <div class="clan-members"></div>
 </div>
 </body>
 <template id="member">
-  <div class="member row">
-    <div class="card-front">
-
-      <div class="layout-title">
-        <div class="cell">
-          <div class="user chip">{NAME}</div>
-          <div class="player-labels">
-          </div>
-        </div>
-        <div class="cell trophies">
-          <div class="count">
-            <img class="icon league-icon" src="" alt="">
-            <span class="display-flex justify-content-right">{TROPHIES}</span>
-          </div>
-        </div>
+  <article class="member panel">
+    <div class="member-head layout-badge">
+      <img class="cell league-icon" src="" alt="">
+      <div class="identity">
+        <div class="name"><span class="nickname"></span></div>
+        <div class="player-labels"></div>
       </div>
-
-      <div class="inner-section">
-        <div class="layout-badge">
-          <div class="cell town-hall th{TOWN_HALL_LEVEL}"></div>
-          <div class="cell icon xp"><span class="level">{EXP_LEVEL}</span></div>
-          <div class="cell hero-level"><div class="level-icon {IS_HERO_MAX_LEVEL}">{HERO_LEVEL}</div></div>
-        </div>
-        <div class="layout-donations">
-          <div class="cell donations">
-            <span class="label">지원</span>
-            <span class="count">{DONATIONS}</span>
-          </div>
-          <div class="cell donations-received">
-            <span class="label">받음</span>
-            <span class="count">{DONATIONS_RECEIVED}</span>
-          </div>
-        </div>
-      </div>
-      <div class="inner-section hero-wrapper">
-        <div class="heroes"></div>
-      </div>
-      <div class="inner-section button-wrapper">
-        <div class="button-chip" onclick="cardClick(this, event); return false;">영웅장비</div>
-      </div>
+      <div class="trophies"></div>
     </div>
 
-    <div class="card-back">
+    <dl class="member-stats">
+      <div><dt>홀</dt><dd class="hall"><span class="town-hall"></span><span class="hall-level"></span></dd></div>
+      <div><dt>레벨</dt><dd class="exp-level"></dd></div>
+      <div><dt>영웅합</dt><dd class="hero-level-sum"></dd></div>
+      <div><dt>지원</dt><dd class="donations"></dd></div>
+      <div><dt>받음</dt><dd class="donations-received"></dd></div>
+    </dl>
 
-      <div class="layout-title">
-        <div class="cell">
-          <div class="user chip">{NAME}</div>
-          <div class="labels">
-            <div class="button-chip" onclick="cardClick(this, event); return false;">닫기</div>
-          </div>
-        </div>
-      </div>
+    <dl class="member-stats member-records">
+      <div><dt>최고 트로피</dt><dd class="best-trophies"></dd></div>
+      <div><dt>전쟁 별</dt><dd class="war-stars"></dd></div>
+      <div><dt>공격 승리</dt><dd class="attack-wins"></dd></div>
+      <div><dt>방어 승리</dt><dd class="defense-wins"></dd></div>
+    </dl>
 
-      <div class="inner-content">
+    <div class="heroes"></div>
+    <div class="worn-equipments" hidden></div>
 
-      </div>
+    <div class="member-detail" hidden></div>
+    <div class="member-actions">
+      <button class="ghost-button detail-button" type="button" aria-expanded="false" onclick="detailClick(this);">보유 정보</button>
+      <a class="ghost-button record-link">리그 기록</a>
     </div>
-  </div>
-</template>
-<template id="inner-section-group">
-  <div class="inner-section-group">
-  </div>
-</template>
-<template id="inner-section">
-  <div class="inner-section">
-    <div class="label chip">{LABEL}</div>
-    <div class="contents"></div>
-  </div>
+  </article>
 </template>
 <template id="member-hero">
-  <div class="hero cursor-pointer" onclick="heroClick(this, event); return false;">
-    <div class="level-icon {IS_MAX}">{LEVEL}</div>
-    <div class="equipment-wrapper"></div>
+  <button class="hero-button" type="button" aria-expanded="false">
+    <span class="hero"></span>
+    <span class="level"></span>
+  </button>
+</template>
+<template id="worn-equipment">
+  <div class="worn">
+    <div style="min-width: 0">
+      <div class="title"></div>
+      <div class="level"></div>
+    </div>
   </div>
 </template>
-<template id="icons">
-  <div class="img-icon">
-    <div class="level-icon {IS_MAX}">{LEVEL}</div>
-  </div>
+<template id="member-progress">
+  <span class="progress">
+    <span class="name"></span>
+    <strong class="percent"></strong>
+    <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></span>
+  </span>
+</template>
+
+<template id="upgrade-summary">
+  <section class="upgrade-summary">
+    <div class="total-progress"></div>
+    <div class="type-progress"></div>
+    <div class="progress-list" hidden></div>
+    <p class="progress-note">게임 내 최고 레벨 기준 · 건물과 방어 시설 제외</p>
+  </section>
+</template>
+
+<template id="member-units">
+  <section>
+    <h3></h3>
+    <div class="units"></div>
+  </section>
 </template>
 <template id="player-label">
   <span class="chip">{LABEL_NAME}</span>

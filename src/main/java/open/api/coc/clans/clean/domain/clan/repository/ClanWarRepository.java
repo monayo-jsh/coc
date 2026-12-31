@@ -10,12 +10,10 @@ import open.api.coc.clans.database.entity.clan.ClanWarEntity;
 public interface ClanWarRepository {
 
     Optional<ClanWarEntity> findById(Long warId);
-    Optional<ClanWarEntity> findByClanTagAndPreparationStartTime(String clanTag, LocalDateTime preparationStartTime);
-
     List<ClanWarDTO> findAllDTOByStartTime(LocalDateTime from, LocalDateTime to);
 
     Optional<ClanWarDTO> findDTOWithAllById(Long warId);
-    Optional<ClanWarDTO> findDTOWithAllByClanTagAndPreparationStartTime(String clanTag, LocalDateTime preparationStartTime);
+    Optional<ClanWarDTO> findDTOWithAllByClanTagAndStartTime(String clanTag, LocalDateTime startTime);
 
     ClanWarEntity save(ClanWarEntity clanWar);
 

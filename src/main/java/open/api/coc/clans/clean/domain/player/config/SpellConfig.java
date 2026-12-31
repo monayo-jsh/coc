@@ -15,8 +15,9 @@ public enum SpellConfig {
     CLONE_SPELL(SpellType.ELIXIR, 6, "Clone Spell", "복제 마법"),
     INVISIBILITY_SPELL(SpellType.ELIXIR, 7, "Invisibility Spell", "투명 마법"),
     RECALL_SPELL(SpellType.ELIXIR, 8, "Recall Spell", "복귀 마법"),
-    REVIVE_SPELL(SpellType.ELIXIR, 8, "Revive Spell", "소생 마법"),
-    TOTEM_SPELL(SpellType.ELIXIR, 9, "Totem Spell", "토템 마법"),
+    REVIVE_SPELL(SpellType.ELIXIR, 9, "Revive Spell", "소생 마법"),
+    TOTEM_SPELL(SpellType.ELIXIR, 10, "Totem Spell", "토템 마법"),
+    HEROIC_SPELL(SpellType.ELIXIR, 11, "Heroic Spell", "용감 마법"),
 
     POISON_SPELL(SpellType.DARK_ELIXIR, 1, "Poison Spell", "독 마법"),
     EARTHQUAKE_SPELL(SpellType.DARK_ELIXIR, 2, "Earthquake Spell", "지진 마법"),
@@ -25,6 +26,7 @@ public enum SpellConfig {
     BAT_SPELL(SpellType.DARK_ELIXIR, 5, "Bat Spell", "박쥐 마법"),
     OVERGROWTH_SPELL(SpellType.DARK_ELIXIR, 6, "Overgrowth Spell", "과성장 마법"),
     ICE_BLOCK_SPELL(SpellType.DARK_ELIXIR, 7, "Ice Block Spell", "얼음 블록 마법"),
+    ANGRY_SPELL(SpellType.DARK_ELIXIR, 8, "Angry Spell", "노여움 마법"),
 
     UNKNOWN(SpellType.UNKNOWN, 1, "unknown", "알 수 없음");
 

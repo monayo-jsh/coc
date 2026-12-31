@@ -9,7 +9,6 @@ build/
 docs
 war-league
 clan-war
-web
 spy.log
 !**/src/main/generated
 
@@ -43,3 +42,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### 비밀값
+.env

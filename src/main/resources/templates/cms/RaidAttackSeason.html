@@ -7,16 +7,17 @@
 
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/loader.css" />
-  <link rel="stylesheet" type="text/css" href="/css/button.css" />
-  <link rel="stylesheet" type="text/css" href="/css/cms/raidAttackSeason.css" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/cms/raidAttackSeason.css}" />
+  <link rel="stylesheet" th:href="@{/css/theme.css}" />
+  <link rel="stylesheet" th:href="@{/css/cms/cms.css}" />
 
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/clan.js"></script>
-  <script src="/js/api/raid.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/api/clan.js}"></script>
+  <script th:src="@{/js/api/raid.js}"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <script src="https://unpkg.com/@popperjs/core@2"></script>
@@ -88,20 +89,6 @@
       }
     }
 
-    function showLoading(className) {
-      const loader = document.querySelector('#loader');
-      const loaderElement = document.importNode(loader.content, true);
-
-      const target = document.querySelector(className);
-      target.classList.add('opacity-01');
-      target.appendChild(loaderElement);
-    }
-
-    function hideLoading(className) {
-      const target = document.querySelector(className);
-      target.classList.remove('opacity-01');
-    }
-
     function renderMissingAttack(players) {
       const targetClassName = 'missing-attack';
       renderTableBody(targetClassName, players)
@@ -134,9 +121,9 @@
     }
 
     async function searchRaidMissingAttack() {
-      showLoading('.table-tbody');
+      showTableLoading('.table-tbody');
       const raidAttackSeasonPlayers = await fetchRaidAttackSeasonPlayers();
-      hideLoading('.table-tbody');
+      hideTableLoading('.table-tbody');
 
       const { missingAttacks, demotedAttacks } = dividePlayers(raidAttackSeasonPlayers);
 
@@ -145,14 +132,15 @@
     }
 
     async function refreshClanRaidSeason() {
-      showWifiLoading('.body');
+      showPageLoading('.body');
       await collectRaidSeason()
       .then(searchRaidMissingAttack);
-      hideWifiLoading('.body');
+      hidePageLoading('.body');
     }
 
     const capitalClanMap = new Map();
     window.onload = async () => {
+      showTableLoading('.table-tbody');
       const capitalClans = await fetchCapitalClans();
       capitalClans.forEach(clan => capitalClanMap.set(clan.tag, clan));
 
@@ -160,7 +148,11 @@
     }
   </script>
 </head>
-<body>
+<body class="theme-dark cms cms-RaidAttackSeason">
+<header class="page-header">
+  <a class="back" href="/clan/cms">운영</a>
+  <h1>이번 시즌 미공·미달</h1>
+</header>
   <div class="capital-raid">
     <div class="card caption">
       <div class="bottom-section">
@@ -195,23 +187,6 @@
     </div>
 
     <div class="body">
-      <div id="wifi-loader" class="display-none">
-        <svg class="circle-outer" viewBox="0 0 86 86">
-          <circle class="back" cx="43" cy="43" r="40"></circle>
-          <circle class="front" cx="43" cy="43" r="40"></circle>
-          <circle class="new" cx="43" cy="43" r="40"></circle>
-        </svg>
-        <svg class="circle-middle" viewBox="0 0 60 60">
-          <circle class="back" cx="30" cy="30" r="27"></circle>
-          <circle class="front" cx="30" cy="30" r="27"></circle>
-        </svg>
-        <svg class="circle-inner" viewBox="0 0 34 34">
-          <circle class="back" cx="17" cy="17" r="14"></circle>
-          <circle class="front" cx="17" cy="17" r="14"></circle>
-        </svg>
-        <div class="text" data-text="Searching"></div>
-      </div>
-
       <div class="container contents">
         <table class="table missing-attack">
           <caption class="table-caption">미공 목록</caption>
@@ -265,22 +240,6 @@
 
   </div>
 </body>
-<template id="loader">
-  <div class="loader-circle">
-    <div class="bar1"></div>
-    <div class="bar2"></div>
-    <div class="bar3"></div>
-    <div class="bar4"></div>
-    <div class="bar5"></div>
-    <div class="bar6"></div>
-    <div class="bar7"></div>
-    <div class="bar8"></div>
-    <div class="bar9"></div>
-    <div class="bar10"></div>
-    <div class="bar11"></div>
-    <div class="bar12"></div>
-  </div>
-</template>
 <template id="raid-row-template">
   <tr class="table-tr">
     <td class="table-td name" rowspan=1>{NAME}<br/><span class="chip">{TAG}</span></td>

@@ -85,141 +85,6 @@ function formattedPlayers(players) {
   })
 }
 
-function formatPlayers(players = new Map()) {
-  return [...players].map(([key, value]) => {
-    return {
-      '이름': value.name,
-      '태그': value.tag,
-      '타운홀': value.townHallLevel,
-      '전설 트로피': value.trophies,
-      '총 완파율': calcCompleteStarRatio(value.totalStars, value.totalAttackCount),
-      '총 공격수': value.totalAttackCount,
-      '총 획득별': value.totalStars,
-      '총 3별수': value.totalThreeStars,
-      '총 2별수': value.totalTwoStars,
-      '총 1별수': value.totalOneStars,
-      '총 0별수': value.totalZeroStars,
-      '클랜전 완파율': calcCompleteStarRatio(value.clanTotalStars, value.clanTotalAttackCount),
-      '클랜전 총 공격수': value.clanTotalAttackCount,
-      '클랜전 총 획득별': value.clanTotalStars,
-      '클랜전 총 3별수': value.clanTotalThreeStars,
-      '클랜전 총 2별수': value.clanTotalTwoStars,
-      '클랜전 총 1별수': value.clanTotalOneStars,
-      '클랜전 총 0별수': value.clanTotalZeroStars,
-      '리그전 완파율': calcCompleteStarRatio(value.leagueTotalStars, value.leagueTotalAttackCount),
-      '리그전 공격수': value.leagueTotalAttackCount,
-      '리그전 획득별': value.leagueTotalStars,
-      '리그전 3별수': value.leagueTotalThreeStars,
-      '리그전 2별수': value.leagueTotalTwoStars,
-      '리그전 1별수': value.leagueTotalOneStars,
-      '리그전 0별수': value.leagueTotalZeroStars,
-    };
-  })
-}
-
-// 클랜원 기록 다운로드 함수
-function exportMemberRecord(record) {
-  const { legendRecords, clanWarRecords, leagueWarRecords } = record;
-
-  const result = new Map();
-
-  appendLegendRecord(legendRecords, result);
-  appendWarRecord('clan', clanWarRecords, result);
-  appendWarRecord('league', leagueWarRecords, result);
-
-  const players = formatPlayers(result);
-  const fileName = `클랜원_성적_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`;
-  writeExcelFile(fileName, players)
-
-  function appendWarRecord(type, warRecords, result) {
-    for (const war of warRecords) {
-      const { tag, name, townHallLevel, totalAttackCount, totalStars, threeStars, twoStars, oneStars, zeroStars } = war
-
-      let player = result.get(tag);
-      if (!player) {
-        player = {
-          tag: tag,
-          name: name,
-          trophies: 0,
-          totalAttackCount: 0,
-          totalDestructionPercentage: 0,
-          totalStars: 0,
-          totalThreeStars: 0,
-          totalTwoStars: 0,
-          totalOneStars: 0,
-          totalZeroStars: 0,
-          clanTotalAttackCount: 0,
-          clanTotalStars: 0,
-          clanTotalThreeStars: 0,
-          clanTotalTwoStars: 0,
-          clanTotalOneStars: 0,
-          clanTotalZeroStars: 0,
-          leagueTotalAttackCount: 0,
-          leagueTotalStars: 0,
-          leagueTotalThreeStars: 0,
-          leagueTotalTwoStars: 0,
-          leagueTotalOneStars: 0,
-          leagueTotalZeroStars: 0
-        }
-      }
-
-      player.townHallLevel = townHallLevel;
-      // 합산
-      player.totalAttackCount += totalAttackCount;
-      player.totalStars += totalStars;
-      player.totalThreeStars += threeStars;
-      player.totalTwoStars += twoStars;
-      player.totalOneStars += oneStars;
-      player.totalZeroStars += zeroStars;
-      // 전쟁별
-      player[`${type}TotalAttackCount`] = totalAttackCount;
-      player[`${type}TotalStars`] = totalStars;
-      player[`${type}TotalThreeStars`] = threeStars;
-      player[`${type}TotalTwoStars`] = twoStars;
-      player[`${type}TotalOneStars`] = oneStars;
-      player[`${type}TotalZeroStars`] = zeroStars;
-
-      result.set(tag, player);
-    }
-  }
-  function appendLegendRecord(legendRecords, result) {
-    for (const legend of legendRecords) {
-      const {tag, name, trophies} = legend;
-
-      let player = result.get(tag);
-      if (!player) {
-        player = {
-          totalAttackCount: 0,
-          totalDestructionPercentage: 0,
-          totalStars: 0,
-          totalThreeStars: 0,
-          totalTwoStars: 0,
-          totalOneStars: 0,
-          totalZeroStars: 0,
-          clanTotalAttackCount: 0,
-          clanTotalStars: 0,
-          clanTotalThreeStars: 0,
-          clanTotalTwoStars: 0,
-          clanTotalOneStars: 0,
-          clanTotalZeroStars: 0,
-          leagueTotalAttackCount: 0,
-          leagueTotalStars: 0,
-          leagueTotalThreeStars: 0,
-          leagueTotalTwoStars: 0,
-          leagueTotalOneStars: 0,
-          leagueTotalZeroStars: 0
-        }
-      }
-
-      player.tag = tag;
-      player.name = name;
-      player.trophies = trophies;
-
-      result.set(tag, player);
-    }
-  }
-}
-
 /**
  * 엑셀 다운로드 기능
  * @param members
@@ -232,10 +97,10 @@ function exportExcel(members) {
   writeExcelFile(fileName, players)
 }
 
-function writeExcelFile(fileName, jsonData, sheetName = "Dates") {
+function writeExcelFile(fileName, jsonData) {
   const workbook = XLSX.utils.book_new();
   const worksheet = XLSX.utils.json_to_sheet(jsonData);
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Dates");
   XLSX.writeFile(workbook, fileName);
 }
 
@@ -254,6 +119,7 @@ function convertHeroKoreanName(enName) {
     case 'Grand Warden': return '그랜드 워든';
     case 'Royal Champion': return '로얄 챔피언';
     case 'Minion Prince': return '미니언 프린스';
+    case 'Dragon Duke': return '드래곤 듀크';
   }
 
   // not mapping hero english name.
@@ -314,7 +180,71 @@ function convLeagueName(leagueName) {
     case 'Titan League I': return '타이탄 리그 I';
     case 'Legend League': return '전설 리그';
   }
-  return leagueName;
+  return convLeagueTierName(leagueName);
+}
+
+const LEAGUE_TIER_NAMES = {
+  'Skeleton': '해골',
+  'Barbarian': '바바리안',
+  'Archer': '아처',
+  'Wizard': '마법사',
+  'Valkyrie': '발키리',
+  'Witch': '마녀',
+  'Golem': '골렘',
+  'P.E.K.K.A': 'P.E.K.K.A',
+  'Titan': '타이탄',
+  'Dragon': '드래곤',
+  'Electro': '일렉트로',
+  'Legend': '전설',
+};
+
+// 게임처럼 움직이는 리그 아이콘 효과 (effects.css 필요)
+// 전설 I: 훑고 지나가는 불꽃 + 불티, 전설 II·III: 불빛 + 불티, 일렉트로: 빛나는 눈 + 옅은 냉기
+function getLeagueEffect(name = '') {
+  if (name === 'Legend League I') return 'flame';
+  if (name.startsWith('Legend League')) return 'ember';
+  if (name.startsWith('Electro')) return 'electro';
+  return null;
+}
+
+function decorateLeagueIcon(icon, league) {
+  const effect = getLeagueEffect(league?.name);
+  if (!effect) return icon;
+
+  const wrapper = document.createElement('span');
+  wrapper.className = `league-flame ${effect}`;
+  icon.replaceWith(wrapper);
+  const createParticles = (className, positions) =>
+    positions.map(([x, y, delay]) => `<i class="${className}" style="--x: ${x}%; --y: ${y}%; --delay: ${delay}s"></i>`).join('');
+
+  wrapper.innerHTML = '<i class="glow"></i>'
+                    + (effect === 'flame' ? '<i class="fire"></i>' : '')
+                    + (effect === 'electro' ? '<i class="eyes"></i>' + createParticles('mist', [[2, 40, 0], [38, 78, -1.3], [74, 38, -2.6]])
+                                            : createParticles('spark', [[20, 60, 0], [36, 74, -.9], [58, 66, -1.5], [76, 34, -.4], [84, 62, -2]]));
+  wrapper.querySelector('.glow').after(icon);
+  return wrapper;
+}
+
+// 플레이어 리그 티어명 변환 - 예) Electro League 33 → 일렉트로 리그 33, Legend League I → 전설 리그 I
+function convLeagueTierName(leagueName) {
+  const [, tier, step] = leagueName.match(/^(.+) League (\d+|I{1,3})$/) ?? [];
+  const koreanName = LEAGUE_TIER_NAMES[tier];
+  return koreanName ? `${koreanName} 리그 ${step}` : leagueName;
+}
+
+// 플레이어 카드에 리그 티어 아이콘과 이름을 표시
+function renderLeagueTier(memberHtml, league) {
+  const iconUrls = league.iconUrls ?? league.iconUrl;
+
+  // 티어 아이콘은 small, large 만 제공된다
+  const leagueIcon = memberHtml.querySelector('.cell.league-icon');
+  leagueIcon.src = iconUrls.small;
+  leagueIcon.alt = convLeagueName(league.name);
+
+  const tierLabel = document.createElement('div');
+  tierLabel.className = 'league-tier-name chip';
+  tierLabel.textContent = convLeagueName(league.name);
+  memberHtml.querySelector('.player-labels').appendChild(tierLabel);
 }
 
 function convertNameByType(type) {
@@ -349,28 +279,8 @@ function calcHeroLevelSum(heroes) {
 
 function sortByTrophies(members) {
   // 트로피 순 > 이름 순
-  return members.map(member => {
-    // 정렬을 위한 기본티어 설정 (Unranked)
-    member.sortTier = 105000000;
-    // 정렬을 위한 트로피 설정
-    member.sortTrophies = member.trophies
-    const { league } = member;
-
-    if (!league) {
-      // 리그 정보 없는 경우
-      member.sortTrophies = -1;
-    } else {
-      member.sortTier = league.id;
-
-      if (league.name === 'Unranked') {
-        // 언랭크
-        member.sortTrophies = -1;
-      }
-    }
-
-    return member;
-  })
-                .sort((a, b) => b.sortTier - a.sortTier || b.sortTrophies - a.sortTrophies || b.name.localeCompare(a.name));
+  return members.map(member => member)
+                .sort((a, b) => b.trophies - a.trophies || b.name.localeCompare(a.name));
 }
 
 function sortByHeroTotalLevel(players) {
@@ -421,10 +331,6 @@ function formatDD(date) {
   return dayjs(date).format('DD');
 }
 
-function formatDDddd(date) {
-  return dayjs(date).format('DD (ddd)');
-}
-
 function formatYYYYMMDDHHMM(date) {
   return dayjs(date).format('YYYY-MM-DD HH:mm');
 }
@@ -437,7 +343,7 @@ function formatYYMMDDHHMM(date) {
 function getMinutesDifferenceFromNow(dateStr) {
   const givenDate = dayjs(dateStr); // 주어진 날짜를 dayjs 객체로 변환
   const now = dayjs(); // 현재 시간
-  // 현재 시간과 주어진 시간의 차이를 분 단위로 계산
+   // 현재 시간과 주어진 시간의 차이를 분 단위로 계산
   return Number(now.diff(givenDate, 'minute'));
 }
 
@@ -457,23 +363,18 @@ function getDaysDifferenceFromNow(dateStr) {
   return Number(now.diff(givenDate, 'day'));
 }
 
-function toastMessage(message){
-  if (!Toastify) return;
+// 화면 아래 가운데에 잠깐 표시하고, 이어서 누르면 새 알림으로 바꾼다
+function toastMessage(message) {
+  document.querySelector('.toast-message')?.remove();
 
-  Toastify({
-    text: message,
-    duration: 3000,
-    close: true,
-    gravity: "top", // `top` or `bottom`
-    position: "right", // `left`, `center` or `right`
-    stopOnFocus: true, // Prevents dismissing of toast on hover
-    className: "custom",
-    style: {
-      background: "linear-gradient(to right, #00b09b, #96c93d)",
-    },
-    onClick: function(){} // Callback after click
-  }).showToast();
+  const toast = document.createElement('div');
+  toast.className = 'toast-message';
+  toast.setAttribute('role', 'status');
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
 }
+
 function notifyMessage(message) {
   // Let's check if the browser supports notifications
   if (!("Notification" in window)) {
@@ -500,8 +401,8 @@ function notifyMessage(message) {
   // want to be respectful there is no need to bother them any more.
 }
 
-function copyClipboard(value, toastMsg = "") {
-  toastMsg += " 복사 완료";
+function copyClipboard(value, name = value) {
+  const toastMsg = `✓ ${name} 복사됨`;
   if (window.isSecureContext && navigator.clipboard) {
     window.navigator.clipboard.writeText(value).then(() => {
       toastMessage(toastMsg);
@@ -600,7 +501,7 @@ function convWarTypeName(type) {
   switch (type.toLowerCase()) {
     case 'none': return '클랜전';
     case 'league': return '리그전';
-    case 'parallel': return '리그클랜전';
+    case 'parallel': return '병행클랜전';
   }
   return type;
 }
@@ -720,69 +621,40 @@ function toggleDisplay(element) {
 function loadRequestBodyFromForm(formElement) {
   const formData = new FormData(formElement);
 
-  const requestBody = new Map();
+  const requestBody = {}
   for (let pair of formData.entries()) {
     const key = pair[0];
     const value = pair[1];
-
-    if (requestBody.get(key) !== undefined && requestBody.get(key) != null) {
-      // 기존값 존재하는 경우
-      const existValue = requestBody.get(key);
-      if (Array.isArray(existValue)) {
-        existValue.push(value)
-        continue;
-      }
-
-      // 이미 존재하는 값으로 배열로 자료형 변경
-      requestBody.set(key, [existValue, value]);
-      continue;
-    }
-
-    // 신규 값 처리
-    requestBody.set(key, value);
+    requestBody[key] = value;
   }
 
   return requestBody;
 }
 
-function convertBodyOfCheckbox(requestBody, key) {
+function convertCheckbox(requestBody, key) {
   // checkbox 체크된 경우 'on' 값이며, 체크되지 않은 경우 값이 없음
   // 따라서 true | false 로 치환
-  requestBody.set(key, !!requestBody.get(key));
+  requestBody[key] = !!requestBody[key];
 }
 
-function convertBodyOfTimestamp(requestBody, key) {
+function convertTimestamp(requestBody, key) {
   // 날짜 값을 타임스탬프로 치환
-  const value = requestBody.get(key);
-  if (value) {
-    requestBody.set(key, convertTimestamp(value));
+  if (requestBody[key]) {
+    requestBody[key] = dayjs(requestBody[key]).valueOf();
   }
-}
-
-function convertTimestamp(value) {
-  if (!value) return value;
-  return dayjs(value).valueOf();
 }
 
 function convertContainTextToLink(text) {
   if (!text) return text;
 
   const targetWord = text;
-  const urlPattern = /!\[link]\((https?:\/\/[^)]+)\)/gim;
+  const urlPattern = /(\b(https?):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/gim;
 
-  return targetWord.replace(urlPattern, (match, url) => {
+  return targetWord.replace(urlPattern, convertTag);
+
+  function convertTag(url) {
     return '<a class="link" href="' + url + '">'+ url +'</a>';
-  });
-}
-
-function convertMarkdownImageToTag(text) {
-  if (!text) return text;
-  const targetWord = text;
-  const markdownImagePattern = /^!\[image]\(([^)]+)\)/g
-
-  return targetWord.replace(markdownImagePattern, (match, url) => {
-    return `<img class="clan-game-reward" src="${url}" alt="">`;
-  });
+  }
 }
 
 function convertFormatDayHourMinuteSecond(time) {
@@ -815,49 +687,4 @@ function isCapitalHighTier(clan) {
   const { tier } = clanCapital;
 
   return tier === 1
-}
-
-function downloadExcelFile(resource, downloadFileName) {
-  const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  downloadFile(resource, downloadFileName, mimeType);
-}
-function downloadFile(resource, downloadFileName, mimeType) {
-  if (!resource) return;
-
-  // blob 데이터를 대상 파일로 변환
-  const blob = new Blob([resource], {
-    type: mimeType,
-  });
-
-  // Blob URL 생성
-  const url = window.URL.createObjectURL(blob);
-
-  // 임시 <a> 태그 생성해서 다운로드 트리거
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = downloadFileName; // 파일 이름 지정
-  document.body.appendChild(a);
-  a.click();
-
-  // 정리
-  a.remove();
-  window.URL.revokeObjectURL(url);
-}
-
-function isClanWarLeagueId(id) {
-  const clanWarLeagueIdPrefix = "29";
-  return String(id).startsWith(clanWarLeagueIdPrefix);
-}
-
-function isValidYearMonth(value) {
-  const regex = /^\d{4}-(0[1-9]|1[0-2])$/;
-  return regex.test(value);
-}
-
-function calcCompleteStarRatio(score, attackCount) {
-  let completeStarRatio = 0;
-  if (score > 0 && attackCount > 0) {
-    completeStarRatio = score / (attackCount * 3) * 100;
-  }
-  return Number(completeStarRatio).toFixed(2);
 }

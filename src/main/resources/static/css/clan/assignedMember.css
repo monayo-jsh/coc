@@ -28,22 +28,12 @@
   color: yellow;
   background-color: black;
 
-  .clan-info.chip {
-    font-size: unset;
+  .highlight {
     margin: 0 3px;
-    padding: 3px 10px;
-  }
-
-  .input {
-    width: 120px;
-    height: 100%;
-    border: 0 transparent;
-    font-size: 12px;
-    padding: 5px;
-    color: black;
-    background: white;
+    color: white;
     border-radius: 5px;
-    outline: none;
+    background-color: crimson;
+    padding: 3px 5px;
   }
 }
 
@@ -51,7 +41,6 @@
   margin-top: 5px;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   gap: 3px;
 }
 
@@ -81,35 +70,4 @@
     justify-content: center;
     gap: 3px;
   }
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  .league-tier {
-    display: flex;
-    align-items: center;
-
-    .icon {
-      height: 35px;
-    }
-    .score {
-      margin-left: 5px;
-    }
-  }
-
-  .player {
-    display: flex
-  ;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 3px;
-  }
-}
-
-.clan-info.chip {
-  background: green;
-  color: white;
 }

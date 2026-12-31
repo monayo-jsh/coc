@@ -111,6 +111,12 @@ public class ClanWarService {
         return clanWarEntity;
     }
 
+    /** 전쟁과 참가자를 한 트랜잭션에서 저장한다. 나누어 저장하면 화면 요청이 아닐 때 참가자를 지연 조회하지 못한다. */
+    @Transactional
+    public void mergeClanWarWithMembers(ClanWar clanWar, ClanWarType clanWarType) {
+        mergeClanWarMember(mergeClanWar(clanWar, clanWarType), clanWar);
+    }
+
     @Transactional
     public void mergeClanWarLeague(String clanTag, String warTag, ClanWar clanWar) {
         // 처리를 위한 데이터 설정
@@ -265,7 +271,7 @@ public class ClanWarService {
     }
 
     @Transactional
-    public void collectEndedClanWar() {
+    public void collectCurrentClanWar() {
         final String state = ClanWarEntity.STATE_WAR_COLLECTED;
         LocalDateTime now = LocalDateTime.now();
         List<ClanWarEntity> collectClanWars = clanWarQueryRepository.findAllByEndTimeAfterAndStateNot(now, state);
@@ -275,23 +281,7 @@ public class ClanWarService {
         }
     }
 
-    @Transactional
-    public void collectCurrentClanWar() {
-        final String state = ClanWarEntity.STATE_IN_WAR;
-        List<ClanWarEntity> collectClanWars = clanWarQueryRepository.findAllByStat(state);
-
-        if (collectClanWars.isEmpty()) { return; }
-
-        long startTime = System.currentTimeMillis();
-        for (ClanWarEntity clanWarEntity : collectClanWars) {
-            collectClanWar(clanWarEntity);
-        }
-        long endTime = System.currentTimeMillis();
-        log.info("synchronized clan-war elapsed time : {}", (double) (endTime - startTime) / 1000);
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void collectClanWar(ClanWarEntity clanWarEntity) {
+    private void collectClanWar(ClanWarEntity clanWarEntity) {
 
         ClanWar clanWar = getClanWar(clanWarEntity);
 

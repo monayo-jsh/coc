@@ -15,7 +15,7 @@
 > 
 > Spring Boot 3.2.4<br/>
 > JDK 17<br/>
-> H2 Database<br/>
+> MySQL 8.4<br/>
 > JPA + QueryDSL<br/>
 > HTML, javascript, jQuery, CSS<br/>
 
@@ -29,6 +29,7 @@
 > 스케쥴링 정보<br/>
 > 매 5분마다 클랜원 계정 갱신<br/>
 > 매 1분마다 클랜전 기록 수집 및 종료 처리<br/>
+> 실행 결과와 수행시간은 운영 기능의 `스케줄러 현황`에서 확인하고, `.env` 의 `SLACK_WEBHOOK_URL` 을 채우면 문제와 복구를 Slack 으로 알림<br/>
 > 
 > API 와 VIEW Endpoint 분리 구성 -> 추 후 화면 소스를 Vue, React 등 전환 고려<br/>
 > UI 구성을 위한 리소스 자원은 Pre-Load & caching 전략 수립<br/>
@@ -37,24 +38,35 @@
 
 # 실행
 
-## step 1.
+## 서버 (Docker)
+가계부(household-ledger)의 MySQL 과 Cloudflare 터널을 함께 쓰므로 가계부를 먼저 켠다.
 ```bash
-gradle clean build -x test
+cp .env.example .env     # 값 입력
+./scripts/setup-db.sh    # coc 스키마와 전용 계정 생성
+docker compose up -d --build --wait
 ```
-## step 2.
+Cloudflare 설정
+1. `coc` 서브도메인에 Access 를 걸고 본인 이메일만 허용한다. (조회 화면은 로그인 없이 열리므로 터널 연결보다 먼저 한다)
+2. 기존 터널에 `coc` 서브도메인을 추가하고 서비스를 `http://coc-app:8080` 으로 지정한다.
+
+## 로컬
+MySQL 8.4 를 `127.0.0.1:3308` 에 `coc` 스키마로 띄운 뒤 실행한다. 다른 주소는 `DB_URL` 로 지정한다.
 ```bash
-java -jar -DCOC_API_KEY={COC_API_KEY} -DDB_USERNAME={DB_USERNAME} -DDB_PASSWORD={DB_PASSWORD} -DADMIN_ID={ADMIN_ID} -DADMIN_PASSWORD={ADMIN_PASSWORD} build/libs/clash-of-clan.jar
+./gradlew clean bootJar
+COC_API_KEY=... DB_USERNAME=... DB_PASSWORD=... ADMIN_ID=... ADMIN_PASSWORD=... java -jar build/libs/clash-of-clan.jar
 ```
-> COC_API_KEY: Clash of Clan API 연동 발급 키<br/>
-> DB_USERNAME: database username<br/>
-> DB_PASSWORD: database password<br/>
-> ADMIN_ID: 운영 기능 로그인 아이디<br/>
-> ADMIN_PASSWORD: 운영 기능 로그인 비밀번호
+> COC_API_KEY: Clash of Clan API 연동 발급 키 (등록한 공인 IP 에서만 동작)<br/>
+> ADMIN_ID, ADMIN_PASSWORD: 운영 기능 로그인 계정
 
 # 편의 기능 목록
 ![img.png](sample/img.png)
 
 ## 기록
+- 공지 배너
+	>  공지, 이벤트, 쿠폰로 등록된 공지를 한 줄로 제공<br/>
+	>  클릭 시 공지 상세 화면으로 이동
+- 클랜 규칙
+	> 각 규칙 및 링크는 운영중인 구글 시트로 포워딩
 1. 명예의전당
 	>개인 기록, 클랜전 기록, 리그전 기록, 습격전 기록 등을 제공
 
@@ -69,6 +81,7 @@ java -jar -DCOC_API_KEY={COC_API_KEY} -DDB_USERNAME={DB_USERNAME} -DDB_PASSWORD=
 	> . 컨텐츠 별 클랜 필터링 기능 제공 
 	> . 현재 클랜원,배정클랜원 확인 기능
 	> . 인게임 클랜 프로필 확인 기능
+	> 
    
 	![img_2.png](sample/img_2.png)
 	![img_3.png](sample/img_3.png)
@@ -124,7 +137,6 @@ java -jar -DCOC_API_KEY={COC_API_KEY} -DDB_USERNAME={DB_USERNAME} -DDB_PASSWORD=
 	> . 지원계정 설정 기능
 	
 	![img_14.png](sample/img_14.png)
-
 2. 클랜 관리
 	> 클랜 등록/삭제 기능
 	> . 배정 클랜 일괄 등록 기능
@@ -150,6 +162,11 @@ java -jar -DCOC_API_KEY={COC_API_KEY} -DDB_USERNAME={DB_USERNAME} -DDB_PASSWORD=
 	> 월별 클랜원 클랜전 진행 결과 통계 제공
 	> . 엑셀 다운로드 기능 제공
 	> . 클랜 별 필터링 기능 제공
+3. 미공 캘린더
+	> 클랜전 미공 클랜원 확인 기능
+	> . 목록 선택 시 클립보드 복사 기능 제공
+4. 미공 이력 조회
+	> 클랜원 별 클랜전 미공 이력 조회 기능 제공
 
 	![img_19.png](sample/img_19.png)
 3. 미공 캘린더
@@ -165,6 +182,11 @@ java -jar -DCOC_API_KEY={COC_API_KEY} -DDB_USERNAME={DB_USERNAME} -DDB_PASSWORD=
 1. 미공/미달 현황
 	> 현재 시즌 미공 계정, 미달 계정 확인 기능
 	> . 최근 습격전 기록 업데이트 기능 제공
+2. 위반 현황
+	> 지난주 특정 점수 이하 기록 후 특정 클랜에서 진행한 클랜원 확인 기능
+3. 기록 조회
+	> 특정 클랜원 최근 4주간 습격전 기록 조회 기능
+	> . 이름 및 태그 조회 가능
 
 	![img_22.png](sample/img_22.png)
 2. 위반 현황

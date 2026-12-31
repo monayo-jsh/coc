@@ -7,13 +7,15 @@
 
   <title>클랜전 캘린더</title>
 
-  <link rel="stylesheet" type="text/css" href="/css/common.css" />
-  <link rel="stylesheet" type="text/css" href="/css/button.css" />
-  <link rel="stylesheet" type="text/css" href="/css/cms/ClanWarCalendar.css" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/common.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/button.css}" />
+  <link rel="stylesheet" type="text/css" th:href="@{/css/cms/ClanWarCalendar.css}" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="https://uicdn.toast.com/calendar/latest/toastui-calendar.min.css" />
+  <link rel="stylesheet" th:href="@{/css/theme.css}" />
+  <link rel="stylesheet" th:href="@{/css/cms/cms.css}" />
 
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" integrity="sha512-FwNWaxyfy2XlEINoSnZh1JQ5TRRtGow0D6XcmAWmYCRgvqOUTnzCxPc9uF35u5ZEpirk1uhlPVA19tflhvnW1g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/locale/ko.min.js" integrity="sha512-ycjm4Ytoo3TvmzHEuGNgNJYSFHgsw/TkiPrGvXXkR6KARyzuEpwDbIfrvdf6DwXm+b1Y+fx6mo25tBr1Icg7Fw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -25,9 +27,9 @@
     dayjs.extend(dayjs_plugin_duration)
   </script>
 
-  <script src="/js/common.js"></script>
-  <script src="/js/util.js"></script>
-  <script src="/js/api/clanWar.js"></script>
+  <script th:src="@{/js/common.js}"></script>
+  <script th:src="@{/js/util.js}"></script>
+  <script th:src="@{/js/api/clanWar.js}"></script>
   <script src="https://uicdn.toast.com/calendar/latest/toastui-calendar.ie11.min.js"></script>
   <script type="text/javascript">
     const Calendar = tui.Calendar;
@@ -363,7 +365,7 @@
     }
 
     async function drawCalendar() {
-      showWifiLoading('.section-wrapper');
+      showPageLoading('.section-wrapper');
 
       const date = calendar.getDate();
 
@@ -375,7 +377,7 @@
 
       await drawCalendarEvents(calendarStartDate.valueOf(), calendarEndDate.valueOf());
 
-      hideWifiLoading('.section-wrapper');
+      hidePageLoading('.section-wrapper');
     }
 
     function settingClickEventToClanWar() {
@@ -413,7 +415,11 @@
     }
   </script>
 </head>
-<body>
+<body class="theme-dark cms cms-ClanWarCalendar">
+<header class="page-header">
+  <a class="back" href="/clan/cms">운영</a>
+  <h1>클랜전 캘린더</h1>
+</header>
   <div class="contents">
     <div class="card caption">
       <div class="bottom-section">
@@ -422,23 +428,6 @@
     </div>
 
     <div class="section-wrapper">
-      <div id="wifi-loader" class="display-none">
-        <svg class="circle-outer" viewBox="0 0 86 86">
-          <circle class="back" cx="43" cy="43" r="40"></circle>
-          <circle class="front" cx="43" cy="43" r="40"></circle>
-          <circle class="new" cx="43" cy="43" r="40"></circle>
-        </svg>
-        <svg class="circle-middle" viewBox="0 0 60 60">
-          <circle class="back" cx="30" cy="30" r="27"></circle>
-          <circle class="front" cx="30" cy="30" r="27"></circle>
-        </svg>
-        <svg class="circle-inner" viewBox="0 0 34 34">
-          <circle class="back" cx="17" cy="17" r="14"></circle>
-          <circle class="front" cx="17" cy="17" r="14"></circle>
-        </svg>
-        <div class="text" data-text="Searching"></div>
-      </div>
-
       <div class="header">
         <div class="calendar-icon cursor-pointer" onclick="moveMonth(-1);">
           <i class="icon-arrow-line-left"></i>

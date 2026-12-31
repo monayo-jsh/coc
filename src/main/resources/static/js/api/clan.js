@@ -103,14 +103,7 @@ async function deleteClan(clanTag) {
 async function updateClanContent(clanTag, requestBody) {
   const uri = URI_CLAN_CONTENT_ACTIVATION.replace(/{clanTag}/, encodeURIComponent(clanTag))
 
-  const jsonData = JSON.stringify(requestBody);
-  const options = {
-    headers: {
-      "Content-type": "application/json"
-    }
-  }
-
-  return await axios.put(uri, jsonData, options)
+  return await axios.put(uri, requestBody)
                     .then((response) => {
                       alert('처리 되었습니다.');
                       return true;
@@ -156,17 +149,15 @@ async function fetchClanDetailsFromExternal(clans) {
 
   let results = [];
 
-  // 클랜 상세 조회
-  await axios.all(requests)
-             .then((responses) => {
-               responses.forEach((response) => {
-                 const { data } = response;
-                 results.push(data);
-               });
-             })
-             .catch((error) => {
-               console.error(error);
-             });
+  // 클랜 상세 조회 (일부 클랜이 실패해도 나머지는 제공)
+  const responses = await Promise.allSettled(requests);
+  responses.forEach(({ status, value, reason }) => {
+    if (status === 'fulfilled') {
+      results.push(value.data);
+    } else {
+      console.error(reason);
+    }
+  });
 
   return results
 }
@@ -228,14 +219,7 @@ async function registerClanAssignedPlayers(seasonDate, players) {
     players: players
   }
 
-  const jsonData = JSON.stringify(requestBody);
-  const options = {
-    headers: {
-      "Content-type": "application/json"
-    }
-  }
-
-  return await axios.post(URI_CLAN_ASSIGNED_MEMBER_BULK, jsonData, options)
+  return await axios.post(URI_CLAN_ASSIGNED_MEMBER_BULK, requestBody)
                     .then((response) => {
                       alert('클랜 배정 되었습니다.');
                       return true;
@@ -377,14 +361,7 @@ async function registerClanLeagueAssignedPlayers(seasonDate, players) {
     players: players
   }
 
-  const jsonData = JSON.stringify(requestBody);
-  const options = {
-    headers: {
-      "Content-type": "application/json"
-    }
-  }
-
-  return await axios.post(URI_CLAN_LEAGUE_ASSIGNED_MEMBER_BULK, jsonData, options)
+  return await axios.post(URI_CLAN_LEAGUE_ASSIGNED_MEMBER_BULK, requestBody)
                     .then((response) => {
                       alert('리그 배정 되었습니다.');
                       return true;

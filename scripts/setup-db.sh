@@ -10,8 +10,8 @@ if [[ $DB_PASSWORD == \'*\' ]]; then
 elif [[ $DB_PASSWORD =~ [^A-Za-z0-9] ]]; then
   echo "특수문자가 있으면 DB_PASSWORD='비밀번호'처럼 작은따옴표로 감싸 주세요." >&2; exit 1
 fi
-if (( ${#DB_PASSWORD} < 12 )) || LC_ALL=C grep -q "[^!-~]\|['\\\\]" <<<"$DB_PASSWORD"; then
-  echo "DB_PASSWORD는 12자 이상이고 공백, 한글, 작은따옴표('), 역슬래시(\\)가 없어야 해요." >&2; exit 1
+if (( ${#DB_PASSWORD} < 10 )) || LC_ALL=C grep -q "[^!-~]\|['\\\\]" <<<"$DB_PASSWORD"; then
+  echo "DB_PASSWORD는 10자 이상이고 공백, 한글, 작은따옴표('), 역슬래시(\\)가 없어야 해요." >&2; exit 1
 fi
 docker exec -i "$MYSQL_CONTAINER" sh -c 'MYSQL_PWD="$(cat /run/secrets/db_root)" exec mysql -uroot' <<SQL
 create database if not exists coc character set utf8mb4 collate utf8mb4_0900_bin;

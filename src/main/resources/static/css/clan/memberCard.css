@@ -203,6 +203,10 @@
 /* 트로피·전쟁 기록 */
 .member-records {
   grid-template-columns: repeat(4, 1fr);
+}
+
+/* 이어지는 줄은 윗줄의 구분선을 함께 쓴다 */
+.member-stats + .member-stats {
   margin-top: 0;
   border-top: 0;
 }

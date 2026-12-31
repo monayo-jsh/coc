@@ -26,6 +26,12 @@ public class AdminViewController {
         return "cms/NoticeManager";
     }
 
+    /** 스케줄러 현황 */
+    @GetMapping("/scheduler")
+    public String scheduler() {
+        return "cms/Scheduler";
+    }
+
     /** 시즌종료일 관리 */
     @GetMapping("/season/manager")
     public String seasonManager() {

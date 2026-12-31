@@ -29,6 +29,7 @@
 > 스케쥴링 정보<br/>
 > 매 5분마다 클랜원 계정 갱신<br/>
 > 매 1분마다 클랜전 기록 수집 및 종료 처리<br/>
+> 실행 결과와 수행시간은 운영 기능의 `스케줄러 현황`에서 확인하고, `.env` 의 `SLACK_WEBHOOK_URL` 을 채우면 문제와 복구를 Slack 으로 알림<br/>
 > 
 > API 와 VIEW Endpoint 분리 구성 -> 추 후 화면 소스를 Vue, React 등 전환 고려<br/>
 > UI 구성을 위한 리소스 자원은 Pre-Load & caching 전략 수립<br/>

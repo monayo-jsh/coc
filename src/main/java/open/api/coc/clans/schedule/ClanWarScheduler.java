@@ -2,16 +2,17 @@ package open.api.coc.clans.schedule;
 
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import open.api.coc.clans.clean.application.monitoring.SchedulerMonitor;
+import open.api.coc.clans.clean.domain.monitoring.model.SchedulerJob;
 import open.api.coc.clans.service.ClanWarService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ClanWarScheduler {
 
+    private final SchedulerMonitor schedulerMonitor;
     private final ClanWarService clanWarService;
 
     /**
@@ -19,6 +20,6 @@ public class ClanWarScheduler {
      */
     @Scheduled(fixedDelay = 1, timeUnit = TimeUnit.MINUTES)
     public void raidScheduling() {
-        clanWarService.collectCurrentClanWar();
+        schedulerMonitor.run(SchedulerJob.CLAN_WAR_RESULT, run -> clanWarService.collectCurrentClanWar());
     }
 }

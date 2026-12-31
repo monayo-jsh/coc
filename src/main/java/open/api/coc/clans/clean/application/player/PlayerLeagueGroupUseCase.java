@@ -3,9 +3,7 @@ package open.api.coc.clans.clean.application.player;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import open.api.coc.clans.clean.application.player.model.PlayerLeagueGroupSnapshot;
 import open.api.coc.clans.clean.domain.league.service.LeagueService;
 import open.api.coc.clans.clean.domain.player.external.client.PlayerClient;
@@ -15,7 +13,6 @@ import open.api.coc.clans.clean.infrastructure.player.persistence.repository.Jpa
 import open.api.coc.clans.clean.presentation.player.dto.PlayerLeagueGroupResponse;
 import org.springframework.stereotype.Service;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PlayerLeagueGroupUseCase {
@@ -45,22 +42,6 @@ public class PlayerLeagueGroupUseCase {
             snapshotRepository.save(new PlayerLeagueGroupSnapshotEntity(playerTag, body, collectedAt));
         }
         return new PlayerLeagueGroupSnapshot(body, collectedAt);
-    }
-
-    public void collectLeagueGroups(List<String> playerTags) {
-        int failedCount = 0;
-
-        for (String playerTag : playerTags) {
-            try {
-                refreshLeagueGroup(playerTag);
-            } catch (Exception e) {
-                // 실패하면 마지막으로 수집한 순위표를 유지한다
-                failedCount++;
-                log.warn("순위표 수집 실패: {} - {}", playerTag, e.getMessage());
-            }
-        }
-
-        log.info("순위표 수집: 대상 {}명, 실패 {}명", playerTags.size(), failedCount);
     }
 
     private String toJson(PlayerLeagueGroupResponse response) {

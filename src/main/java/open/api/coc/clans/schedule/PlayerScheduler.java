@@ -2,22 +2,22 @@ package open.api.coc.clans.schedule;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import open.api.coc.clans.clean.application.monitoring.SchedulerMonitor;
 import open.api.coc.clans.clean.application.player.PlayerUseCase;
+import open.api.coc.clans.clean.domain.monitoring.model.SchedulerJob;
 import open.api.coc.clans.clean.infrastructure.season.repository.JpaSeasonEndManagementQueryRepository;
 import open.api.coc.clans.service.PlayersService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PlayerScheduler {
+
+    private final SchedulerMonitor schedulerMonitor;
 
     private final JpaSeasonEndManagementQueryRepository jpaSeasonEndManagementCustomRepository;
 
@@ -28,31 +28,17 @@ public class PlayerScheduler {
     // 서버 기동 5초 후 실행
     @Scheduled(initialDelay = 5000, fixedDelay = 1000 * 60 * 5)
     public void syncPlayers() {
+        schedulerMonitor.run(SchedulerJob.PLAYER_SYNC, run -> {
+            // 시즌 초기화 시 데이터 보정을 위해 지정된 시간에는 수집하지 않음.
+            if (isNotCollectionTime()) {
+                run.skip();
+                return;
+            }
 
-        // 시즌 초기화 시 데이터 보정을 위해 지정된 시간에는 수집하지 않음.
-        if (isNotCollectionTime()) {
-            log.info("not synchronized players on time: {}", LocalDateTime.now());
-            return;
-        }
-
-        long startTime = System.currentTimeMillis();
-        processSyncPlayers();
-        long endTime = System.currentTimeMillis();
-        log.info("synchronized players elapsed time : {}", (double) (endTime - startTime) / 1000);
-    }
-
-    private void processSyncPlayers() {
-
-        List<String> playerTags = playersService.findAllPlayerTags();
-
-        final int offset = 50;
-        for (int fromIndex = 0; fromIndex < playerTags.size(); fromIndex += offset) {
-            List<String> syncPlayerTags = playerTags.subList(fromIndex, Math.min(fromIndex + offset, playerTags.size()));
-            syncPlayerTags.stream()
-                          .parallel()
-                          .forEach(playerTag -> playerUseCase.synchronizePlayerFromSchedule("processSyncPlayers", playerTag));
-        }
-
+            playersService.findAllPlayerTags()
+                          .parallelStream()
+                          .forEach(playerTag -> run.attempt(playerTag, () -> playerUseCase.synchronizePlayer(playerTag)));
+        });
     }
 
     private boolean isNotCollectionTime() {

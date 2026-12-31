@@ -11,6 +11,7 @@ services:
       COC_API_KEY: ${COC_API_KEY:?.env에 COC_API_KEY를 적어 주세요}
       ADMIN_ID: ${ADMIN_ID:?.env에 ADMIN_ID를 적어 주세요}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env에 ADMIN_PASSWORD를 적어 주세요}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
     volumes: ["data:/data"]
     networks: [data, edge]
     restart: unless-stopped

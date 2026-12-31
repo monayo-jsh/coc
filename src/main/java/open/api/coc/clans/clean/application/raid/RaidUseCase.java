@@ -179,28 +179,17 @@ public class RaidUseCase {
         return raidUseCaseMapper.toClanCapitalRaidScoreResponse(member, raid, clan);
     }
 
+    /** 종료되지 않은 상태로 남아 있어 다시 수집해야 하는 클랜을 조회한다. */
+    @Transactional(readOnly = true)
+    public List<String> findClanTagsThatNeedSync() {
+        return clanCapitalService.findAllThatNeedSync().stream().map(ClanCapitalRaid::getClanTag).distinct().toList();
+    }
+
     @Transactional
-    public void collectCapitalCurrentSeason() {
-        // 수집이 필요한 클랜 캐피탈 목록을 조회한다.
-        List<ClanCapitalRaid> needSyncRaids = clanCapitalService.findAllThatNeedSync();
+    public void collectCapitalCurrentSeason(String clanTag) {
+        ClanCapitalRaidSeason currentSeason = clanCapitalClient.findCurrentSeasonByClanTag(clanTag);
+        ClanCapitalRaid result = clanCapitalService.collectCurrentSeason(clanTag, currentSeason);
 
-        for(ClanCapitalRaid needSyncRaid : needSyncRaids) {
-            // 클랜 정보를 조회한다.
-            Clan clan = clanService.findById(needSyncRaid.getClanTag());
-
-            try {
-                log.info("[%s] 클랜 캐피탈 현재 시즌 자동 수집 시작".formatted(clan.getName()));
-
-                // 클랜 캐피탈 현재 시즌을 조회한다.
-                ClanCapitalRaidSeason currentSeason = clanCapitalClient.findCurrentSeasonByClanTag(clan.getTag());
-
-                // 클랜 캐피탈 수집
-                ClanCapitalRaid result = clanCapitalService.collectCurrentSeason(clan.getTag(), currentSeason);
-
-                log.info("[%s] 클랜 캐피탈 현재 시즌 자동 수집 결과: %s".formatted(clan.getName(), result.getState()));
-            } catch (Exception e) {
-                log.error("[%s] 클랜 캐피탈 현재 시즌 자동 수집 실패".formatted(clan.getName()), e);
-            }
-        }
+        log.info("[%s] 클랜 캐피탈 현재 시즌 자동 수집 결과: %s".formatted(clanTag, result.getState()));
     }
 }

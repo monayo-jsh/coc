@@ -32,7 +32,6 @@ import open.api.coc.clans.clean.presentation.player.dto.RankingAttackResponse;
 import open.api.coc.clans.clean.presentation.player.dto.RankingHeroEquipmentResponse;
 import open.api.coc.clans.common.config.HallOfFameConfig;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -176,15 +175,6 @@ public class PlayerUseCase {
 
         // 플레이어를 저장한다.
         playerService.save(player);
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void synchronizePlayerFromSchedule(String taskName, String playerTag) {
-        try {
-            synchronizePlayer(playerTag);
-        } catch (Exception e) {
-            log.error("[%s] 플레이어 동기화 실패: %s".formatted(taskName, playerTag), e);
-        }
     }
 
     @Transactional

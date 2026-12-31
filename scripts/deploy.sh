@@ -1,5 +1,5 @@
 #!/bin/bash
-# 운영 배포. main 최신 소스로 빌드해 교체하고, 정상 실행을 확인하면 이전 coc 이미지를 지운다.
+# 운영 배포. main 최신 소스로 빌드해 교체하고, 정상 실행을 확인하면 이전 coc 이미지와 오래된 빌드 캐시를 지운다.
 # 실패하면 이전 이미지로 되돌린다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -8,6 +8,7 @@ IMAGE=coc-app
 SERVICE=coc-app
 PROJECT=coc
 WAIT_SECONDS=${WAIT_SECONDS:-180}
+CACHE_MAX_AGE=168h # 7일
 SOURCES=(src gradle gradlew build.gradle settings.gradle Dockerfile .dockerignore compose.yaml)
 
 fail() { echo "배포 실패: $*" >&2; exit 1; }
@@ -49,6 +50,9 @@ clean_images() {
   docker image prune -f --filter "label=com.docker.compose.project=$PROJECT"
 }
 
+# 빌드 캐시는 프로젝트별로 나눌 수 없어 가계부 것도 포함된다. 지워져도 다음 빌드가 느려질 뿐이다
+clean_build_cache() { docker builder prune -af --filter "until=$CACHE_MAX_AGE" | tail -n 1; }
+
 # 실행 중에 이 파일이 갱신되어도 안전하도록 모두 읽은 뒤 시작한다
 main() {
   # Docker Compose 는 .env 보다 셸 환경변수를 먼저 쓴다
@@ -73,6 +77,7 @@ main() {
   [[ $(running_image) == $(docker image inspect --format '{{.Id}}' "$IMAGE:latest") ]] || fail "새 이미지로 실행되지 않았어요. 이전 이미지는 지우지 않았어요."
 
   clean_images || echo "배포는 됐지만 이전 이미지를 모두 지우지 못했어요." >&2
+  clean_build_cache || echo "배포는 됐지만 오래된 빌드 캐시를 지우지 못했어요." >&2
   echo "배포했어요: $(git log -1 --format='%h %s')"
 }
 

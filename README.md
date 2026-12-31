@@ -45,7 +45,7 @@ cp .env.example .env     # 값 입력
 ./scripts/setup-db.sh    # coc 스키마와 전용 계정 생성
 docker compose up -d --build --wait
 ```
-배포할 때는 서버의 `main` 브랜치에서 실행한다. 최신 `main` 을 받아 빌드하고, 정상 실행을 확인하면 이전 coc 이미지를 지운다. 실패하면 이전 이미지로 되돌린다.
+배포할 때는 서버의 `main` 브랜치에서 실행한다. 최신 `main` 을 받아 빌드하고, 정상 실행을 확인하면 이전 coc 이미지와 7일 넘게 쓰지 않은 빌드 캐시(가계부 포함)를 지운다. 실패하면 이전 이미지로 되돌린다.
 ```bash
 ./scripts/deploy.sh
 ```

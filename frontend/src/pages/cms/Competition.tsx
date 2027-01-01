@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import tippyCss from 'tippy.js/dist/tippy.css?inline';
 import { fetchClans } from '../../api/clan';
 import {
   createCompetition, fetchCompetitions, participateCompetition, updateCompetition, type Competition as CompetitionData, type CompetitionBody,
@@ -165,7 +166,7 @@ export default function Competition() {
   const error = competitions.error ?? clans.error;
 
   return (
-    <Page title="대회 관리" className="" styles={[commonCss, lightCss, competitionCss]}>
+    <Page title="대회 관리" className="" styles={[tippyCss, commonCss, lightCss, competitionCss]}>
       <div className="content-wrapper">
         <div className="header-card caption"><div className="bottom-section"><span className="title">대회 관리</span></div></div>
         <div className="support-area">

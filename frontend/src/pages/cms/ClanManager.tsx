@@ -1,6 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useState, type FormEvent } from 'react';
+import tippyCss from 'tippy.js/dist/tippy.css?inline';
 import { deleteClan, fetchClanDetail, fetchClans, registerClan, updateClanContent, type ClanDetail } from '../../api/clan';
 import { ErrorMessage, PageLoading } from '../../components/common';
 import { Page, PageHeader } from '../../layout/Page';
@@ -93,7 +94,7 @@ export default function ClanManager() {
   };
 
   return (
-    <Page title="클랜 관리" className="theme-dark cms cms-ClanManager" styles={[commonCss, buttonCss, townhallCss, warLeagueCss, managerCss, themeCss, cmsCss]}>
+    <Page title="클랜 관리" className="theme-dark cms cms-ClanManager" styles={[tippyCss, commonCss, buttonCss, townhallCss, warLeagueCss, managerCss, themeCss, cmsCss]}>
       <PageHeader title="클랜 관리" />
       <div className="clan-manager">
         <RegisterClan registeredTags={new Set(clans?.map(({ tag }) => tag))} />

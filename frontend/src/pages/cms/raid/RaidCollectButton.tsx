@@ -1,17 +1,22 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { submit } from '../../../api/client';
 import { collectRaidSeason } from '../../../api/raid';
 
-interface Props { onCollected: () => Promise<unknown>; onLoadingChange: (isLoading: boolean) => void }
+interface Props { onLoadingChange: (isLoading: boolean) => void }
 
 /** 게임에서 최근 습격전 기록을 다시 수집한다 */
-export function RaidCollectButton({ onCollected, onLoadingChange }: Props) {
+export function RaidCollectButton({ onLoadingChange }: Props) {
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const change = (value: boolean) => { setIsLoading(value); onLoadingChange(value); };
 
   const handleClick = async () => {
     change(true);
-    if (await submit(collectRaidSeason)) await onCollected();
+    if (await submit(collectRaidSeason)) {
+      // 미공·미달, 기록 조회, 명예의전당이 모두 수집한 기록을 보여 준다
+      await Promise.all([['raid'], ['ranking', 'raid']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    }
     change(false);
   };
 

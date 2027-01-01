@@ -26,7 +26,7 @@ export default function RaidScore() {
   const search = usePlayerSearch();
   const { criteria } = search;
   const [isCollecting, setIsCollecting] = useState(false);
-  const { data, error, isFetching, refetch } = useQuery({
+  const { data, error, isFetching } = useQuery({
     queryKey: ['raid', 'scores', criteria],
     queryFn: () => fetchRaidScores(criteria?.type === 'tag' ? { playerTag: criteria.text } : { playerName: criteria?.text ?? '' }),
     enabled: !!criteria,
@@ -40,7 +40,7 @@ export default function RaidScore() {
         <div className="container">
           <div className="buttons">
             <SearchTypeRadio search={search} />
-            <RaidCollectButton onCollected={async () => criteria && refetch()} onLoadingChange={setIsCollecting} />
+            <RaidCollectButton onLoadingChange={setIsCollecting} />
           </div>
         </div>
         <div className={`body ${isCollecting ? 'opacity-01' : ''}`}>

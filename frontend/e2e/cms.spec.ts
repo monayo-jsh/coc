@@ -34,6 +34,23 @@ test.describe('습격전', () => {
     expect(saves()).toHaveLength(1);
   });
 
+  test('기록 조회에서 수집해도 미공 목록에 바로 반영된다', async ({ page }) => {
+    let isCollected = false;
+    await open(page, '/raid/attack/season', {
+      ...fixtures.raidAttackSeason,
+      'GET /api/raid/seasons/current/attacks': () => (isCollected ? [] : [{ id: 1, tag: '#AAA', name: '가람', attacks: 1, resourceLooted: 0 }]),
+      'POST /api/raid/seasons/current/collect': () => { isCollected = true; },
+    });
+    await expect(page.getByText('가람')).toBeVisible();
+    await page.getByRole('link', { name: '기록 조회' }).click();
+    const button = page.getByRole('button', { name: '최근 습격전 기록 업데이트' });
+    await button.click();
+    await expect.poll(() => isCollected).toBe(true);
+    await expect(button).toBeEnabled();
+    await page.getByRole('link', { name: '미공·미달' }).click();
+    await expect(page.getByText('미공 없음')).toBeVisible();
+  });
+
   test('상위 리그 클랜의 위반 인원만 보여 준다', async ({ page }) => {
     await open(page, '/raid', fixtures.raid);
     const card = page.locator('[data-clan-tag]');

@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import tippyCss from 'tippy.js/dist/tippy.css?inline';
 import { fetchClans } from '../../api/clan';
 import { fetchLeagues } from '../../api/player';
 import { fetchRaidSeason, fetchRaidViolations, type RaidMember, type RaidSeason } from '../../api/raid';
@@ -102,7 +103,7 @@ export default function Raid() {
   const getLeagueIcon = (name?: string) => leagues.data?.find((league) => league.name === name)?.iconUrls?.small;
 
   return (
-    <Page title="습격전 위반 현황" className="theme-dark cms cms-Raid" styles={[commonCss, buttonCss, raidCss, themeCss, cmsCss]}>
+    <Page title="습격전 위반 현황" className="theme-dark cms cms-Raid" styles={[tippyCss, commonCss, buttonCss, raidCss, themeCss, cmsCss]}>
       <PageHeader title="습격전 위반 현황" />
       <div className="capital-raid">
         <div className="card caption">

@@ -63,7 +63,7 @@ export default function RaidAttackSeason() {
       <PageHeader title="이번 시즌 미공·미달" />
       <div className="capital-raid">
         <div className="container">
-          <div className="buttons"><RaidCollectButton onCollected={attacks.refetch} onLoadingChange={setIsCollecting} /></div>
+          <div className="buttons"><RaidCollectButton onLoadingChange={setIsCollecting} /></div>
         </div>
         {error ? <ErrorMessage error={error} /> : (
           <div className={`body ${isLoading ? 'opacity-01' : ''}`}>

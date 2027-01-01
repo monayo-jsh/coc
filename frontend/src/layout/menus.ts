@@ -14,10 +14,10 @@ export const PUBLIC_MENUS: MenuItem[] = [
   {
     label: '컨텐츠', to: '/clan/war?type=none', icon: 'fa-khanda',
     children: [
-      { label: '클랜전', to: '/clan/war?type=none' },
       { label: '습격전', to: '/capital/raid' },
       { label: '리그전', to: '/clan/league/new' },
-      { label: '병행클랜전', to: '/clan/war?type=parallel' },
+      { label: '클랜전', to: '/clan/war?type=none' },
+      { label: '병행', to: '/clan/war?type=parallel' },
       { label: '클랜게임', to: '/clan-game' },
     ],
   },

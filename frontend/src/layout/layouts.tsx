@@ -8,7 +8,7 @@ import { ADMIN_MENUS, PUBLIC_MENUS } from './menus';
 export function PublicLayout() {
   return (
     <>
-      <Gnb menus={PUBLIC_MENUS} label="주 메뉴" />
+      <Gnb menus={PUBLIC_MENUS} label="주 메뉴" isSubFixed />
       <main className="gnb-main"><Outlet /></main>
       <ScrollRestoration />
     </>

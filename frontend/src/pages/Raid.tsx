@@ -155,7 +155,7 @@ export default function Raid() {
   return (
     <Page title="습격전 현황" styles={[commonCss, themeCss, raidBoardCss]}>
       <div className="page raid-page">
-        <PageHeader title="습격전" />
+        <PageHeader title="습격전" isTab />
         {season?.startTime && season.endTime && <SeasonInfo state={season.state} startTime={season.startTime} endTime={season.endTime} />}
         <Segment className="tabs" options={[['clans', '클랜별 현황'], ['members', '전체 순위']]} value={tab} onChange={setTab} />
         {leagues.isError && <p className="data-notice" role="alert">리그 아이콘을 불러오지 못했습니다</p>}

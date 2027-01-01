@@ -93,12 +93,30 @@ body { margin: 0; }
 
 .gnb-sub a.active { border-color: #fff; color: #fff; font-weight: 600; }
 
+/* 컨텐츠 탭: 본문(최대 640px)과 너비를 맞춘다 */
+.gnb-sub-fixed {
+  position: sticky;
+  z-index: 90;
+  top: var(--gnb-top);
+  max-width: none;
+  padding: 0 max(12px, calc((100% - 640px) / 2));
+  border-bottom: 1px solid #2e2e2e;
+}
+
+.gnb-sub-fixed a {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
 /* 본문이 하단 탭에 가려지지 않게 한다 */
 .gnb-main { padding-bottom: calc(var(--gnb-bottom) + env(safe-area-inset-bottom)); }
 
 @media (min-width: 768px) {
   :root {
-    --gnb-top: 56px;
+    --gnb-top: 57px; /* 메뉴 56px + 아래 선 1px */
     --gnb-bottom: 0px;
   }
 

@@ -26,11 +26,13 @@ interface PageHeaderProps {
   back?: { to: string; text: string };
   /** 수집 주기 안내 - [항목, 주기] */
   info?: readonly (readonly [string, string])[];
+  /** 바로 위 컨텐츠 탭이 제목을 대신하므로 화면에는 숨기고 화면 낭독기에만 알린다 */
+  isTab?: boolean;
 }
 
-export function PageHeader({ title, back, info }: PageHeaderProps) {
+export function PageHeader({ title, back, info, isTab }: PageHeaderProps) {
   return (
-    <header className="page-header">
+    <header className={`page-header ${isTab ? 'tab-header' : ''}`}>
       {back && <Link className="back" to={back.to}>{back.text}</Link>}
       <h1>{title}</h1>
       {info && (

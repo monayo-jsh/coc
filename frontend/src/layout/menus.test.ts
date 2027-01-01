@@ -13,7 +13,7 @@ describe('현재 메뉴', () => {
     ['/notice?id=1', '홈', undefined],
     ['/clan/war', '컨텐츠', '클랜전'],
     ['/clan/war?type=none', '컨텐츠', '클랜전'],
-    ['/clan/war?type=parallel', '컨텐츠', '병행클랜전'],
+    ['/clan/war?type=parallel', '컨텐츠', '병행'],
     ['/player/record?tag=%23A', '클랜원', undefined],
     ['/find/member', '클랜원', undefined],
     ['/clan', '클랜', undefined],

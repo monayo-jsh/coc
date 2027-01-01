@@ -63,7 +63,7 @@ export default function ClanGame() {
   return (
     <Page title="클랜게임 현황" styles={[commonCss, themeCss, gameCss]}>
       <div className="page game-page">
-        <PageHeader title="클랜게임" info={[['클랜게임 점수', '5분마다']]} />
+        <PageHeader title="클랜게임" info={[['클랜게임 점수', '5분마다']]} isTab />
         <div className="game">{renderContent()}</div>
       </div>
     </Page>

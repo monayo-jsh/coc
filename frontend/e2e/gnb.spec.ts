@@ -10,6 +10,21 @@ test('메뉴는 홈, 클랜원, 명예의전당, 컨텐츠, 클랜 순서이고,
   await expect(nav.getByRole('link', { name: '홈' })).toHaveAttribute('aria-current', 'page');
 });
 
+test('컨텐츠 탭은 홈과 같은 순서로 같은 너비이고, 스크롤해도 위에 고정된다', async ({ page }) => {
+  await mockApi(page, {});
+  await page.goto('/clan-game');
+  const tabs = page.getByRole('navigation', { name: '컨텐츠 메뉴' });
+  await expect(tabs.getByRole('link')).toHaveText(['습격전', '리그전', '클랜전', '병행', '클랜게임']);
+  await expect(tabs.getByRole('link', { name: '클랜게임' })).toHaveAttribute('aria-current', 'page');
+  const widths = await tabs.getByRole('link').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().width));
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+
+  const top = (await tabs.boundingBox())?.y;
+  await page.evaluate(() => { document.querySelector<HTMLElement>('.page-body')!.style.minHeight = '3000px'; window.scrollTo(0, 1000); });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);
+  expect((await tabs.boundingBox())?.y).toBe(top);
+});
+
 test('메뉴를 눌러도 새로고침하지 않는다', async ({ page }) => {
   await mockApi(page, home);
   await page.goto('/');

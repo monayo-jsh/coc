@@ -3,8 +3,15 @@ import { Link, useLocation } from 'react-router';
 import { findActiveMenu, type MenuItem } from './menus';
 import './gnb.css';
 
+interface GnbProps {
+  menus: MenuItem[];
+  label: string;
+  /** 보조 탭을 같은 너비로 나누고, 스크롤해도 위에 고정한다 */
+  isSubFixed?: boolean;
+  onLogout?: () => void;
+}
 /** PC 는 상단 바, 모바일은 하단 탭. 하위 메뉴가 있으면 본문 위에 보조 탭을 둔다 */
-export function Gnb({ menus, label, onLogout }: { menus: MenuItem[]; label: string; onLogout?: () => void }) {
+export function Gnb({ menus, label, isSubFixed, onLogout }: GnbProps) {
   const { pathname, search } = useLocation();
   const { menu: activeMenu, child: activeChild } = findActiveMenu(menus, pathname, search);
   const subRef = useRef<HTMLElement>(null);
@@ -38,7 +45,7 @@ export function Gnb({ menus, label, onLogout }: { menus: MenuItem[]; label: stri
         </div>
       </nav>
       {activeMenu?.children && (
-        <nav className="gnb-sub" aria-label={`${activeMenu.label} 메뉴`} ref={subRef}>
+        <nav className={`gnb-sub ${isSubFixed ? 'gnb-sub-fixed' : ''}`} aria-label={`${activeMenu.label} 메뉴`} ref={subRef}>
           {activeMenu.children.map((child) => (
             <Link key={child.to} to={child.to} className={child === activeChild ? 'active' : ''}
                   aria-current={child === activeChild ? 'page' : undefined}>{child.label}</Link>

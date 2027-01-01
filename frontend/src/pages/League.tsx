@@ -134,7 +134,7 @@ export default function League() {
   return (
     <Page title="리그전 현황" styles={[commonCss, townhallCss, themeCss, warLeagueCss, warBoardCss, leagueBoardCss]}>
       <div className="page war-page">
-        <PageHeader title="리그전" />
+        <PageHeader title="리그전" isTab />
         <Segment className="tabs" options={[['progress', '현황'], ['missing', '남은 공격'], ['members', '클랜원 기록']]} value={tab} onChange={setTab} />
         {leagues.isError && <p className="data-notice" role="alert">리그 정보를 불러오지 못해 등급 순서로 표시하지 못했습니다</p>}
         <div hidden={tab !== 'progress'}>{renderProgress()}</div>

@@ -2,23 +2,12 @@ import { expect, mockApi, test } from './mock';
 
 const home = { 'GET /api/notices/posting': [], 'GET /api/clan/war/period': [] };
 
-test('로그인하지 않으면 운영 메뉴가 없고, 로그인하면 보인다', async ({ page }) => {
-  await mockApi(page, home);
+test('메뉴는 홈, 클랜원, 명예의전당, 컨텐츠, 클랜 순서이고, 로그인해도 운영 메뉴를 보여 주지 않는다', async ({ page }) => {
+  await mockApi(page, home, { authenticated: true });
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: '주 메뉴' });
+  await expect(nav.locator('.gnb-item')).toHaveText(['홈', '클랜원', '명예의전당', '컨텐츠', '클랜']);
   await expect(nav.getByRole('link', { name: '홈' })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('link', { name: '운영' })).toHaveCount(0);
-
-  await page.unrouteAll();
-  await mockApi(page, home, { authenticated: true });
-  await page.reload();
-  await expect(nav.getByRole('link', { name: '운영' })).toBeVisible();
-});
-
-test('메뉴는 홈, 클랜원, 명예의전당, 컨텐츠, 클랜 순서다', async ({ page }) => {
-  await mockApi(page, {});
-  await page.goto('/notice');
-  await expect(page.getByRole('navigation', { name: '주 메뉴' }).locator('.gnb-item')).toHaveText(['홈', '클랜원', '명예의전당', '컨텐츠', '클랜']);
 });
 
 test('메뉴를 눌러도 새로고침하지 않는다', async ({ page }) => {

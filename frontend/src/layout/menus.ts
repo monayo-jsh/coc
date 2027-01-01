@@ -24,8 +24,6 @@ export const PUBLIC_MENUS: MenuItem[] = [
   { label: '클랜', to: '/clan', icon: 'fa-shield-halved' },
 ];
 
-export const ADMIN_ENTRY: MenuItem = { label: '운영', to: '/clan/cms', icon: 'fa-gear' };
-
 export const ADMIN_MENUS: MenuItem[] = [
   { label: '운영', to: '/clan/cms', icon: 'fa-gear' },
   {

@@ -3,13 +3,12 @@ import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'r
 import { AUTH_KEY, logout, useAuth } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { Gnb } from './Gnb';
-import { ADMIN_ENTRY, ADMIN_MENUS, PUBLIC_MENUS } from './menus';
+import { ADMIN_MENUS, PUBLIC_MENUS } from './menus';
 
 export function PublicLayout() {
-  const { data } = useAuth();
   return (
     <>
-      <Gnb menus={data?.authenticated ? [...PUBLIC_MENUS, ADMIN_ENTRY] : PUBLIC_MENUS} label="주 메뉴" />
+      <Gnb menus={PUBLIC_MENUS} label="주 메뉴" />
       <main className="gnb-main"><Outlet /></main>
       <ScrollRestoration />
     </>

@@ -1,5 +1,8 @@
 package open.api.coc.clans.common.config;
 
+import org.springframework.http.HttpHeaders;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
@@ -18,9 +21,12 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
+import org.springframework.security.web.savedrequest.DefaultSavedRequest;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 
@@ -44,7 +50,7 @@ public class SecurityConfig {
         return http.httpBasic(AbstractHttpConfigurer::disable)
                 .headers(header -> header.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
                 .formLogin(login -> login.loginPage("/clan/cms/login")
-                        .successHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
+                        .successHandler(this::handleLoginSuccess)
                         .failureHandler((request, response, exception) -> response.setStatus(HttpStatus.UNAUTHORIZED.value()))
                         .permitAll())
                 .logout(logout -> logout.logoutRequestMatcher(AntPathRequestMatcher.antMatcher(HttpMethod.POST, "/clan/cms/logout"))
@@ -74,6 +80,17 @@ public class SecurityConfig {
 
     }
 
+
+    /** 로그인하지 않고 바로 연 운영 주소가 있으면 Location 으로 알려, 화면이 로그인 뒤 그 주소로 돌아가게 한다 */
+    private void handleLoginSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+        if (requestCache.getRequest(request, response) instanceof DefaultSavedRequest savedRequest) {
+            String query = savedRequest.getQueryString();
+            response.setHeader(HttpHeaders.LOCATION, savedRequest.getRequestURI() + (query == null ? "" : "?" + query));
+            requestCache.removeRequest(request, response);
+        }
+        response.setStatus(HttpStatus.NO_CONTENT.value());
+    }
 
     @Bean
     public UserDetailsService users() {

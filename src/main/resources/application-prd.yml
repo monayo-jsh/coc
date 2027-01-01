@@ -11,8 +11,6 @@ decorator:
       enable-logging: false
 
 spring:
-  thymeleaf:
-    cache: false
   datasource:
     hikari:
       connection-timeout: 1000

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("게임 데이터 매핑별 이미지 리소스")
 class GameAssetMappingTest {
 
-    private static final Path STATIC = Path.of("src/main/resources/static");
+    private static final Path FRONTEND = Path.of("frontend");
 
     @Test
     void 영웅() throws IOException {
@@ -56,7 +56,7 @@ class GameAssetMappingTest {
     }
 
     private void assertImages(String cssFile, String selector, List<String> names) throws IOException {
-        String css = Files.readString(STATIC.resolve("css").resolve(cssFile));
+        String css = Files.readString(FRONTEND.resolve("src/styles").resolve(cssFile));
         assertThat(names).isNotEmpty();
 
         for (String name : names) {
@@ -65,7 +65,7 @@ class GameAssetMappingTest {
             Matcher matcher = Pattern.compile(Pattern.quote(selector + className) + " \\{[^}]*url\\(\"?/([^)\"]+)").matcher(css);
 
             assertThat(matcher.find()).as("%s 의 CSS (%s)", name, cssFile).isTrue();
-            assertThat(STATIC.resolve(matcher.group(1))).as("%s 의 이미지", name).exists();
+            assertThat(FRONTEND.resolve(matcher.group(1))).as("%s 의 이미지", name).exists();
         }
     }
 }

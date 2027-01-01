@@ -4,7 +4,6 @@ import type { HeroEquipment, League, Player, Yn } from './types';
 const BASE = '/api/players';
 
 export const fetchPlayersSummary = () => get<Player[]>(BASE, { viewMode: 'summary' });
-export const fetchPlayersSummaryByName = (name: string) => get<Player[]>(BASE, { viewMode: 'summary', name });
 export const fetchSupportPlayers = () => get<Player[]>(BASE, { accountType: 'support', viewMode: 'summary' });
 export const fetchAllPlayers = () => get<Player[]>(BASE);
 export const fetchPlayerTags = () => get<string[]>(`${BASE}/tags`);
@@ -71,7 +70,6 @@ export const updateSupportBulk = (tags: string[]) =>
 
 export interface RankingScore { tag: string; name: string; score: number; townHallLevel: number }
 export const fetchTrophyRanking = () => get<RankingScore[]>(`${BASE}/ranking/trophies`);
-export const fetchAttackWinRanking = () => get<RankingScore[]>(`${BASE}/ranking/attack/wins`);
 export interface RankingAttack {
   tag: string;
   name: string;

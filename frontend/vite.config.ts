@@ -7,12 +7,11 @@ const BACKEND = process.env.BACKEND_URL ?? 'http://127.0.0.1:8080';
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    // CSS 의 /images/... 를 소스로 읽어 파일 이름에 해시를 붙인다 (1년 캐시)
-    alias: [{ find: /^\/images\//, replacement: fileURLToPath(new URL('../src/main/resources/static/images/', import.meta.url)) }],
+    // CSS 의 /images/... 를 소스로 읽어 파일 이름에 해시를 붙인다 (1년 캐시). 공유 미리보기에 쓰는 로고는 주소가 바뀌지 않도록 public 에 둔다
+    alias: [{ find: /^\/images\/(?!logo\.png)/, replacement: fileURLToPath(new URL('./images/', import.meta.url)) }],
   },
   build: { outDir: 'dist', assetsInlineLimit: 0 },
   server: {
-    fs: { allow: ['..'] },
     proxy: {
       '/api': BACKEND,
       '/clans': BACKEND,

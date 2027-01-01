@@ -10,7 +10,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import org.springframework.stereotype.Component;
-import org.thymeleaf.util.StringUtils;
+import org.springframework.util.StringUtils;
 
 @Component
 public class TimeUtils implements TimeConverter {
@@ -20,7 +20,7 @@ public class TimeUtils implements TimeConverter {
 
     @Override
     public long toEpochMilliSecond(String time) {
-        if (StringUtils.isEmpty(time)) return 0;
+        if (!StringUtils.hasLength(time)) return 0;
 
         return ZonedDateTime.parse(time, FORMATTER)
                 .toInstant()

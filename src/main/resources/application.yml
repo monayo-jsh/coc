@@ -15,8 +15,6 @@ decorator:
 spring:
   application:
     name: coc
-  thymeleaf:
-    cache: false
   mvc:
     static-path-pattern: /static/**
   jackson:

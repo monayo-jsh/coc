@@ -19,14 +19,17 @@ export default function Login() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage('');
+    let savedPath: string | undefined;
     try {
-      await login(event.currentTarget);
+      savedPath = await login(event.currentTarget);
     } catch (error) {
       const isWrong = axios.isAxiosError(error) && error.response?.status === 401;
       setMessage(isWrong ? '아이디 또는 비밀번호를 확인해주세요' : getErrorMessage(error));
       return;
     }
     queryClient.setQueryData(AUTH_KEY, { authenticated: true });
+    // 서버가 로그인 화면으로 돌려보낸 주소. API 문서처럼 React 밖의 화면일 수 있어 새로 연다
+    if (savedPath && !state?.from) return location.replace(savedPath);
     await navigate(state?.from ?? '/clan/cms', { replace: true });
   };
 

@@ -2,7 +2,6 @@ FROM node:24-alpine AS frontend
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY src/main/resources/static/images /src/src/main/resources/static/images
 COPY frontend ./
 RUN npm run build
 

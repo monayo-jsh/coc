@@ -107,7 +107,7 @@ export default function War() {
   return (
     <Page title={`${title} 현황`} styles={[commonCss, townhallCss, themeCss, warBoardCss]}>
       <div className="page war-page">
-        <PageHeader title={title} isTab />
+        <PageHeader title={title} isTitleHidden />
         <WarBoard key={type} type={type} />
       </div>
     </Page>

@@ -88,13 +88,27 @@ test.describe('명예의전당', () => {
     const war = page.locator('[data-tab=war]');
     await expect(war.locator('.rank-1')).toContainText('★ 12');
     await expect(war.getByText('마루')).toHaveCount(0); // 별이 없으면 순위에서 뺀다
-    await war.getByText('2026년 12월').click();
-    await war.getByText('아카데미 2.0').click();
+    await war.getByLabel('월').selectOption('2026년 12월');
+    await war.getByLabel('클랜').selectOption('아카데미 2.0');
     await expect.poll(() => calls.at(-1)?.search).toBe(`?month=${Date.parse('2026-12-01T00:00:00+09:00')}&clanTag=#CLAN2`);
 
     await page.locator('.tabs').getByText('개인', { exact: true }).click();
     await page.locator('.tabs').getByText('클랜전', { exact: true }).click();
-    await expect(war.getByRole('radio', { name: '2026년 12월' })).toBeChecked();
+    await expect(war.getByLabel('월').locator('option:checked')).toHaveText('2026년 12월');
+  });
+
+  test('이번 달 기록이 없으면 지난달을 먼저 보여 주고, 이번 달도 고를 수 있다', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-01T12:00:00+09:00'));
+    await mockApi(page, hallOfFame);
+    const thisMonth = String(Date.parse('2027-01-01T00:00:00+09:00'));
+    await page.route((url) => url.pathname === '/api/clan/war/record' && url.searchParams.get('month') === thisMonth, (route) => route.fulfill({ json: [] }));
+    await page.goto('/hall-of-fame');
+    await page.locator('.tabs').getByText('클랜전', { exact: true }).click();
+    const war = page.locator('[data-tab=war]');
+    await expect(war.locator('.rank-1')).toBeVisible();
+    await expect(war.getByLabel('월').locator('option:checked')).toHaveText('2026년 12월');
+    await war.getByLabel('월').selectOption('2027년 1월');
+    await expect(war.getByText('이 달의 클랜전 기록이 없습니다')).toBeVisible();
   });
 
   test('리그전은 모두 완파한 클랜원만 조회한다', async ({ page }) => {
@@ -137,6 +151,13 @@ test.describe('공지사항', () => {
     await expect(page.locator('.timer')).toHaveText(/\((59초|0분 59초|1분 0초) 남음\)/);
     await page.clock.runFor(60_000);
     await expect(page.locator('.timer')).toHaveText('');
+  });
+
+  test('공지가 없으면 없다고 알리고 옆으로 밀리지 않는다', async ({ page }) => {
+    await mockApi(page, { 'GET /api/notices/posting': [] });
+    await page.goto('/notice');
+    await expect(page.getByText('공지가 없습니다')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 
   test('조회 실패를 알린다', async ({ page }) => {

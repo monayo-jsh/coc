@@ -6,7 +6,7 @@ import { fetchAttackRanking, fetchPlayersSummary, fetchTrophyRanking } from '../
 import { fetchRaidAverageRanking, fetchRaidRanking } from '../api/raid';
 import type { League } from '../api/types';
 import { ErrorMessage, Loading, Segment } from '../components/common';
-import { Page, PageHeader } from '../layout/Page';
+import { InfoButton, Page, PageHeader } from '../layout/Page';
 import { dayjs, formatMinuteSecond } from '../lib/format';
 import commonCss from '../styles/common.css?inline';
 import effectsCss from '../styles/effects.css?inline';
@@ -120,13 +120,16 @@ interface RankingResultProps {
 function RankingResult({ ranking: { key, note, emptyMessage = '아직 기록이 없습니다', load }, isActive, leagues }: RankingResultProps) {
   const { data, error } = useQuery({ queryKey: ['ranking', ...key], queryFn: load, enabled: isActive });
 
-  if (error) return <div className="ranking"><ErrorMessage error={error} /></div>;
-  if (!data) return <div className="ranking"><Loading /></div>;
-  if (!data.length) return <div className="ranking"><div className="empty-message">{emptyMessage}</div></div>;
+  const renderList = () => {
+    if (error) return <ErrorMessage error={error} />;
+    if (!data) return <Loading />;
+    if (!data.length) return <div className="empty-message">{emptyMessage}</div>;
+    return <RankingList entries={data} leagues={leagues} />;
+  };
   return (
     <div className="ranking">
-      <p className="note">{note}</p>
-      <RankingList entries={data} leagues={leagues} />
+      <div className="note"><p>{note}</p><InfoButton info={INFO} /></div>
+      {renderList()}
     </div>
   );
 }
@@ -172,17 +175,30 @@ function MonthlyTab({ tab, clanType, isActive, makeRanking }: MonthlyTabProps) {
     const thisMonth = dayjs().startOf('month');
     return [thisMonth, thisMonth.subtract(1, 'month')].map((month) => [String(month.valueOf()), month.format('YYYY년 M월')] as const);
   });
-  const [month, setMonth] = useState(months[0][0]);
+  const [selectedMonth, setMonth] = useState<string>();
   const [clanTag, setClanTag] = useState('');
   const { data: clans = [], error } = useQuery({ queryKey: ['clans', clanType], queryFn: () => fetchClans(clanType), enabled: isActive });
+
+  // 월초처럼 이번 달 기록이 아직 없으면 지난달을 먼저 보여 준다
+  const [thisMonth, lastMonth] = months.map(([value]) => value);
+  const { key, load } = makeRanking(thisMonth, '');
+  const { data: thisMonthEntries } = useQuery({ queryKey: ['ranking', ...key], queryFn: load, enabled: isActive });
+  const month = selectedMonth ?? (thisMonthEntries?.length === 0 ? lastMonth : thisMonth);
 
   return (
     <section data-tab={tab} hidden={!isActive}>
       <div className="filters">
-        <Segment options={months} value={month} onChange={setMonth} />
-        {clans.length > 1 && (
-          <Segment options={[['', '전체'], ...clans.map(({ tag, name }) => [tag, name] as const)]} value={clanTag} onChange={setClanTag} />
-        )}
+        <div className="select-row">
+          <select aria-label="월" value={month} onChange={(event) => setMonth(event.target.value)}>
+            {months.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+          </select>
+          {clans.length > 1 && (
+            <select aria-label="클랜" value={clanTag} onChange={(event) => setClanTag(event.target.value)}>
+              <option value="">전체 클랜</option>
+              {clans.map(({ tag, name }) => <option key={tag} value={tag}>{name}</option>)}
+            </select>
+          )}
+        </div>
         {error && <p className="data-notice" role="alert">클랜 목록을 불러오지 못했습니다</p>}
       </div>
       <RankingResult ranking={makeRanking(month, clanTag)} isActive={isActive} />
@@ -195,7 +211,7 @@ export default function HallOfFame() {
   return (
     <Page title="명예의전당" styles={[commonCss, themeCss, effectsCss, hallOfFameCss]}>
       <div className="page fame-page">
-        <PageHeader title="명예의전당" info={INFO} />
+        <PageHeader title="명예의전당" isTitleHidden />
         <Segment className="tabs" options={TABS} value={tab} onChange={setTab} />
         <PersonalTab isActive={tab === 'personal'} />
         <RaidTab isActive={tab === 'raid'} />

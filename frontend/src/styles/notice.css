@@ -1,28 +1,71 @@
-/* 공지 상세 화면 (noticeManager.css 와 함께 사용) */
-.page-body {
-  position: relative;
-  justify-content: flex-start;
-  align-items: center;
-}
+/* 공지사항 (theme.css 와 함께 사용) */
+.notice-page {
+  max-width: 640px;
 
-.back {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  display: flex;
-  align-items: center;
-  height: 44px;
-  color: var(--notice-font-color);
-  font-size: 13px;
-  text-decoration: none;
-}
+  .notice-list {
+    display: grid;
+    gap: 8px;
+  }
 
-.back::before {
-  width: 8px;
-  height: 8px;
-  margin: 0 6px 0 3px;
-  border-bottom: 2px solid currentColor;
-  border-left: 2px solid currentColor;
-  content: '';
-  transform: rotate(45deg);
+  .notice { overflow: hidden; }
+
+  .summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 16px 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  button.summary {
+    cursor: pointer;
+
+    &::after {
+      flex: none;
+      width: 7px;
+      height: 7px;
+      margin: 4px 2px 0 auto;
+      border-right: 2px solid var(--text-sub);
+      border-bottom: 2px solid var(--text-sub);
+      content: '';
+      transform: rotate(45deg);
+    }
+
+    &[aria-expanded='true']::after { margin-top: 8px; transform: rotate(-135deg); }
+  }
+
+  .label {
+    flex: none;
+    color: var(--text-sub);
+  }
+
+  .text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 16px 14px;
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+
+  .detail {
+    padding: 14px 16px;
+    border-top: 1px solid var(--line);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+
+    a { color: inherit; }
+  }
 }

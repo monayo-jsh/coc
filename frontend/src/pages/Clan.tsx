@@ -15,7 +15,7 @@ import townhallCss from '../styles/townhall.css?inline';
 import warLeagueCss from '../styles/warLeague.css?inline';
 
 const MAX_MEMBERS = 50;
-const CONTENTS = [['clanWarYn', '클랜전'], ['clanWarLeagueYn', '리그전'], ['clanCapitalYn', '습격전'], ['clanWarParallelYn', '병행클랜전']] as const;
+const CONTENTS = [['clanCapitalYn', '습격전'], ['clanWarLeagueYn', '리그전'], ['clanWarYn', '클랜전'], ['clanWarParallelYn', '병행클랜전']] as const;
 type Filter = '' | (typeof CONTENTS)[number][0];
 
 interface LeagueItemProps { label: string; league?: { name: string }; image: ReactNode; point?: string }
@@ -175,9 +175,9 @@ export default function Clan() {
   return (
     <Page title="클랜 목록" styles={[commonCss, townhallCss, warLeagueCss, themeCss, clanCardCss]}>
       <div className="page">
-        <PageHeader title="클랜 목록" />
+        <PageHeader title="클랜 목록" isTitleHidden />
         <Segment<Filter> className="content-filter" value={filter} onChange={setFilter}
-                         options={[['', '전체'], ['clanWarYn', '클랜전'], ['clanWarLeagueYn', '리그전'], ['clanCapitalYn', '습격전'], ['clanWarParallelYn', '병행']]} />
+                         options={[['', '전체'], ['clanCapitalYn', '습격전'], ['clanWarLeagueYn', '리그전'], ['clanWarYn', '클랜전'], ['clanWarParallelYn', '병행']]} />
         {leagues.isError && <p className="data-notice" role="alert">리그 아이콘을 불러오지 못했습니다</p>}
         <div className="clan-list">{renderClans()}</div>
       </div>

@@ -39,10 +39,14 @@
 
 .member-summary {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
   padding: 4px 2px 12px;
   color: var(--text-sub);
   font-size: 13px;
+
+  .info-button { margin: 0; }
 
   .count {
     color: var(--text);

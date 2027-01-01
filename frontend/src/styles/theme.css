@@ -73,8 +73,8 @@
   }
 }
 
-/* 컨텐츠 탭이 제목을 대신하는 화면 */
-.page-header.tab-header {
+/* 메뉴가 제목을 대신하는 화면 */
+.page-header.title-hidden {
   justify-content: flex-end;
   height: auto;
   min-height: 12px;
@@ -89,10 +89,6 @@
   }
 
   .info-button { margin: 12px 0; }
-  .data-info {
-    inset: calc(90px + var(--gnb-top, 0px)) max(12px, calc((100vw - 640px) / 2)) auto auto;
-    transform: none;
-  }
 }
 
 /* 탭 */
@@ -208,6 +204,25 @@
   font-size: 12px;
 }
 
+/* 월·클랜 등 가짓수가 많은 조건 선택 */
+.select-row {
+  display: flex;
+  gap: 8px;
+
+  select {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px; /* iOS 선택 시 화면 확대 방지 */
+  }
+}
+
 /* 수집된 데이터의 갱신 주기 안내 */
 .info-button {
   position: relative;
@@ -234,9 +249,9 @@
 }
 
 .data-info {
-  inset: calc(52px + var(--gnb-top, 0px)) auto auto 50%;
+  inset: auto; /* 위치는 버튼을 누를 때 정한다 */
+  box-sizing: border-box;
   width: max-content;
-  max-width: calc(100vw - 32px);
   margin: 0;
   padding: 14px 16px;
   border: 1px solid var(--line);
@@ -244,7 +259,6 @@
   background-color: var(--surface-raised);
   color: var(--text);
   font-size: 13px;
-  transform: translateX(-50%);
 
   dl { margin: 8px 0 0; }
 

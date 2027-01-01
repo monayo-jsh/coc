@@ -6,7 +6,7 @@ import tippyCss from 'tippy.js/dist/tippy.css?inline';
 import { deletePlayer, fetchLeagues, fetchPlayersSummary } from '../api/player';
 import type { Player } from '../api/types';
 import { ErrorMessage, PageLoading, Segment } from '../components/common';
-import { Page, PageHeader } from '../layout/Page';
+import { InfoButton, Page, PageHeader } from '../layout/Page';
 import memberCardCss from '../styles/clan/memberCard.css?inline';
 import commonCss from '../styles/common.css?inline';
 import effectsCss from '../styles/effects.css?inline';
@@ -74,7 +74,7 @@ function MemberPage({ mode }: { mode: Mode }) {
   return (
     <Page title={title} styles={STYLES}>
       <div className="page" ref={pageRef}>
-        <PageHeader title={heading} info={INFO} />
+        <PageHeader title={heading} info={mode === 'list' ? undefined : INFO} isTitleHidden={mode === 'list'} />
         {mode === 'manage' && <MemberRegister members={members ?? []} unranked={unranked} />}
 
         <div className="member-toolbar">
@@ -85,6 +85,7 @@ function MemberPage({ mode }: { mode: Mode }) {
 
         <div className="member-summary">
           <div className="label total">전체 <span className="count">{visibleMembers.length.toLocaleString()}</span></div>
+          {mode === 'list' && <InfoButton info={INFO} />}
         </div>
 
         {isPending && <PageLoading />}

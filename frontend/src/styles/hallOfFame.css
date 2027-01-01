@@ -9,11 +9,18 @@
   }
 
   .note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     margin: 14px 2px 0;
     color: var(--text-sub);
     font-size: 12px;
     word-break: keep-all;
   }
+
+  .note p { margin: 0; }
+  .note .info-button { flex: none; margin: 0; }
 
   .name {
     font-weight: 700;

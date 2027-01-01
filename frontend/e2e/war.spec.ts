@@ -189,7 +189,7 @@ test.describe('클랜 목록', () => {
     await mockApi(page, handlers);
     await page.goto('/clan');
     await expect(page.locator('.clan-card')).toHaveCount(3);
-    await expect(page.locator('.clan-card').first()).toContainText('참여 중 · 클랜전, 리그전, 습격전');
+    await expect(page.locator('.clan-card').first()).toContainText('참여 중 · 습격전, 리그전, 클랜전');
     await expect(page.locator('.clan-card').nth(2)).toContainText('상세 정보를 불러오지 못했습니다');
     await page.getByRole('main').getByText('병행', { exact: true }).click();
     await expect(page.locator('.clan-card')).toHaveCount(1);

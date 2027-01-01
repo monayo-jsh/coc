@@ -15,6 +15,12 @@ test('로그인하지 않으면 운영 메뉴가 없고, 로그인하면 보인�
   await expect(nav.getByRole('link', { name: '운영' })).toBeVisible();
 });
 
+test('메뉴는 홈, 클랜원, 명예의전당, 컨텐츠, 클랜 순서다', async ({ page }) => {
+  await mockApi(page, {});
+  await page.goto('/notice');
+  await expect(page.getByRole('navigation', { name: '주 메뉴' }).locator('.gnb-item')).toHaveText(['홈', '클랜원', '명예의전당', '컨텐츠', '클랜']);
+});
+
 test('메뉴를 눌러도 새로고침하지 않는다', async ({ page }) => {
   await mockApi(page, home);
   await page.goto('/');

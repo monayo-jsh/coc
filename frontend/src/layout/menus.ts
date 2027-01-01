@@ -9,6 +9,8 @@ export interface MenuItem {
 
 export const PUBLIC_MENUS: MenuItem[] = [
   { label: '홈', to: '/', icon: 'fa-house', aliases: ['/notice'] },
+  { label: '클랜원', to: '/clan/member', icon: 'fa-users', aliases: ['/find/member', '/player/record'] },
+  { label: '명예의전당', to: '/hall-of-fame', icon: 'fa-trophy' },
   {
     label: '컨텐츠', to: '/clan/war?type=none', icon: 'fa-khanda',
     children: [
@@ -19,9 +21,7 @@ export const PUBLIC_MENUS: MenuItem[] = [
       { label: '클랜게임', to: '/clan-game' },
     ],
   },
-  { label: '클랜원', to: '/clan/member', icon: 'fa-users', aliases: ['/find/member', '/player/record'] },
   { label: '클랜', to: '/clan', icon: 'fa-shield-halved' },
-  { label: '명예의전당', to: '/hall-of-fame', icon: 'fa-trophy' },
 ];
 
 export const ADMIN_ENTRY: MenuItem = { label: '운영', to: '/clan/cms', icon: 'fa-gear' };

@@ -57,6 +57,9 @@ body { margin: 0; }
 
 .gnb-item i { font-size: 18px; }
 .gnb-item.active { color: #fff; font-weight: 600; }
+/* 명예의전당. 글자색은 선택 표시이므로 아이콘만 금색으로 한다 */
+.gnb-item .fa-trophy { color: #bf9f00; }
+.gnb-item.active .fa-trophy { color: #ffd700; }
 
 .gnb-logout { display: none; }
 
@@ -152,5 +155,6 @@ body { margin: 0; }
   }
 
   .gnb-dropdown a:hover { background-color: #2e2e2e; }
+  .gnb-item:hover .fa-trophy { color: #ffd700; }
   .gnb-item:hover, .gnb-dropdown a:hover, .gnb-sub a:hover, .gnb-logout:hover { color: #fff; }
 }

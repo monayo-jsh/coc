@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import { AUTH_KEY } from './api/auth';
 import { setUnauthorizedHandler } from './api/client';
+import { syncSpinners } from './lib/browser';
 import { createRouter } from './routes';
 
 const queryClient = new QueryClient({
@@ -23,6 +24,8 @@ window.addEventListener('vite:preloadError', (event) => {
   sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
   location.reload();
 });
+
+syncSpinners();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -28,3 +28,13 @@ export function openClanProfile(tag: string) {
   if (!confirm('게임을 실행하시겠습니까?')) return;
   location.href = `clashofclans://action=OpenClanProfile&tag=${tag}`;
 }
+
+/** 늦게 나타난 회전 아이콘도 먼저 돌던 것과 같은 각도로 돌게 한다 (common.css 의 loading-spin) */
+export function syncSpinners() {
+  document.addEventListener('animationstart', ({ animationName }) => {
+    if (animationName !== 'loading-spin') return;
+    for (const animation of document.getAnimations()) {
+      if (animation instanceof CSSAnimation && animation.animationName === animationName) animation.startTime = 0;
+    }
+  });
+}

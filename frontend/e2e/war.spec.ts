@@ -163,6 +163,10 @@ test.describe('리그전', () => {
     await expect(matching.locator('.loading-text')).toBeVisible();
     await expect(matching.locator('.loading-text')).toBeInViewport({ ratio: 1 }); // 이름이 길어도 가려지지 않는다
     await expect(names).toHaveText(order);
+    // 늦게 나타난 회전 아이콘도 같은 각도로 돈다
+    const getAngles = () => page.locator('.clan-state .loading-text').evaluateAll((items) => items.map((item) => getComputedStyle(item, '::before').transform));
+    await expect.poll(async () => new Set(await getAngles()).size).toBe(1);
+    expect(await getAngles()).toHaveLength(3); // 검색 중 1, 조회 중 2
     release();
     await expect(page.locator('.league-card')).toBeVisible();
     await expect(page.locator('.clan-state', { hasText: '불러오는 중' })).toHaveCount(0);

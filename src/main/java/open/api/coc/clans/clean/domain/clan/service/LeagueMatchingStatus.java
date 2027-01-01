@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 리그전 상대 클랜을 검색 중인 클랜. 게임에서 리그전을 조회할 때마다 바뀐다.
- * 대진이 정해지기 전에는 전쟁 기록이 없어 따로 기억한다. 재시작하면 비었다가 다음 수집 때 채워진다.
+ * 대진이 정해지기 전에는 전쟁 기록이 없어 따로 기억한다. 재시작하면 저장된 파일로 되살린다.
  */
 @Component
 public class LeagueMatchingStatus {

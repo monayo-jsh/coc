@@ -14,6 +14,8 @@ import open.api.coc.clans.clean.domain.monitoring.model.JobRun;
 import open.api.coc.clans.clean.domain.monitoring.model.SchedulerJob;
 import open.api.coc.clans.domain.clans.ClanCurrentWarLeagueGroupResponse;
 import open.api.coc.clans.service.ClansService;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -33,6 +35,12 @@ public class ClanWarRecordScheduler {
 
     // 종료된 전쟁은 더 바뀌지 않으므로 다시 조회하지 않는다
     private final Set<String> endedLeagueWars = ConcurrentHashMap.newKeySet();
+
+    // 재시작한 뒤 첫 수집 전에도 홈과 메뉴가 리그전 기간을 알 수 있게 한다
+    @EventListener(ApplicationReadyEvent.class)
+    public void restoreLeagueMatching() {
+        findClanTags(ClanContentType.CLAN_WAR_LEAGUE).forEach(clansService::restoreLeagueMatching);
+    }
 
     @Scheduled(initialDelay = 1, fixedDelay = 10, timeUnit = TimeUnit.MINUTES)
     public void recordClanWars() {

@@ -394,6 +394,12 @@ public class ClansService {
         return clanCurrentWarLeagueGroupResponseConverter.convert(clanCurrentWarLeagueGroup);
     }
 
+    /** 마지막 수집 때 저장한 파일로 상대 검색 중 상태를 되살린다 */
+    public void restoreLeagueMatching(String clanTag) {
+        ClanCurrentWarLeagueGroup group = clanWarService.findClanCurrentWarLeagueGroupFromFile(getCurrentSeason(), clanTag);
+        if (group != null) leagueMatchingStatus.update(clanTag, group.isNotInWar());
+    }
+
     private ClanCurrentWarLeagueGroup findLatestWarLeagueGroup(String clanTag, String season) {
         try {
             return clanApiService.findClanCurrentWarLeagueGroupBy(clanTag)

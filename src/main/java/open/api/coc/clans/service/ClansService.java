@@ -376,11 +376,13 @@ public class ClansService {
 
         if (ObjectUtils.isEmpty(clanCurrentWarLeagueGroup) || clanCurrentWarLeagueGroup.isWarNotEnded()) {
             //파일이 없거나 전쟁이 끝나지 않으면 연동 및 파일 생성 & 갱신
+            boolean isSaved = !ObjectUtils.isEmpty(clanCurrentWarLeagueGroup);
             clanCurrentWarLeagueGroup = findLatestWarLeagueGroup(clanTag, season);
             leagueMatchingStatus.update(clanTag, clanCurrentWarLeagueGroup.isNotInWar());
 
             if (clanCurrentWarLeagueGroup.isGroupNotFound()) {
-                // 이후 참가할 수 있으므로 파일로 남기지 않는다
+                // 이후 참가할 수 있으므로 파일로 남기지 않는다. 검색 중이던 파일이 있으면 재시작 때 되살아나지 않게 덮어쓴다
+                if (isSaved) clanWarService.writeClanWarLeagueSeasonGroup(clanTag, clanCurrentWarLeagueGroup);
                 return clanCurrentWarLeagueGroupResponseConverter.convert(clanCurrentWarLeagueGroup);
             }
 
@@ -394,10 +396,12 @@ public class ClansService {
         return clanCurrentWarLeagueGroupResponseConverter.convert(clanCurrentWarLeagueGroup);
     }
 
-    /** 마지막 수집 때 저장한 파일로 상대 검색 중 상태를 되살린다 */
+    /** 수집해 둔 파일로 상대 검색 중 상태를 되살린다. 대진이 정해진 뒤에도 검색 중일 때의 파일이 남아 있어 대진 파일도 확인한다 */
     public void restoreLeagueMatching(String clanTag) {
-        ClanCurrentWarLeagueGroup group = clanWarService.findClanCurrentWarLeagueGroupFromFile(getCurrentSeason(), clanTag);
-        if (group != null) leagueMatchingStatus.update(clanTag, group.isNotInWar());
+        String month = getCurrentSeason();
+        ClanCurrentWarLeagueGroup group = clanWarService.findClanCurrentWarLeagueGroupFromFile(month, clanTag);
+        boolean isMatching = group != null && group.isNotInWar() && !clanWarService.hasLeagueGroupFile(month, clanTag);
+        leagueMatchingStatus.update(clanTag, isMatching);
     }
 
     private ClanCurrentWarLeagueGroup findLatestWarLeagueGroup(String clanTag, String season) {

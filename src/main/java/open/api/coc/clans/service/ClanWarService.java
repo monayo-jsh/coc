@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -408,6 +409,16 @@ public class ClanWarService {
             log.error("파일({}) 파싱 오류, {}", file.getAbsoluteFile(), e.getMessage(), e);
             return null;
         }
+    }
+
+    /**
+     * 그 달 리그전의 대진이 수집됐는지 확인한다.
+     * 상대 검색 중에는 월(2027-01), 대진이 정해지면 게임이 준 시즌(2027-01-01) 폴더에 저장된다.
+     */
+    public boolean hasLeagueGroupFile(String month, String clanTag) {
+        File[] seasons = new File(LEAGUE_WAR_ROOT_DIR).listFiles((root, name) -> name.startsWith(month + "-"));
+        if (seasons == null) return false;
+        return Arrays.stream(seasons).anyMatch(season -> new File(new File(season, clanTag), getLeagueWarSeasonInfoFileName()).exists());
     }
 
     public void writeClanWarLeagueSeasonGroup(String clanTag, ClanCurrentWarLeagueGroup clanCurrentWarLeagueGroup) {

@@ -61,9 +61,12 @@ const Status = ({ kind, to, summary, state, isLive, isLoading }: StatusProps) =>
   </Link>
 );
 
+/** 예) 2일 5시간, 5시간, 30분 */
 function formatRemain(time: number, now: dayjs.Dayjs) {
   const minutes = Math.max(1, dayjs(time).diff(now, 'minute'));
-  return minutes < 60 ? `${minutes}분` : `${Math.floor(minutes / 60)}시간`;
+  if (minutes < 60) return `${minutes}분`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}시간` : `${Math.floor(hours / 24)}일 ${hours % 24}시간`;
 }
 
 /** 홈에 보여 주는 순서 */

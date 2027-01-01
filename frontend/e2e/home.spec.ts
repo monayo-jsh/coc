@@ -24,7 +24,7 @@ test.describe('홈', () => {
     await expect(page.getByRole('heading', { name: '진행 중인 컨텐츠' })).toBeVisible();
     const rows = page.locator('.status');
     await expect(rows).toHaveText([
-      /^습격전/, '리그전아카데미 2.0 15 vs 1512시간 남음',
+      '습격전1월 1일 ~ 1월 4일2일 4시간 남음', '리그전아카데미 2.0 15 vs 1512시간 남음',
       '클랜전아카데미 45 vs 453시간 남음', '클랜전아카데미 3.0 30 vs 3021시간 남음',
       '병행Academe 35 vs 354시간 후 시작',
     ]);

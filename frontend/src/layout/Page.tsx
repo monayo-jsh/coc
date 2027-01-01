@@ -33,6 +33,8 @@ export function InfoButton({ info }: { info: UpdateInfo }) {
     ref.current?.style.setProperty('top', `${bottom + 8}px`);
     ref.current?.style.setProperty('right', `${document.documentElement.clientWidth - right}px`);
     ref.current?.style.setProperty('max-width', `${right - 12}px`);
+    // 화면이 움직이면 버튼과 떨어져 보이므로 닫는다
+    window.addEventListener('scroll', () => ref.current?.hidePopover(), { once: true });
   };
   return (
     <>

@@ -26,6 +26,8 @@
   button.summary {
     cursor: pointer;
 
+    &:focus-visible { outline-offset: -2px; }
+
     &::after {
       flex: none;
       width: 7px;

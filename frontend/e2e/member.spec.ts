@@ -219,3 +219,16 @@ test.describe('리그 기록', () => {
     await expect(page).toHaveURL('/clan/member');
   });
 });
+
+test('갱신 주기 안내는 버튼 아래에 열리고, 스크롤하면 닫힌다', async ({ page }) => {
+  await mockApi(page, { ...MEMBERS, 'GET /api/players': Array.from({ length: 20 }, (_, i) => createPlayer(`#P${i}`, `가람${i}`)) });
+  await page.goto('/clan/member');
+  const button = page.getByRole('button', { name: '갱신 주기 안내' });
+  await button.click();
+  const info = page.locator('.data-info');
+  await expect(info).toBeVisible();
+  const [buttonBox, infoBox] = [await button.boundingBox(), await info.boundingBox()];
+  expect(infoBox!.y - buttonBox!.y - buttonBox!.height).toBeCloseTo(8, 0);
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await expect(info).toBeHidden();
+});

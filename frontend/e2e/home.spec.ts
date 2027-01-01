@@ -24,10 +24,13 @@ test.describe('홈', () => {
     await expect(page.getByRole('heading', { name: '진행 중인 컨텐츠' })).toBeVisible();
     const rows = page.locator('.status');
     await expect(rows).toHaveText([
-      '습격전1월 1일 ~ 1월 4일2일 4시간 남음', '리그전아카데미 2.0 15 vs 1512시간 1분 남음',
-      '클랜전아카데미 45 vs 453시간 1분 남음', '클랜전아카데미 3.0 30 vs 3021시간 1분 남음',
-      '병행Academe 35 vs 354시간 1분 후 시작',
+      '습격전1월 1일 ~ 1월 4일2일 4시간 남음', '리그전15 vs 15아카데미 2.012시간 1분 남음',
+      '클랜전45 vs 45아카데미3시간 1분 남음', '클랜전30 vs 30아카데미 3.021시간 1분 남음',
+      '병행35 vs 35Academe4시간 1분 후 시작',
     ]);
+    await page.evaluate(() => document.fonts.ready);
+    const nameLefts = await page.locator('.size + .summary').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
+    expect(new Set(nameLefts).size).toBe(1);
     await rows.nth(4).click();
     await expect(page).toHaveURL('/clan/war?type=parallel');
     await page.goBack();
@@ -35,7 +38,7 @@ test.describe('홈', () => {
     await expect(page).toHaveURL('/clan/league/new');
   });
 
-  test('좁은 휴대폰에서도 인원수가 잘리지 않는다', async ({ page }) => {
+  test('좁은 휴대폰에서도 클랜명이 잘리지 않는다', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await mockApi(page, open([war(1, 'LEAGUE', '아카데미 2.0', 50, 23.85)]));
     await page.goto('/');
@@ -50,7 +53,7 @@ test.describe('홈', () => {
     await mockApi(page, { ...open([war(3, 'PARALLEL', 'Academe', 35, 4)]), ...matching });
     await page.goto('/');
     const rows = page.locator('.status');
-    await expect(rows).toHaveText([/^습격전/, '리그전아카데미상대 검색 중', '리그전아카데미 3.0상대 검색 중', '병행Academe 35 vs 354시간 1분 후 시작']);
+    await expect(rows).toHaveText([/^습격전/, '리그전아카데미상대 검색 중', '리그전아카데미 3.0상대 검색 중', '병행35 vs 35Academe4시간 1분 후 시작']);
     await rows.nth(1).click();
     await expect(page).toHaveURL('/clan/league/new');
 

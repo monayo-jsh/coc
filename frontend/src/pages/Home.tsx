@@ -52,10 +52,11 @@ function Notices({ notices }: { notices: Notice[] }) {
   );
 }
 
-interface StatusProps { kind: string; to: string; summary: string; state?: string; isLive?: boolean; isLoading?: boolean; isMatching?: boolean }
-const Status = ({ kind, to, summary, state, isLive, isLoading, isMatching }: StatusProps) => (
+interface StatusProps { kind: string; to: string; summary: string; size?: number; state?: string; isLive?: boolean; isLoading?: boolean; isMatching?: boolean }
+const Status = ({ kind, to, summary, size, state, isLive, isLoading, isMatching }: StatusProps) => (
   <Link className="status" to={to}>
     <span className="kind">{kind}</span>
+    {size && <span className="size">{size} vs {size}</span>}
     <span className={`summary ${isLoading ? 'loading-text' : ''}`}>{summary}</span>
     <span className={`state ${isLive ? 'live' : ''} ${isMatching ? 'loading-text' : ''}`}>{state}</span>
   </Link>
@@ -101,7 +102,7 @@ function WarStatus({ now }: { now: dayjs.Dayjs }) {
   const rows = wars.map(({ warId, type, clanName, teamSize, startTime, endTime }) => {
     const isStarted = !now.isBefore(startTime);
     return (
-      <Status key={warId} {...WAR_KINDS[type]} summary={`${clanName} ${teamSize} vs ${teamSize}`} isLive={isStarted}
+      <Status key={warId} {...WAR_KINDS[type]} size={teamSize} summary={clanName} isLive={isStarted}
               state={isStarted ? `${formatRemain(endTime, now)} 남음` : `${formatRemain(startTime, now)} 후 시작`} />
     );
   });

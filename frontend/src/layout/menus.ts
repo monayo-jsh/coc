@@ -24,6 +24,10 @@ export const PUBLIC_MENUS: MenuItem[] = [
   { label: '클랜', to: '/clan', icon: 'fa-shield-halved' },
 ];
 
+/** 리그전 기간에는 컨텐츠를 누르면 리그전을 먼저 연다 */
+export const getPublicMenus = (isLeagueActive: boolean) =>
+  (isLeagueActive ? PUBLIC_MENUS.map((menu) => (menu.label === '컨텐츠' ? { ...menu, to: '/clan/league/new' } : menu)) : PUBLIC_MENUS);
+
 export const ADMIN_MENUS: MenuItem[] = [
   { label: '운영', to: '/clan/cms', icon: 'fa-gear' },
   {

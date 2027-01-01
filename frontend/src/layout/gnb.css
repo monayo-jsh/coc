@@ -111,6 +111,10 @@ body { margin: 0; }
   white-space: nowrap;
 }
 
+/* 좌우로 밀어 탭을 옮기는 영역. 가로 동작을 브라우저가 가져가지 않게 한다 */
+.swipeable { touch-action: pan-y pinch-zoom; }
+.zoomed .swipeable { touch-action: auto; }
+
 /* 본문이 하단 탭에 가려지지 않게 한다 */
 .gnb-main { padding-bottom: calc(var(--gnb-bottom) + env(safe-area-inset-bottom)); }
 

@@ -25,6 +25,28 @@ test('컨텐츠 탭은 홈과 같은 순서로 같은 너비이고, 스크롤해
   expect((await tabs.boundingBox())?.y).toBe(top);
 });
 
+test('컨텐츠를 누르면 리그전 기간에는 리그전을, 아니면 클랜전을 먼저 연다', async ({ page }) => {
+  const HOUR = 3_600_000;
+  const now = Date.parse('2027-01-02T12:00:00+09:00');
+  await page.clock.setFixedTime(now);
+  const war = (type: string, startsIn: number) =>
+    ({ warId: startsIn, type, clanName: '아카데미', teamSize: 15, startTime: now + startsIn * HOUR, endTime: now + (startsIn + 24) * HOUR });
+  const content = page.getByRole('navigation', { name: '주 메뉴' }).locator('.gnb-item', { hasText: '컨텐츠' });
+
+  for (const [wars, url] of [
+    [[war('NONE', -3), war('LEAGUE', -12)], '/clan/league/new'],
+    [[war('LEAGUE', 12)], '/clan/league/new'], // 첫 라운드 준비 중
+    [[war('NONE', -3), war('LEAGUE', -30)], '/clan/war?type=none'], // 끝난 리그전
+  ] as const) {
+    await mockApi(page, { ...home, 'GET /api/clans': [], 'GET /api/leagues': [], 'GET /api/clan/war/period': wars });
+    await page.goto('/');
+    await expect(content).toHaveAttribute('href', url);
+    await content.click();
+    await expect(page).toHaveURL(url);
+    await expect(content).toHaveAttribute('aria-current', 'true');
+  }
+});
+
 test('메뉴를 눌러도 새로고침하지 않는다', async ({ page }) => {
   await mockApi(page, home);
   await page.goto('/');

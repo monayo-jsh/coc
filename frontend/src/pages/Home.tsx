@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { fetchClanWars } from '../api/clanWar';
 import { fetchPostingNotices } from '../api/notice';
 import type { ClanWar, Notice, WarType } from '../api/types';
 import { Page } from '../layout/Page';
+import { useCurrentWars } from '../lib/currentWars';
 import { dayjs, formatDayHourMinuteSecond } from '../lib/format';
 import { getRaidStatus } from '../lib/raidSeason';
 import { convertNoticeName } from '../lib/names';
@@ -86,10 +86,7 @@ function getActiveWars(wars: ClanWar[], now: dayjs.Dayjs) {
 
 /** 수집된 클랜전·병행클랜전·리그전을 클랜마다 한 줄씩 보여 준다 */
 function WarStatus({ now }: { now: dayjs.Dayjs }) {
-  const { data, isPending } = useQuery({
-    queryKey: ['home', 'wars'],
-    queryFn: () => fetchClanWars(dayjs().subtract(3, 'day').valueOf(), dayjs().add(3, 'day').valueOf()),
-  });
+  const { data, isPending } = useCurrentWars();
 
   if (isPending) return <Status {...WAR_KINDS.NONE} summary="불러오는 중" isLoading />;
   if (!data) return <Status {...WAR_KINDS.NONE} summary="불러오지 못했습니다" />;

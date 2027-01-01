@@ -1,4 +1,4 @@
-import { useId, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useId, useRef, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 interface PageProps {
@@ -7,15 +7,17 @@ interface PageProps {
   styles: string[];
   /** 기존 body 에 있던 class */
   className?: string;
+  /** 좌우로 밀어 화면 안의 탭을 옮길 때 useSwipe 의 결과를 넘긴다 */
+  swipe?: Pick<ComponentProps<'div'>, 'onTouchStart' | 'onTouchEnd' | 'onTouchCancel'>;
   children: ReactNode;
 }
 
-export function Page({ title, styles, className = 'theme-dark', children }: PageProps) {
+export function Page({ title, styles, className = 'theme-dark', swipe, children }: PageProps) {
   return (
     <>
       <title>{title}</title>
       <style>{styles.join('\n')}</style>
-      <div className={`page-body ${className}`}>{children}</div>
+      <div className={`page-body ${className} ${swipe ? 'swipeable' : ''}`} {...swipe}>{children}</div>
     </>
   );
 }

@@ -7,10 +7,11 @@ export interface ApiCall { method: string; path: string; search: string; body: u
 /**
  * 서버 없이 화면을 확인하도록 API 를 가짜 응답으로 바꾼다.
  * key 는 'GET /api/clans' 형식이고 경로는 디코딩한 값(#태그 그대로)으로 비교한다. 정의하지 않은 API 는 500 을 돌려준다.
+ * 모든 화면의 메뉴가 쓰는 로그인 여부와 전쟁 목록은 기본 응답이 있다.
  */
 export async function mockApi(page: Page, handlers: Handlers, { authenticated = false } = {}) {
   const calls: ApiCall[] = [];
-  const all: Handlers = { 'GET /api/auth/me': { authenticated }, ...handlers };
+  const all: Handlers = { 'GET /api/auth/me': { authenticated }, 'GET /api/clan/war/period': [], ...handlers };
   await page.route(/^https?:\/\/[^/]+\/(api|clans|clan\/cms\/api)\//, async (route) => {
     const request = route.request();
     const url = new URL(request.url());

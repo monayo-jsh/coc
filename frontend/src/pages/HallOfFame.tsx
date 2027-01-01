@@ -8,6 +8,7 @@ import type { League } from '../api/types';
 import { ErrorMessage, Loading, Segment } from '../components/common';
 import { InfoButton, Page, PageHeader } from '../layout/Page';
 import { dayjs, formatMinuteSecond } from '../lib/format';
+import { useSwipe } from '../lib/swipe';
 import commonCss from '../styles/common.css?inline';
 import effectsCss from '../styles/effects.css?inline';
 import hallOfFameCss from '../styles/hallOfFame.css?inline';
@@ -23,6 +24,7 @@ const INFO = [
 
 const TABS = [['personal', '개인'], ['raid', '습격전'], ['war', '클랜전'], ['league', '리그전']] as const;
 type Tab = (typeof TABS)[number][0];
+const TAB_VALUES = TABS.map(([value]) => value);
 
 interface Ranking {
   key: readonly string[];
@@ -208,8 +210,12 @@ function MonthlyTab({ tab, clanType, isActive, makeRanking }: MonthlyTabProps) {
 
 export default function HallOfFame() {
   const [tab, setTab] = useState<Tab>('personal');
+  const swipe = useSwipe(TAB_VALUES, tab, (next) => {
+    setTab(next);
+    window.scrollTo(0, 0); // 목록 아래에서 밀어도 바뀐 탭과 1위부터 보이게 한다
+  });
   return (
-    <Page title="명예의전당" styles={[commonCss, themeCss, effectsCss, hallOfFameCss]}>
+    <Page title="명예의전당" styles={[commonCss, themeCss, effectsCss, hallOfFameCss]} swipe={swipe}>
       <div className="page fame-page">
         <PageHeader title="명예의전당" isTitleHidden />
         <Segment className="tabs" options={TABS} value={tab} onChange={setTab} />

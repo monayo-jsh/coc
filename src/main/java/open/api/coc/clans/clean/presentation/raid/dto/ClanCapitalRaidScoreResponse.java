@@ -33,7 +33,7 @@ public record ClanCapitalRaidScoreResponse(
 ) {
 
     public Integer getClanOrder() {
-        return clan.order();
+        return clan == null ? null : clan.order();
     }
 
 }

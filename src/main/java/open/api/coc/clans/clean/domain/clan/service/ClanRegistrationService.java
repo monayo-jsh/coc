@@ -1,5 +1,6 @@
 package open.api.coc.clans.clean.domain.clan.service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,6 +42,8 @@ public class ClanRegistrationService {
 
     @Transactional(readOnly = true)
     public Map<String, Clan> findAllMapByIds(List<String> clanTags) {
+        if (clanTags.isEmpty()) return Collections.emptyMap();
+
         return findAllByIds(clanTags).stream()
                                      .collect(Collectors.toMap(Clan::getTag, clan -> clan));
     }

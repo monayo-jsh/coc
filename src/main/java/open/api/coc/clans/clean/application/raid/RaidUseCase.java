@@ -69,12 +69,12 @@ public class RaidUseCase {
         // 클랜 정보를 조회한다.
         Map<String, Clan> clanMap = clanService.findAllMapByIds(clanCapitalRaids.stream().map(ClanCapitalRaid::getClanTag).toList());
 
-        // 응답
+        // 응답 (등록하지 않은 클랜의 기록은 뒤로)
         return clanCapitalRaids.stream()
                                .flatMap(raid -> raid.getMembers()
                                                     .stream()
                                                     .map(member -> toClanCapitalRaidScoreResponse(member, raid, clanMap)))
-                               .sorted(Comparator.comparing(ClanCapitalRaidScoreResponse::getClanOrder)
+                               .sorted(Comparator.comparing(ClanCapitalRaidScoreResponse::getClanOrder, Comparator.nullsLast(Comparator.naturalOrder()))
                                                  .thenComparing(ClanCapitalRaidScoreResponse::id))
                                .toList();
     }

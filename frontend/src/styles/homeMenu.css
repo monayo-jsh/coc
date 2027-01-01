@@ -58,6 +58,16 @@
   }
 }
 
+/* 좁은 휴대폰에서도 인원수와 남은 시간이 한 줄에 들어가게 한다 */
+@media (max-width: 379px) {
+  .home .status {
+    gap: 6px;
+    padding-inline: 10px;
+
+    .kind { width: 38px; }
+  }
+}
+
 /* 공지 */
 .notices {
   position: relative;

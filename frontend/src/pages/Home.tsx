@@ -61,12 +61,13 @@ const Status = ({ kind, to, summary, state, isLive, isLoading, isMatching }: Sta
   </Link>
 );
 
-/** 예) 2일 5시간, 5시간, 30분 */
+/** 예) 2일 5시간, 5시간 12분, 30분. 하루 이상 남으면 분은 줄인다 */
 function formatRemain(time: number, now: dayjs.Dayjs) {
   const minutes = Math.max(1, dayjs(time).diff(now, 'minute'));
   if (minutes < 60) return `${minutes}분`;
   const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `${hours}시간` : `${Math.floor(hours / 24)}일 ${hours % 24}시간`;
+  if (hours >= 24) return `${Math.floor(hours / 24)}일 ${hours % 24}시간`;
+  return minutes % 60 ? `${hours}시간 ${minutes % 60}분` : `${hours}시간`;
 }
 
 /** 홈에 보여 주는 순서 */

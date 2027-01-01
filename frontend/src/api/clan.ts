@@ -1,5 +1,5 @@
 import { enc, get, http, submit } from './client';
-import type { Clan, ClanContent, CurrentWar, Player } from './types';
+import type { Clan, ClanContent, CurrentWar, IconUrls, Label, Player } from './types';
 
 /** 콘텐츠별 클랜: none(클랜전), parallel, league, capital, competition */
 export const fetchClans = (type?: string) => get<Clan[]>('/api/clans', { type });
@@ -18,6 +18,16 @@ export interface ClanMember {
   previousClanRank: number;
   donations: number;
   donationsReceived: number;
+}
+/** 게임에서 조회한 클랜 상세 (ClanDetailResponse) */
+export interface ClanDetail extends Omit<Clan, 'order' | 'clanContent'> {
+  level: number;
+  points: number;
+  description?: string;
+  joinType?: string;
+  badgeUrl?: IconUrls;
+  labels?: Label[];
+  members: ClanMember[];
 }
 export const fetchClanMembers = (clanTag: string) => get<ClanMember[]>(`/api/clans/${enc(clanTag)}/members/external`);
 
@@ -47,10 +57,16 @@ export const assignPlayersBulk = (type: AssignType, seasonDate: string, players:
 
 export const fetchCurrentWar = (clanTag: string) => get<CurrentWar>(`/clans/${enc(clanTag)}/current/war`);
 
-export interface WarLeagueGroup { state?: string; season?: string; clans?: { tag: string; name: string }[]; rounds?: { warTags: string[] }[] }
+export interface WarLeagueClan {
+  tag: string;
+  name: string;
+  badgeUrls?: IconUrls;
+  memberList?: { tag: string; name: string; townHallLevel: number }[];
+}
+export interface WarLeagueGroup { state?: string; season?: string; clans?: WarLeagueClan[]; rounds?: { warTags: string[] }[] }
 export const fetchWarLeagueGroup = <T = WarLeagueGroup>(clanTag: string) => get<T>(`/clans/${enc(clanTag)}/current/war/league`);
 export const fetchWarLeagueRound = (warTag: string, clanTag: string, season: string) =>
   get<CurrentWar>(`/clans/war/league/${enc(warTag)}`, { clanTag, season });
 
-export interface ClanGame { progressDate: string; completedPoint: number; records: { tag: string; name: string; point: number }[] }
+export interface ClanGame { progressDate: string; completedPoint: number; records: { tag: string; name: string; point: number; achievementDate?: string }[] }
 export const fetchLatestClanGame = () => get<ClanGame>('/api/clan/game/latest');

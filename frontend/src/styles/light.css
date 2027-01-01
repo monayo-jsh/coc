@@ -1,0 +1,10 @@
+/* 이전 밝은 디자인 화면의 바탕. GNB 가 화면 바탕을 검게 하고 본문을 화면 높이까지 늘리므로, 흰 바탕과 위쪽 정렬을 되살린다 */
+.page-body {
+  align-items: flex-start;
+  background-color: #fff;
+}
+
+.empty-message {
+  padding: 48px 0;
+  text-align: center;
+}

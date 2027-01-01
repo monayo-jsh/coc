@@ -1,0 +1,28 @@
+/* 공지 상세 화면 (noticeManager.css 와 함께 사용) */
+.page-body {
+  position: relative;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.back {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  color: var(--notice-font-color);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.back::before {
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 0 3px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg);
+}

@@ -295,19 +295,8 @@ button.refresh:hover svg {
   box-sizing: border-box;
 }
 
-.toggle-button-simple .tgl::-moz-selection,
-.toggle-button-simple .tgl:after::-moz-selection,
-.toggle-button-simple .tgl:before::-moz-selection,
-.toggle-button-simple .tgl *::-moz-selection,
-.toggle-button-simple .tgl *:after::-moz-selection,
-.toggle-button-simple .tgl *:before::-moz-selection,
-.toggle-button-simple .tgl + .tgl-btn::-moz-selection,
 .toggle-button-simple .tgl::selection,
-.toggle-button-simple .tgl:after::selection,
-.toggle-button-simple .tgl:before::selection,
 .toggle-button-simple .tgl *::selection,
-.toggle-button-simple .tgl *:after::selection,
-.toggle-button-simple .tgl *:before::selection,
 .toggle-button-simple .tgl + .tgl-btn::selection {
   background: none;
 }

@@ -108,7 +108,14 @@ export interface WarAttack {
   stars: number;
   order: number;
 }
-export interface WarMember { tag: string; name: string; townHallLevel: number; mapPosition: number; attacks?: WarAttack[] }
+export interface WarMember {
+  tag: string;
+  name: string;
+  townHallLevel: number;
+  mapPosition: number;
+  attacks?: WarAttack[];
+  bestOpponentAttack?: WarAttack;
+}
 export interface WarTeam {
   tag: string;
   name: string;

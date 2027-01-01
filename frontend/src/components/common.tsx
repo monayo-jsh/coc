@@ -40,16 +40,20 @@ export const Stars = ({ stars }: { stars: number }) => (
   </span>
 );
 
-/** 게임에서 조회하는 동안 자리를 잡아 두는 클랜 카드 */
-export const ClanLoadingCard = ({ name, leagueName }: { name: string; leagueName?: string }) => (
-  <article className="clan-loading panel" aria-busy>
+interface ClanStateCardProps { name: string; leagueName?: string; text: string; isSpinning?: boolean }
+/** 보여 줄 내용 대신 상태만 한 줄로 알리는 클랜 카드 */
+export const ClanStateCard = ({ name, leagueName, text, isSpinning }: ClanStateCardProps) => (
+  <article className="clan-state panel">
     <div className="identity">
       <h2 className="name">{name}</h2>
       {leagueName && <div className="meta">{convertLeagueName(leagueName)}</div>}
     </div>
-    <span className="loading-text">불러오는 중</span>
+    <span className={`state ${isSpinning ? 'loading-text' : ''}`}>{text}</span>
   </article>
 );
+
+/** 게임에서 조회하는 동안 자리를 잡아 두는 클랜 카드 */
+export const ClanLoadingCard = (props: Pick<ClanStateCardProps, 'name' | 'leagueName'>) => <ClanStateCard {...props} text="불러오는 중" isSpinning />;
 
 /** 누르거나 가리키면 설명을 보여 준다. 대상 요소에 ref 로 연결한다 */
 export function useTooltip<T extends Element>(content?: string) {

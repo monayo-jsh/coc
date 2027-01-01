@@ -33,12 +33,13 @@ test('컨텐츠를 누르면 리그전 기간에는 리그전을, 아니면 클�
     ({ warId: startsIn, type, clanName: '아카데미', teamSize: 15, startTime: now + startsIn * HOUR, endTime: now + (startsIn + 24) * HOUR });
   const content = page.getByRole('navigation', { name: '주 메뉴' }).locator('.gnb-item', { hasText: '컨텐츠' });
 
-  for (const [wars, url] of [
+  for (const [wars, url, matching = []] of [
     [[war('NONE', -3), war('LEAGUE', -12)], '/clan/league/new'],
     [[war('LEAGUE', 12)], '/clan/league/new'], // 첫 라운드 준비 중
     [[war('NONE', -3), war('LEAGUE', -30)], '/clan/war?type=none'], // 끝난 리그전
+    [[war('NONE', -3)], '/clan/league/new', [{ tag: '#A', name: '아카데미' }]], // 상대 검색 중
   ] as const) {
-    await mockApi(page, { ...home, 'GET /api/clans': [], 'GET /api/leagues': [], 'GET /api/clan/war/period': wars });
+    await mockApi(page, { ...home, 'GET /api/clans': [], 'GET /api/leagues': [], 'GET /api/clan/war/period': wars, 'GET /api/clan/war/league/matching': matching });
     await page.goto('/');
     await expect(content).toHaveAttribute('href', url);
     await content.click();

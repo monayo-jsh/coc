@@ -35,6 +35,20 @@ test.describe('홈', () => {
     await expect(page).toHaveURL('/clan/league/new');
   });
 
+  test('리그전 상대를 검색 중인 클랜을 먼저 보여 준다', async ({ page }) => {
+    const matching = { 'GET /api/clan/war/league/matching': [{ tag: '#A', name: '아카데미' }, { tag: '#C', name: '아카데미 3.0' }] };
+    await mockApi(page, { ...open([war(3, 'PARALLEL', 'Academe', 35, 4)]), ...matching });
+    await page.goto('/');
+    const rows = page.locator('.status');
+    await expect(rows).toHaveText([/^습격전/, '리그전아카데미상대 검색 중', '리그전아카데미 3.0상대 검색 중', '병행Academe 35 vs 354시간 후 시작']);
+    await rows.nth(1).click();
+    await expect(page).toHaveURL('/clan/league/new');
+
+    await mockApi(page, { ...open([]), ...matching });
+    await page.goto('/');
+    await expect(rows).toHaveText([/^습격전/, '리그전아카데미상대 검색 중', '리그전아카데미 3.0상대 검색 중']);
+  });
+
   test('전쟁이 없으면 없다고 알린다', async ({ page }) => {
     await mockApi(page, open([war(1, 'NONE', '끝난 클랜', 10, -30)]));
     await page.goto('/');

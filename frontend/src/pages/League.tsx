@@ -2,8 +2,8 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { fetchClans, fetchWarLeagueGroup, fetchWarLeagueRound } from '../api/clan';
 import { fetchLeagues } from '../api/player';
-import { ClanLoadingCard, Empty, ErrorMessage, Loading, Segment } from '../components/common';
-import { IdleClans, MissingAttacks } from '../components/WarCard';
+import { ClanLoadingCard, ClanStateCard, Empty, ErrorMessage, Loading, Segment } from '../components/common';
+import { MissingAttacks } from '../components/WarCard';
 import { Page, PageHeader } from '../layout/Page';
 import { getMissingMembers } from '../lib/war';
 import { rankClans, sortByRecord, summarizeMembers, type Round } from '../lib/warLeague';
@@ -16,7 +16,8 @@ import warLeagueCss from '../styles/warLeague.css?inline';
 import { LeagueCard, MemberRecords, type ClanLeague } from './LeagueCard';
 
 const FAILED = '정보를 불러오지 못함';
-const EMPTY_REASONS: Record<string, string> = { groupNotFound: '이번 달 리그전 미참가', notInWar: '상대 클랜 검색 중' };
+const MATCHING = '상대 클랜 검색 중';
+const EMPTY_REASONS: Record<string, string> = { groupNotFound: '이번 달 리그전 미참가', notInWar: MATCHING };
 
 async function fetchRoundWars(warTags: string[], clanTag: string, season: string) {
   try {
@@ -82,24 +83,21 @@ export default function League() {
   const items = clans.map((clan, index) => ({ clan, query: results[index] }));
   const active = items.flatMap(({ clan, query: { data } }) => (data && 'mine' in data ? [{ clan, league: data }] : []));
   const pendingClans = items.filter(({ query }) => query.isPending);
-  const idleClans = items.flatMap(({ clan: { tag, name }, query: { data, isError } }) => {
-    if (isError) return [{ tag, name, reason: FAILED }];
-    return data && 'reason' in data ? [{ tag, name, reason: data.reason }] : [];
-  });
-  const isFailed = idleClans.some(({ reason }) => reason === FAILED) || active.some(({ league }) => league.isIncomplete);
+  const isFailed = items.some(({ query: { data, isError } }) => isError || (data && 'reason' in data && data.reason === FAILED)) || active.some(({ league }) => league.isIncomplete);
   const failedNotice = isFailed && <p className="data-notice" role="alert">일부 전쟁을 불러오지 못해 빠진 기록이 있을 수 있습니다</p>;
 
   const renderProgress = () => {
     if (error) return <ErrorMessage error={error} />;
     if (isPending) return <Loading />;
     if (!clans.length) return <Empty>등록된 클랜이 없습니다</Empty>;
-    return (
-      <>
-        {active.map(({ clan, league }) => <LeagueCard key={clan.tag} clan={clan} league={league} />)}
-        {pendingClans.map(({ clan }) => <ClanLoadingCard key={clan.tag} name={clan.name} leagueName={clan.warLeague?.name} />)}
-        {!!idleClans.length && <IdleClans clans={idleClans} />}
-      </>
-    );
+    // 조회가 끝나는 대로 같은 자리에서 내용만 바꿔 카드 순서가 바뀌지 않게 한다
+    return items.map(({ clan, query: { data, isPending: isClanPending } }) => {
+      const { tag, name, warLeague } = clan;
+      if (isClanPending) return <ClanLoadingCard key={tag} name={name} leagueName={warLeague?.name} />;
+      if (data && 'mine' in data) return <LeagueCard key={tag} clan={clan} league={data} />;
+      const reason = data?.reason ?? FAILED;
+      return <ClanStateCard key={tag} name={name} leagueName={warLeague?.name} text={reason} isSpinning={reason === MATCHING} />;
+    });
   };
 
   // 나머지 탭은 모든 클랜을 합쳐 보여주므로 다 받은 뒤 그린다

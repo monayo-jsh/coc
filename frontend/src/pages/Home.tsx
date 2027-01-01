@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { fetchPostingNotices } from '../api/notice';
 import type { ClanWar, Notice, WarType } from '../api/types';
 import { Page } from '../layout/Page';
-import { useCurrentWars } from '../lib/currentWars';
+import { useCurrentWars, useLeagueMatchingClans } from '../lib/currentWars';
 import { dayjs, formatDayHourMinuteSecond } from '../lib/format';
 import { getRaidStatus } from '../lib/raidSeason';
 import { convertNoticeName } from '../lib/names';
@@ -52,12 +52,12 @@ function Notices({ notices }: { notices: Notice[] }) {
   );
 }
 
-interface StatusProps { kind: string; to: string; summary: string; state?: string; isLive?: boolean; isLoading?: boolean }
-const Status = ({ kind, to, summary, state, isLive, isLoading }: StatusProps) => (
+interface StatusProps { kind: string; to: string; summary: string; state?: string; isLive?: boolean; isLoading?: boolean; isMatching?: boolean }
+const Status = ({ kind, to, summary, state, isLive, isLoading, isMatching }: StatusProps) => (
   <Link className="status" to={to}>
     <span className="kind">{kind}</span>
     <span className={`summary ${isLoading ? 'loading-text' : ''}`}>{summary}</span>
-    <span className={`state ${isLive ? 'live' : ''}`}>{state}</span>
+    <span className={`state ${isLive ? 'live' : ''} ${isMatching ? 'loading-text' : ''}`}>{state}</span>
   </Link>
 );
 
@@ -84,23 +84,27 @@ function getActiveWars(wars: ClanWar[], now: dayjs.Dayjs) {
   return active.filter((war, i) => active.findIndex(({ type, clanName }) => type === war.type && clanName === war.clanName) === i);
 }
 
-/** 수집된 클랜전·병행클랜전·리그전을 클랜마다 한 줄씩 보여 준다 */
+/** 상대를 검색 중인 리그전과 수집된 전쟁을 클랜마다 한 줄씩 보여 준다 */
 function WarStatus({ now }: { now: dayjs.Dayjs }) {
   const { data, isPending } = useCurrentWars();
+  const { data: matchingClans = [] } = useLeagueMatchingClans();
 
   if (isPending) return <Status {...WAR_KINDS.NONE} summary="불러오는 중" isLoading />;
-  if (!data) return <Status {...WAR_KINDS.NONE} summary="불러오지 못했습니다" />;
+
+  const matchings = matchingClans.map(({ tag, name }) => <Status key={tag} {...WAR_KINDS.LEAGUE} summary={name} state="상대 검색 중" isMatching />);
+  if (!data) return [...matchings, <Status key="failed" {...WAR_KINDS.NONE} summary="불러오지 못했습니다" />];
 
   const wars = getActiveWars(data, now);
-  if (!wars.length) return <Status {...WAR_KINDS.NONE} summary="진행 중인 전쟁 없음" />;
+  if (!wars.length && !matchings.length) return <Status {...WAR_KINDS.NONE} summary="진행 중인 전쟁 없음" />;
 
-  return wars.map(({ warId, type, clanName, teamSize, startTime, endTime }) => {
+  const rows = wars.map(({ warId, type, clanName, teamSize, startTime, endTime }) => {
     const isStarted = !now.isBefore(startTime);
     return (
       <Status key={warId} {...WAR_KINDS[type]} summary={`${clanName} ${teamSize} vs ${teamSize}`} isLive={isStarted}
               state={isStarted ? `${formatRemain(endTime, now)} 남음` : `${formatRemain(startTime, now)} 후 시작`} />
     );
   });
+  return [...matchings, ...rows];
 }
 
 function RaidStatus({ now }: { now: dayjs.Dayjs }) {

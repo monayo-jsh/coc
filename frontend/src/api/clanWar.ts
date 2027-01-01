@@ -4,6 +4,8 @@ import type { ClanWar, ClanWarDetail, ClanWarParticipant, WarType, Yn } from './
 const BASE = '/api/clan/war';
 
 export const fetchClanWars = (startDate: number, endDate: number) => get<ClanWar[]>(`${BASE}/period`, { startDate, endDate });
+/** 리그전 상대를 검색 중인 클랜. 대진이 정해지기 전이라 전쟁 목록에는 없다 */
+export const fetchLeagueMatchingClans = () => get<{ tag: string; name: string }[]>(`${BASE}/league/matching`);
 export const fetchClanWarDetail = (warId: number | string) => get<ClanWarDetail>(`${BASE}/${warId}`);
 export const fetchClanWarParticipants = (clanTag: string, startTime: number, necessaryAttackYn?: Yn) =>
   get<ClanWarParticipant[]>(`${BASE}/participants`, { clanTag, startTime, necessaryAttackYn });

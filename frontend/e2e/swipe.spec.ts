@@ -74,3 +74,27 @@ test('명예의전당을 좌우로 밀면 탭을 옮기고 위에서부터 보�
   await swipeRight(page);
   await expect(tabs.getByLabel('개인')).toBeChecked();
 });
+
+test('클랜 화면을 좌우로 밀면 컨텐츠별로 거른다', async ({ page }) => {
+  const clans = [['#A', '아카데미', 'Y', 'Y'], ['#C', '아카데미 3.0', 'N', 'Y']].map(([tag, name, clanCapitalYn, clanWarLeagueYn], order) =>
+    ({ tag, name, order, clanContent: { clanCapitalYn, clanWarLeagueYn, clanWarYn: 'N', clanWarParallelYn: 'N' } }));
+  const detail = { level: 1, points: 0, members: [] };
+  await mockApi(page, {
+    'GET /api/clans': clans, 'GET /api/leagues': [], 'GET /api/players/tags': [],
+    'GET /api/clans/#A/external': { ...detail, tag: '#A', name: '아카데미' }, 'GET /api/clans/#C/external': { ...detail, tag: '#C', name: '아카데미 3.0' },
+  });
+  await page.goto('/clan');
+  const names = page.locator('.clan-card .name');
+  const filter = page.locator('.content-filter');
+  await expect(names).toHaveText(['아카데미', '아카데미 3.0']);
+  await swipeRight(page);
+  await expect(filter.getByLabel('전체')).toBeChecked();
+  await swipeLeft(page);
+  await expect(filter.getByLabel('습격전')).toBeChecked();
+  await expect(names).toHaveText(['아카데미']);
+  await swipeLeft(page);
+  await expect(filter.getByLabel('리그전')).toBeChecked();
+  await expect(names).toHaveText(['아카데미', '아카데미 3.0']);
+  await swipeRight(page);
+  await expect(filter.getByLabel('습격전')).toBeChecked();
+});

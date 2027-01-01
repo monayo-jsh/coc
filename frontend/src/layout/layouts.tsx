@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { AUTH_KEY, logout, useAuth } from '../api/auth';
 import { getErrorMessage } from '../api/client';
-import { isLeagueActive, useCurrentWars } from '../lib/currentWars';
+import { useIsLeagueActive } from '../lib/currentWars';
 import { useSwipe } from '../lib/swipe';
 import { Gnb } from './Gnb';
 import { ADMIN_MENUS, findActiveMenu, getPublicMenus } from './menus';
@@ -10,8 +10,7 @@ import { ADMIN_MENUS, findActiveMenu, getPublicMenus } from './menus';
 export function PublicLayout() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { data: wars = [] } = useCurrentWars();
-  const menus = getPublicMenus(isLeagueActive(wars, Date.now()));
+  const menus = getPublicMenus(useIsLeagueActive());
   const { menu, child } = findActiveMenu(menus, pathname, search);
   const swipe = useSwipe(menu?.children ?? [], child, ({ to }) => void navigate(to));
   return (

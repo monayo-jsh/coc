@@ -26,6 +26,7 @@ import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberMissingAt
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberRecordResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipantResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarResponse;
+import open.api.coc.clans.clean.presentation.clan.dto.war.LeagueMatchingClanResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -59,6 +60,16 @@ public class ClanWarController {
         ClanWarQuery query = clanWarUseCaseMapper.toClanWarQuery(startDate, endDate);
         return ResponseEntity.status(HttpStatus.OK)
                              .body(clanWarUseCase.getClanWarsFromServer(query));
+    }
+
+    @Operation(
+        summary = "리그전 상대 클랜을 검색 중인 클랜 목록을 조회한다. version: 1.00, Last Update: 27.01.01",
+        description = "이 API는 리그전을 노출하는 클랜 중 마지막 수집 때 상대 클랜을 검색 중이던 클랜을 제공합니다."
+    )
+    @GetMapping("/league/matching")
+    public ResponseEntity<List<LeagueMatchingClanResponse>> getLeagueMatchingClans() {
+        return ResponseEntity.ok()
+                             .body(clanWarUseCase.getLeagueMatchingClans());
     }
 
     @Operation(

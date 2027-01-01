@@ -11,20 +11,24 @@ import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMissingAttackPla
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarMissingAttackQuery;
 import open.api.coc.clans.clean.application.clan.dto.war.ClanWarQuery;
 import open.api.coc.clans.clean.application.clan.mapper.ClanWarUseCaseMapper;
+import open.api.coc.clans.clean.domain.clan.model.ClanContentType;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarDTO;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarParticipantDTO;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarParticipantMissingAttackDTO;
 import open.api.coc.clans.clean.domain.clan.model.ClanWarParticipantRecordDTO;
 import open.api.coc.clans.clean.domain.clan.model.query.ClanWarMemberRecordSearchCriteria;
 import open.api.coc.clans.clean.domain.clan.model.query.ClanWarMissingAttackSearchCriteria;
+import open.api.coc.clans.clean.domain.clan.service.ClanQueryService;
 import open.api.coc.clans.clean.domain.clan.service.ClanWarParticipantService;
 import open.api.coc.clans.clean.domain.clan.service.ClanWarRecordService;
 import open.api.coc.clans.clean.domain.clan.service.ClanWarService;
+import open.api.coc.clans.clean.domain.clan.service.LeagueMatchingStatus;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarDetailResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberMissingAttackResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarMemberRecordResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarParticipantResponse;
 import open.api.coc.clans.clean.presentation.clan.dto.war.ClanWarResponse;
+import open.api.coc.clans.clean.presentation.clan.dto.war.LeagueMatchingClanResponse;
 import open.api.coc.clans.database.entity.clan.ClanWarEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +42,19 @@ public class ClanWarUseCase {
     private final ClanWarRecordService recordService;
 
     private final ClanWarUseCaseMapper clanWarUseCaseMapper;
+
+    private final ClanQueryService clanQueryService;
+    private final LeagueMatchingStatus leagueMatchingStatus;
+
+    /** 리그전을 노출하는 클랜 중 상대 클랜을 검색 중인 클랜 */
+    @Transactional(readOnly = true)
+    public List<LeagueMatchingClanResponse> getLeagueMatchingClans() {
+        return clanQueryService.findAllActiveContentByClanContentType(ClanContentType.CLAN_WAR_LEAGUE)
+                               .stream()
+                               .filter(clan -> leagueMatchingStatus.isMatching(clan.getTag()))
+                               .map(clan -> new LeagueMatchingClanResponse(clan.getTag(), clan.getName()))
+                               .toList();
+    }
 
     @Transactional(readOnly = true)
     public List<ClanWarResponse> getClanWarsFromServer(ClanWarQuery query) {

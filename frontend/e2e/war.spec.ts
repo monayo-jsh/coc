@@ -41,7 +41,7 @@ test.describe('클랜전', () => {
     const card = page.locator('.war-card[data-tag="#BBB"]');
     await card.getByRole('button', { name: '세부 정보' }).click();
     await card.getByText('적 팀', { exact: true }).click();
-    await expect(page.locator('.clan-loading')).toHaveCount(1);
+    await expect(page.locator('.clan-state', { hasText: '불러오는 중' })).toHaveCount(1);
     release();
     await expect(page.locator('.war-card')).toHaveCount(2);
     await expect(page.locator('.war-card').first()).toHaveAttribute('data-tag', '#AAA'); // 전쟁 중인 클랜이 앞으로 온다
@@ -123,7 +123,7 @@ test.describe('리그전', () => {
     await card.getByRole('button', { name: '조 순위' }).click();
     await expect(card.locator('.rank-row')).toHaveCount(4);
     await expect(card.locator('.rank-row.mine .name')).toHaveText('아카데미');
-    await expect(page.locator('.idle-clan').first()).toContainText('이번 달 리그전 미참가');
+    await expect(page.locator('.clan-state').first()).toContainText('이번 달 리그전 미참가');
     expect(calls.find(({ path }) => path === '/clans/war/league/#W0-0')?.search).toBe('?clanTag=#AAA&season=2027-01');
     expect(calls.some(({ path }) => path.includes('#0'))).toBe(false);
   });
@@ -148,11 +148,32 @@ test.describe('리그전', () => {
     await expect(page.locator('.member-records .war-member').first()).toContainText('아카데미 · 공격 3/3');
   });
 
+  test('높은 리그부터 자리를 잡고, 조회가 끝나도 순서가 바뀌지 않는다', async ({ page }) => {
+    await mockApi(page, { ...handlers, 'GET /clans/#BBB/current/war/league': { state: 'notInWar', season: '2027-01', clans: [], rounds: [] } });
+    let release = () => {};
+    const isReleased = new Promise<void>((resolve) => { release = resolve; });
+    await page.route((url) => decodeURIComponent(url.pathname) === '/clans/#AAA/current/war/league', async (route) => {
+      await isReleased;
+      await route.fallback();
+    });
+    await page.goto('/clan/league/new');
+    const names = page.locator(':is(.league-card, .clan-state) h2');
+    const order = [/두 번째 클랜$/, '아카데미', '세번째']; // 챔피언, 크리스탈, 언랭크
+    const matching = page.locator('.clan-state', { hasText: '상대 클랜 검색 중' });
+    await expect(matching.locator('.loading-text')).toBeVisible();
+    await expect(matching.locator('.loading-text')).toBeInViewport({ ratio: 1 }); // 이름이 길어도 가려지지 않는다
+    await expect(names).toHaveText(order);
+    release();
+    await expect(page.locator('.league-card')).toBeVisible();
+    await expect(page.locator('.clan-state', { hasText: '불러오는 중' })).toHaveCount(0);
+    await expect(names).toHaveText(order);
+  });
+
   test('한 클랜씩 조회하고, 실패한 전쟁이 있으면 알린다', async ({ page }) => {
     const calls = await mockApi(page, { ...without('GET /clans/war/league/#W1-1'), 'GET /clans/#BBB/current/war/league': leagueGroup });
     await page.goto('/clan/league/new');
     await expect(page.locator('.league-card .notice')).toContainText('순위가 실제와 다를 수 있습니다');
-    await expect(page.locator('.clan-loading')).toHaveCount(0);
+    await expect(page.locator('.clan-state', { hasText: '불러오는 중' })).toHaveCount(0);
     const paths = calls.map(({ path }) => path);
     // 챔피언 리그인 #BBB 가 먼저이고, #BBB 의 마지막 라운드 뒤에 #AAA 를 조회한다
     expect(paths.lastIndexOf('/clans/#BBB/current/war/league')).toBeLessThan(paths.indexOf('/clans/#AAA/current/war/league'));

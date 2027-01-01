@@ -32,6 +32,7 @@ import open.api.coc.clans.database.repository.clan.ClanLeagueAssignedPlayerRepos
 import open.api.coc.clans.database.repository.clan.ClanLeagueWarRepository;
 import open.api.coc.clans.database.repository.clan.ClanRepository;
 import open.api.coc.clans.database.repository.player.PlayerRepository;
+import open.api.coc.clans.clean.domain.clan.service.LeagueMatchingStatus;
 import open.api.coc.clans.domain.clans.ClanAssignedMemberListResponse;
 import open.api.coc.clans.domain.clans.ClanAssignedPlayer;
 import open.api.coc.clans.domain.clans.ClanAssignedPlayerBulk;
@@ -58,6 +59,7 @@ public class ClansService {
 
     private final ClanApiService clanApiService;
     private final ClanWarService clanWarService;
+    private final LeagueMatchingStatus leagueMatchingStatus;
 
     private final ClanRepository clanRepository;
     private final ClanContentRepository clanContentRepository;
@@ -375,6 +377,7 @@ public class ClansService {
         if (ObjectUtils.isEmpty(clanCurrentWarLeagueGroup) || clanCurrentWarLeagueGroup.isWarNotEnded()) {
             //파일이 없거나 전쟁이 끝나지 않으면 연동 및 파일 생성 & 갱신
             clanCurrentWarLeagueGroup = findLatestWarLeagueGroup(clanTag, season);
+            leagueMatchingStatus.update(clanTag, clanCurrentWarLeagueGroup.isNotInWar());
 
             if (clanCurrentWarLeagueGroup.isGroupNotFound()) {
                 // 이후 참가할 수 있으므로 파일로 남기지 않는다

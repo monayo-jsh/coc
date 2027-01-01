@@ -8,6 +8,7 @@ import { Empty, ErrorMessage, Loading, Segment } from '../components/common';
 import { Page, PageHeader } from '../layout/Page';
 import { copyClipboard, openClanProfile } from '../lib/browser';
 import { convertJoinTypeName, convertLeagueName, convertRoleName } from '../lib/names';
+import { useSwipe } from '../lib/swipe';
 import clanCardCss from '../styles/clan/clanCard.css?inline';
 import commonCss from '../styles/common.css?inline';
 import themeCss from '../styles/theme.css?inline';
@@ -17,6 +18,8 @@ import warLeagueCss from '../styles/warLeague.css?inline';
 const MAX_MEMBERS = 50;
 const CONTENTS = [['clanCapitalYn', '습격전'], ['clanWarLeagueYn', '리그전'], ['clanWarYn', '클랜전'], ['clanWarParallelYn', '병행클랜전']] as const;
 type Filter = '' | (typeof CONTENTS)[number][0];
+const FILTERS: (readonly [Filter, string])[] = [['', '전체'], ['clanCapitalYn', '습격전'], ['clanWarLeagueYn', '리그전'], ['clanWarYn', '클랜전'], ['clanWarParallelYn', '병행']];
+const FILTER_VALUES = FILTERS.map(([value]) => value);
 
 interface LeagueItemProps { label: string; league?: { name: string }; image: ReactNode; point?: string }
 const LeagueItem = ({ label, league, image, point }: LeagueItemProps) => (
@@ -152,6 +155,10 @@ function ClanCard({ clan, detail, leagues, registeredTags }: ClanCardProps) {
 
 export default function Clan() {
   const [filter, setFilter] = useState<Filter>('');
+  const swipe = useSwipe(FILTER_VALUES, filter, (next) => {
+    setFilter(next);
+    window.scrollTo(0, 0); // 목록 아래에서 밀어도 바뀐 탭과 첫 클랜부터 보이게 한다
+  });
   const leagues = useQuery({ queryKey: ['leagues'], queryFn: fetchLeagues });
   const playerTags = useQuery({ queryKey: ['players', 'tags'], queryFn: fetchPlayerTags });
   const { data: clans = [], isPending, error } = useQuery({ queryKey: ['clans', 'all'], queryFn: () => fetchClans() });
@@ -173,11 +180,10 @@ export default function Clan() {
   };
 
   return (
-    <Page title="클랜 목록" styles={[commonCss, townhallCss, warLeagueCss, themeCss, clanCardCss]}>
+    <Page title="클랜 목록" styles={[commonCss, townhallCss, warLeagueCss, themeCss, clanCardCss]} swipe={swipe}>
       <div className="page">
         <PageHeader title="클랜 목록" isTitleHidden />
-        <Segment<Filter> className="content-filter" value={filter} onChange={setFilter}
-                         options={[['', '전체'], ['clanCapitalYn', '습격전'], ['clanWarLeagueYn', '리그전'], ['clanWarYn', '클랜전'], ['clanWarParallelYn', '병행']]} />
+        <Segment<Filter> className="content-filter" value={filter} options={FILTERS} onChange={setFilter} />
         {leagues.isError && <p className="data-notice" role="alert">리그 아이콘을 불러오지 못했습니다</p>}
         <div className="clan-list">{renderClans()}</div>
       </div>

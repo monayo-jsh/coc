@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { BATTLE_LOGS, createGroup, createPlayer, HISTORIES, LEAGUES, PLAYERS, withDetail } from './member.data';
-import { expect, mockApi, test, type Handlers } from './mock';
+import { expect, mockApi, test, type Handlers, waitForFonts } from './mock';
 
 const MEMBERS: Handlers = { 'GET /api/players': PLAYERS, 'GET /api/leagues': LEAGUES, 'GET /api/players/#AAA': withDetail(PLAYERS[0]) };
 const RECORD: Handlers = {
@@ -224,6 +224,8 @@ test('갱신 주기 안내는 버튼 아래에 열리고, 스크롤하면 닫힌
   await mockApi(page, { ...MEMBERS, 'GET /api/players': Array.from({ length: 20 }, (_, i) => createPlayer(`#P${i}`, `가람${i}`)) });
   await page.goto('/clan/member');
   const button = page.getByRole('button', { name: '갱신 주기 안내' });
+  await expect(button).toBeVisible();
+  await waitForFonts(page);
   await button.click();
   const info = page.locator('.data-info');
   await expect(info).toBeVisible();

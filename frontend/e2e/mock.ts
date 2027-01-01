@@ -28,6 +28,9 @@ export async function mockApi(page: Page, handlers: Handlers, { authenticated = 
   return calls;
 }
 
+/** 웹폰트가 늦게 도착하면 글자 높이가 달라져 요소가 1~4px 움직인다. 내용이 보인 뒤, 위치를 재기 전에 부른다 */
+export const waitForFonts = (page: Page) => page.evaluate(async () => { await document.fonts.ready; });
+
 /** 화면 오류(예외)가 나면 실패하는 test */
 export const test = base.extend({
   page: async ({ page }, use) => {

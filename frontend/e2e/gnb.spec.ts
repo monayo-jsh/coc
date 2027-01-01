@@ -1,4 +1,4 @@
-import { expect, mockApi, test } from './mock';
+import { expect, mockApi, test, waitForFonts } from './mock';
 
 const home = { 'GET /api/notices/posting': [], 'GET /api/clan/war/period': [] };
 
@@ -19,6 +19,8 @@ test('컨텐츠 탭은 홈과 같은 순서로 같은 너비이고, 스크롤해
   const widths = await tabs.getByRole('link').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().width));
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
 
+  await expect(page.getByRole('alert')).toBeVisible(); // 조회가 끝나 본문 높이가 더 바뀌지 않는다
+  await waitForFonts(page);
   const top = (await tabs.boundingBox())?.y;
   await page.evaluate(() => { document.querySelector<HTMLElement>('.page-body')!.style.minHeight = '3000px'; window.scrollTo(0, 1000); });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1000);

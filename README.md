@@ -202,3 +202,12 @@ COC_API_KEY=... DB_USERNAME=... DB_PASSWORD=... ADMIN_ID=... ADMIN_PASSWORD=... 
 	> . 이름 및 태그 조회 가능
 
 	![img_24.png](sample/img_24.png)
+
+# 파일 공유
+
+배포 없이 `https://coc.monayo.app/files/<파일명>` 으로 파일을 공개한다. 누구나 볼 수 있으므로 개인정보는 올리지 않는다.
+
+```bash
+docker exec coc-coc-app-1 mkdir -p /data/public
+docker cp <파일> coc-coc-app-1:/data/public/
+```

@@ -1,0 +1,156 @@
+/* 화면별 CSS 와 섞이지 않도록 gnb- 로 시작하는 이름만 쓰고, 값은 변수 대신 직접 적는다 */
+:root {
+  --gnb-top: 0px;
+  --gnb-bottom: 56px;
+}
+
+html {
+  background-color: #000;
+}
+
+body { margin: 0; }
+
+/* 내용이 짧아도 화면을 채우고, 메뉴 높이 때문에 스크롤이 생기지 않게 한다 */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.gnb-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.page-body { box-sizing: border-box; width: 100%; }
+.gnb-main > .page-body.page-body { flex: 1; min-height: 0; }
+
+.gnb {
+  position: fixed;
+  z-index: 100;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid #2e2e2e;
+  background-color: #000;
+  font-family: 'Poppins', sans-serif;
+}
+
+.gnb-inner { display: flex; height: 56px; }
+.gnb-group { position: relative; flex: 1; min-width: 0; }
+.gnb-dropdown { display: none; }
+
+.gnb-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  color: #a6a6a6;
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gnb-item i { font-size: 18px; }
+.gnb-item.active { color: #fff; font-weight: 600; }
+
+.gnb-logout { display: none; }
+
+.gnb a:focus-visible,
+.gnb button:focus-visible,
+.gnb-sub a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+/* 보조 탭 */
+.gnb-sub {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 12px;
+  overflow-x: auto;
+  background-color: #000;
+  font-family: 'Poppins', sans-serif;
+  scrollbar-width: none;
+}
+
+.gnb-sub a {
+  flex: none;
+  padding: 12px;
+  border-bottom: 2px solid transparent;
+  color: #a6a6a6;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.gnb-sub a.active { border-color: #fff; color: #fff; font-weight: 600; }
+
+/* 본문이 하단 탭에 가려지지 않게 한다 */
+.gnb-main { padding-bottom: calc(var(--gnb-bottom) + env(safe-area-inset-bottom)); }
+
+@media (min-width: 768px) {
+  :root {
+    --gnb-top: 56px;
+    --gnb-bottom: 0px;
+  }
+
+  /* 화면을 옮길 때 스크롤바 때문에 메뉴가 좌우로 움직이지 않게 한다 */
+  html { scrollbar-gutter: stable; }
+
+  .gnb {
+    position: sticky;
+    top: 0;
+    bottom: auto;
+    padding-bottom: 0;
+    border-top: 0;
+    border-bottom: 1px solid #2e2e2e;
+  }
+
+  .gnb-inner { max-width: 1080px; margin: 0 auto; padding: 0 12px; }
+  .gnb-group { flex: none; }
+  .gnb-item { flex-direction: row; gap: 8px; padding: 0 16px; font-size: 14px; }
+  .gnb-item i { font-size: 14px; }
+
+  .gnb-logout {
+    display: block;
+    margin-left: auto;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: #a6a6a6;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .gnb-group:hover > .gnb-dropdown,
+  .gnb-group:focus-within > .gnb-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 160px;
+    padding: 6px;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    background-color: #1f1f1f;
+  }
+
+  .gnb-dropdown a {
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #a6a6a6;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .gnb-dropdown a:hover { background-color: #2e2e2e; }
+  .gnb-item:hover, .gnb-dropdown a:hover, .gnb-sub a:hover, .gnb-logout:hover { color: #fff; }
+}

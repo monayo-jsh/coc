@@ -9,7 +9,7 @@ SERVICE=coc-app
 PROJECT=coc
 WAIT_SECONDS=${WAIT_SECONDS:-180}
 CACHE_MAX_AGE=168h # 7일
-SOURCES=(src gradle gradlew build.gradle settings.gradle Dockerfile .dockerignore compose.yaml)
+SOURCES=(src frontend gradle gradlew build.gradle settings.gradle Dockerfile .dockerignore compose.yaml)
 
 fail() { echo "배포 실패: $*" >&2; exit 1; }
 

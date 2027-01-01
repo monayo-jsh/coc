@@ -60,3 +60,24 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// React 화면(frontend)을 빌드해 static/app 으로 함께 묶는다. Docker 는 따로 빌드하므로 -PskipFrontend 로 건너뛴다
+tasks.register('frontendInstall', Exec) {
+	workingDir 'frontend'
+	commandLine 'npm', 'ci', '--no-audit', '--no-fund'
+	inputs.files('frontend/package.json', 'frontend/package-lock.json')
+	outputs.file('frontend/node_modules/.package-lock.json')
+}
+
+tasks.register('frontendBuild', Exec) {
+	dependsOn 'frontendInstall'
+	workingDir 'frontend'
+	commandLine 'npm', 'run', 'build'
+	inputs.files(fileTree('frontend') { exclude 'node_modules', 'dist', 'test-results', 'playwright-report' })
+	outputs.dir('frontend/dist')
+}
+
+tasks.named('processResources') {
+	if (!project.hasProperty('skipFrontend')) dependsOn 'frontendBuild'
+	from('frontend/dist') { into 'static/app' }
+}

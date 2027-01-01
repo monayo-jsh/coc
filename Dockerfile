@@ -1,10 +1,19 @@
+FROM node:24-alpine AS frontend
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY src/main/resources/static/images /src/src/main/resources/static/images
+COPY frontend ./
+RUN npm run build
+
 FROM amazoncorretto:17-alpine AS build
 WORKDIR /src
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
 RUN ./gradlew dependencies --no-daemon -q > /dev/null
 COPY src src
-RUN ./gradlew bootJar --no-daemon -q
+COPY --from=frontend /src/frontend/dist frontend/dist
+RUN ./gradlew bootJar --no-daemon -q -PskipFrontend
 
 FROM amazoncorretto:17-alpine
 RUN apk add --no-cache tzdata && adduser -D -u 10001 coc && install -d -o coc /data

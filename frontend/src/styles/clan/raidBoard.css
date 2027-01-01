@@ -1,0 +1,156 @@
+/* 습격전 현황 (theme.css 와 함께 사용) */
+.raid-page {
+  max-width: 640px;
+
+  .tabs {
+    margin-bottom: 12px;
+  }
+
+  .identity {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .meta {
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+}
+
+.season {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+
+  b { color: var(--text-sub); }
+  .live { color: var(--positive); }
+}
+
+.season[hidden] {
+  display: none;
+}
+
+.raid-card {
+  margin-bottom: 16px;
+  overflow: hidden;
+
+  .notice {
+    padding: 0 14px 14px;
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+}
+
+.raid-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+
+  .league-image {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+  }
+
+  .name {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .points {
+    flex: none;
+    color: var(--gold);
+    font-size: 20px;
+  }
+}
+
+.raid-card .stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px 14px;
+
+  .stat b {
+    display: block;
+    font-size: 14px;
+  }
+
+  .stat span {
+    color: var(--text-sub);
+    font-size: 12px;
+  }
+}
+
+.raid-actions {
+  display: flex;
+
+  .ghost-button + .ghost-button {
+    border-left: 1px solid var(--line);
+  }
+
+  .ghost-button[aria-expanded=true] {
+    background-color: var(--surface-raised);
+    color: var(--text);
+  }
+}
+
+.raid-panel {
+  border-top: 1px solid var(--line);
+}
+
+.raid-records {
+  padding: 12px;
+}
+
+.raid-record {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+
+  .no {
+    flex: none;
+    width: 22px;
+    color: var(--text-sub);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .name {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .loot {
+    flex: none;
+    text-align: right;
+  }
+
+  .short,
+  .unfinished {
+    color: var(--negative);
+  }
+}
+
+.raid-record + .raid-record {
+  border-top: 1px solid var(--line);
+}

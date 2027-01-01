@@ -20,7 +20,10 @@ public class LoggerInterceptor implements HandlerInterceptor {
     }
 
     private boolean isRequestView(Object handler) {
-        String controllerClassName = ((HandlerMethod) handler).getBean().getClass().getSimpleName();
+        // 정적 리소스는 HandlerMethod 가 아니다
+        if (!(handler instanceof HandlerMethod handlerMethod)) return false;
+
+        String controllerClassName = handlerMethod.getBean().getClass().getSimpleName();
         return controllerClassName.startsWith("View");
     }
 }

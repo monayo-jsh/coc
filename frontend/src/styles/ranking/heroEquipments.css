@@ -1,0 +1,100 @@
+.content-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.title {
+  display: flex;
+  font-size: 1em;
+  font-weight: bold;
+  background-color: gray;
+  border-radius: 10px;
+  width: 320px;
+  justify-content: center;
+  color: #fff;
+}
+
+.clans-wrapper {
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow-x: auto;
+  width: 320px;
+
+  .radio-inputs {
+    width: 100%;
+    max-width: 1240px;
+    flex-wrap: nowrap;
+
+    .name {
+      color: black;
+    }
+
+    input:checked + .name {
+      color: white;
+      background-color: #808080;
+    }
+  }
+}
+
+.heroes-wrapper {
+  display: flex;
+  justify-content: space-around;
+}
+
+.heroes-wrapper:not(:first-child) {
+  margin-top: 10px;
+}
+
+.hero-wrapper {
+  width: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .hero {
+    width: 40px;
+    height: 40px;
+  }
+
+  .rankings {
+    margin-top: 10px;
+    padding: 5px;
+    border: 1px solid gray;
+    border-radius: 15px;
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .equipments {
+        display: flex;
+
+        .img-icon {
+          width: 30px;
+          height: 30px;
+          border-radius: 10px;
+        }
+
+        .img-icon:not(:first-child) {
+          margin-left: 5px;
+        }
+      }
+
+      .count {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-left: 5px;
+        font-weight: bold;
+        font-size: 10px;
+      }
+    }
+
+    .row:not(:first-child) {
+      margin-top: 10px;
+    }
+
+  }
+}

@@ -8,12 +8,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @RequestMapping("/clan/cms")
 public class AdminViewController {
 
-    /** 운영 기능 로그인 페이지 */
-    @GetMapping("/login")
-    public String loginForm() {
-        return "cms/Login";
-    }
-
     /** 홈 */
     @GetMapping("")
     public String adminHome() {

@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -17,8 +18,10 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 
 @Configuration
@@ -34,12 +37,25 @@ public class SecurityConfig {
     private final DataSource dataSource;
 
     private static final String[] BLACK_LIST = {"/clan/cms/**"};
+    private static final String[] API_LIST = {"/api/**", "/clans/**", "/clan/cms/api/**"};
 
     @Bean
     protected SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http.httpBasic(AbstractHttpConfigurer::disable)
                 .headers(header -> header.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
-                .formLogin(login -> login.loginPage("/clan/cms/login").permitAll())
+                .formLogin(login -> login.loginPage("/clan/cms/login")
+                        .successHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
+                        .failureHandler((request, response, exception) -> response.setStatus(HttpStatus.UNAUTHORIZED.value()))
+                        .permitAll())
+                .logout(logout -> logout.logoutRequestMatcher(AntPathRequestMatcher.antMatcher(HttpMethod.POST, "/clan/cms/logout"))
+                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value())))
+                // API 는 로그인 화면으로 보내지 않고 401 로 알려 화면이 실패를 구분하게 한다
+                .exceptionHandling(exception -> {
+                    for (String path : API_LIST) {
+                        exception.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                                                                     AntPathRequestMatcher.antMatcher(path));
+                    }
+                })
                 .rememberMe(remember -> remember
                         .key("AcademyCMS")
                         .rememberMeParameter("academy-cms-remember-me")

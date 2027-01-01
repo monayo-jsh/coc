@@ -4,3 +4,6 @@
 !build.gradle
 !gradle
 !src
+!frontend
+frontend/node_modules
+frontend/dist

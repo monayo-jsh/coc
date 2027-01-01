@@ -1,0 +1,113 @@
+.home {
+  max-width: 480px;
+
+  .logo {
+    margin: 12px auto 4px;
+    background-image: url(/images/logo-dark.png); /* 어두운 배경용 - 투명 배경에 글자만 흰색 */
+  }
+
+  .section-title {
+    margin: 24px 0 8px;
+    color: var(--text-sub);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+/* 진행 상태 */
+.status-list {
+  overflow: hidden;
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .status + .status {
+    border-top: 1px solid var(--line);
+  }
+
+  .kind {
+    flex: none;
+    width: 44px;
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  .summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .state {
+    flex: none;
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  .state.live {
+    color: var(--positive);
+  }
+}
+
+/* 공지 */
+.notices {
+  position: relative;
+  height: 44px;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+
+  .notice {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    color: inherit;
+    font-size: 13px;
+    text-decoration: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s;
+  }
+
+  .notice.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .slide-animation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .label {
+    flex: none;
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+
+  .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .timer {
+    flex: none;
+    color: var(--negative);
+    font-size: 12px;
+  }
+}

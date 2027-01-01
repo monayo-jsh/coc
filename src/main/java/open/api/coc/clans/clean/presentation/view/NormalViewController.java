@@ -8,12 +8,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @RequestMapping
 public class NormalViewController {
 
-    /** 편의 기능 홈 */
-    @GetMapping("")
-    public String home() {
-        return "Home";
-    }
-
     /** 명예의 전당 */
     @GetMapping("/hall-of-fame")
     public String hallOfFame() {

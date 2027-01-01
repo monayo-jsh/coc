@@ -130,36 +130,25 @@ function UpgradeSummary({ player, progress, section, onSelect }: UpgradeSummaryP
 interface MemberDetailProps {
   player: Player;
   card: CardState;
-  /** '장비 펼치기'로 연 카드는 목록에 있는 장비부터 보여준다 */
-  isAllOpen: boolean;
   onChange: (tag: string, change: Partial<CardState>) => void;
 }
 
 /** 목록은 가볍게 받고, 진행률·유닛·펫·시즈머신·마법은 펼친 사람만 불러온다 */
-export function MemberDetail({ player, card, isAllOpen, onChange }: MemberDetailProps) {
+export function MemberDetail({ player, card, onChange }: MemberDetailProps) {
   const { tag } = player;
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['player', tag],
     queryFn: () => fetchPlayer(tag),
-    enabled: !!card.isRequested,
   });
 
   if (data) {
     if (!data.upgradeProgress) return data.heroEquipments?.some(isHome) ? <Equipments equipments={data.heroEquipments} /> : '보유 정보가 없습니다';
-    const section = card.section === undefined && isAllOpen ? 'HERO_EQUIPMENT' : card.section ?? null;
-    return <UpgradeSummary player={data} progress={data.upgradeProgress} section={section} onSelect={(next) => onChange(tag, { section: next })} />;
+    return <UpgradeSummary player={data} progress={data.upgradeProgress} section={card.section ?? null} onSelect={(next) => onChange(tag, { section: next })} />;
   }
 
-  const handleMore = () => {
-    if (isError) void refetch();
-    else onChange(tag, { isRequested: true });
-  };
   return (
-    <>
-      {isAllOpen && (player.heroEquipments?.some(isHome) ? <Equipments equipments={player.heroEquipments} /> : '보유 정보가 없습니다')}
-      <button className={`more-button ${isFetching ? 'loading-text' : ''}`} type="button" disabled={isFetching} onClick={handleMore}>
-        {isFetching ? '불러오는 중' : isError ? '불러오지 못했습니다. 다시 시도' : '진행률·유닛·펫·마법 더 보기'}
-      </button>
-    </>
+    <button className={`more-button ${isError && !isFetching ? '' : 'loading-text'}`} type="button" disabled={!isError || isFetching} onClick={() => void refetch()}>
+      {isError && !isFetching ? '불러오지 못했습니다. 다시 시도' : '불러오는 중'}
+    </button>
   );
 }

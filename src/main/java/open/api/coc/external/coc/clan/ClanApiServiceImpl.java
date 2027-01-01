@@ -1,9 +1,5 @@
 package open.api.coc.external.coc.clan;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +19,6 @@ public class ClanApiServiceImpl implements ClanApiService {
 
     private final ClashOfClanConfig clashOfClanConfig;
     private final RestClient restClient;
-    private final ObjectMapper objectMapper;
 
     @Override
     public Optional<ClanWar> findClanCurrentWarByClanTag(String clanTag) {
@@ -39,14 +34,6 @@ public class ClanApiServiceImpl implements ClanApiService {
                                              .uri(clashOfClanConfig.getPlayerUri(), playTag)
                                              .retrieve()
                                              .body(Player.class));
-    }
-
-    @Override
-    public List<LinkedHashMap<String,List<String>>> findClanWarLeagueRoundTags(String clanTag) throws JsonProcessingException {
-        JsonNode rootNode = objectMapper.readTree(
-                restClient.get().uri(clashOfClanConfig.getClansClanTagCurrentLeagueGroupUri(), clanTag)
-                .retrieve().body(String.class));
-        return objectMapper.convertValue(rootNode.get("rounds"), List.class);
     }
 
     @Override

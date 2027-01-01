@@ -75,8 +75,6 @@ cms:
 # 스케쥴링 활성화 여부
 scheduling:
   enabled: false
-  team-legend:
-    enabled: false # 팀 전설내기 기록 갱신·보관
 
 # 스케줄러 문제 알림. 비워 두면 보내지 않는다
 monitoring:

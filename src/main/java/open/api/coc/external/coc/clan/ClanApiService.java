@@ -1,7 +1,5 @@
 package open.api.coc.external.coc.clan;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import open.api.coc.external.coc.clan.domain.clan.ClanCurrentWarLeagueGroup;
@@ -21,7 +19,6 @@ public interface ClanApiService {
 
     Optional<LabelList> findLeagueTiers();
 
-    List<LinkedHashMap<String,List<String>>> findClanWarLeagueRoundTags(String clanTag) throws JsonProcessingException;
     Optional<ClanWar> findLeagueWarByRoundTag(String roundTag);
 
     Optional<ClanCurrentWarLeagueGroup> findClanCurrentWarLeagueGroupBy(String clanTag);

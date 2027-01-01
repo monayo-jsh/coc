@@ -18,7 +18,6 @@ public class SpaViewController {
         "/",
         "/hall-of-fame",
         "/notice",
-        "/event/team/legend",
         "/clan/member",
         "/find/member",
         "/lab/links",

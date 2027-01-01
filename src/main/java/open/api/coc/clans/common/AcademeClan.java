@@ -121,20 +121,4 @@ public enum AcademeClan {
                 CLAN_BAR_RICE_CAKE_SUGAR
         );
     }
-
-    public static List<String> getClanWarLeagueTagList() {
-        return List.of(
-                CLAN_ACADEME.getTag(),
-                CLAN_ACADEME_2.getTag(),
-                CLAN_ACADEME_3.getTag(),
-                CLAN_ACADEME_4.getTag(),
-                CLAN_ACADEME_5.getTag(),
-                ACADEME_ENG.getTag(),
-                LEAGUE_TEAM_ACADEME.getTag(),
-                CLAN_WAR_LEAGUE.getTag(),
-                CLAN_SIX_DRAGON.getTag(),
-                CLAN_BAR_RICE_CAKE_HONEY.getTag(),
-                CLAN_BAR_RICE_CAKE_SUGAR.getTag()
-        );
-    }
 }

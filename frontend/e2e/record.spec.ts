@@ -56,22 +56,6 @@ const heroEquipments = {
 
 const labLinks = { 'GET /api/lab/links': [{ id: 1, name: '1호 연구소', link: 'https://example.com/lab/1' }, { id: 2, name: '2호 연구소', link: 'https://example.com/lab/2' }] };
 
-const team = (id: number, name: string, trophies: number) => ({
-  id, name, trophies,
-  members: [0, 1].map((i) => ({ teamId: id, tag: `#T${id}${i}`, name: `${name}${i + 1}`, trophies: trophies / 2, updatedAt: '2026-12-30T09:05:00' })),
-});
-const dailyRank = (rankingDate: string, teamId: number, teamName: string, rank: number) => ({ rankingDate, teamId, teamName, trophies: 10000, dailyRank: rank });
-const teamLegend = {
-  'GET /api/event/team/legend/latest': {
-    id: 7, name: '팀 전설내기', type: 'TEAM_LEGEND', status: 'FINISH', startDate: '2026-12-01T14:00:00', endDate: '2026-12-28T14:00:00',
-    teams: [team(1, '불', 11000), team(2, '물', 11500)],
-  },
-  'GET /api/event/team/legend/7/daily/ranking': [
-    dailyRank('2026-12-02', 1, '불', 1), dailyRank('2026-12-02', 2, '물', 2),
-    dailyRank('2026-12-03', 1, '불', 2), dailyRank('2026-12-03', 2, '물', 1),
-  ],
-};
-
 test.describe('명예의전당', () => {
   test('리그 순위를 시상대와 목록으로 보여 주고 기록 화면으로 연결한다', async ({ page }) => {
     await mockApi(page, hallOfFame);
@@ -233,28 +217,5 @@ test.describe('연구소 링크', () => {
     await mockApi(page, {});
     await page.goto('/lab/links');
     await expect(page.getByRole('alert')).toContainText('불러오지 못했습니다');
-  });
-});
-
-test.describe('팀 전설내기', () => {
-  test('트로피가 많은 팀부터 격차와 함께 보여 주고, 다른 화면에 다녀와도 그래프를 다시 그린다', async ({ page }) => {
-    await mockApi(page, { ...teamLegend, ...hallOfFame });
-    await page.goto('/event/team/legend');
-    await expect(page.locator('.rankings tbody .name')).toHaveText(['물', '불']);
-    await expect(page.locator('.chip.difference')).toHaveText(['500', '500']);
-    await expect(page.locator('.team-detail').first()).toContainText('12/30 09:05');
-    await expect(page.locator('#daily-ranking')).toBeVisible();
-
-    await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '명예의전당' }).click();
-    await expect(page.locator('.podium .rank-1')).toBeVisible();
-    await page.goBack();
-    await expect(page.locator('#daily-ranking')).toBeVisible();
-  });
-
-  test('이벤트가 없으면 서버가 알려 준 이유를 보여 준다', async ({ page }) => {
-    await mockApi(page, {});
-    await page.route('**/api/event/team/legend/latest', (route) => route.fulfill({ status: 404, body: '등록된 팀 전설내기 없음' }));
-    await page.goto('/event/team/legend');
-    await expect(page.getByRole('alert')).toContainText('등록된 팀 전설내기 없음');
   });
 });

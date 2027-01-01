@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { delegate } from 'tippy.js';
 import tippyCss from 'tippy.js/dist/tippy.css?inline';
@@ -46,8 +46,6 @@ function MemberPage({ mode }: { mode: Mode }) {
   const pageRef = useTooltips();
   const [sort, setSort] = useState<MemberSort>('trophies');
   const [keyword, setKeyword] = useState('');
-  const [isAllChecked, setIsAllChecked] = useState(false);
-  const [isAllOpen, setIsAllOpen] = useState(false);
   const [cards, setCards] = useState<Record<string, CardState>>({});
 
   const { data: members, error, isPending } = useQuery({ queryKey: ['players', 'summary'], queryFn: fetchPlayersSummary });
@@ -71,14 +69,6 @@ function MemberPage({ mode }: { mode: Mode }) {
     if (await deletePlayer(tag)) await queryClient.invalidateQueries({ queryKey: ['players'] });
   }, [queryClient]);
 
-  const handleAllOpenChange = (isOpen: boolean) => {
-    setIsAllChecked(isOpen);
-    startTransition(() => {
-      setIsAllOpen(isOpen);
-      setCards((current) => Object.fromEntries(Object.entries(current).map(([tag, card]) => [tag, { ...card, isOpen: undefined }])));
-    });
-  };
-
   const scrollTop = () => window.scrollTo({ top: 0 });
   const { title, heading } = TITLES[mode];
   return (
@@ -91,10 +81,6 @@ function MemberPage({ mode }: { mode: Mode }) {
           <Segment options={SORTS} value={sort} onChange={(value) => { setSort(value); scrollTop(); }} />
           <input className="search-input" type="search" placeholder="이름·별명 검색 (초성 가능)" aria-label="클랜원 이름 또는 별명 검색"
                  autoFocus={mode === 'search'} value={keyword} onChange={(event) => { setKeyword(event.target.value); scrollTop(); }} />
-          <label className="expand-all">
-            <input className="switch-card" type="checkbox" checked={isAllChecked} onChange={(event) => handleAllOpenChange(event.target.checked)} />
-            <span>장비 펼치기</span>
-          </label>
         </div>
 
         <div className="member-summary">
@@ -108,7 +94,7 @@ function MemberPage({ mode }: { mode: Mode }) {
               <div className="empty">{mode === 'search' && !listKeyword ? '이름이나 별명을 입력하세요' : '일치하는 클랜원이 없습니다'}</div>
             )}
             {visibleMembers.map((player) => (
-              <MemberCard key={player.tag} player={player} unranked={unranked} card={cards[player.tag] ?? DEFAULT_CARD} isAllOpen={isAllOpen}
+              <MemberCard key={player.tag} player={player} unranked={unranked} card={cards[player.tag] ?? DEFAULT_CARD}
                           canSetNickname={mode === 'search'} onChange={handleCardChange} onRemove={mode === 'manage' ? handleRemove : undefined} />
             ))}
           </div>

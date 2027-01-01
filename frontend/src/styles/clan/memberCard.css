@@ -29,40 +29,6 @@
     color: var(--text-sub);
     font-size: 14px;
   }
-
-  .expand-all {
-    position: relative;
-    flex: none;
-    cursor: pointer;
-
-    input {
-      position: absolute;
-      opacity: 0;
-    }
-
-    span {
-      display: flex;
-      align-items: center;
-      height: 42px;
-      padding: 0 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      color: var(--text-sub);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    input:checked + span {
-      border-color: var(--text);
-      background-color: var(--text);
-      color: #000;
-    }
-
-    input:focus-visible + span {
-      outline: 2px solid var(--text);
-      outline-offset: 2px;
-    }
-  }
 }
 
 @media (min-width: 720px) {

@@ -23,7 +23,6 @@ export const routes: RouteObject[] = [
               page('/', () => import('./pages/Home')),
               page('/hall-of-fame', () => import('./pages/HallOfFame')),
               page('/notice', () => import('./pages/Notice')),
-              page('/event/team/legend', () => import('./pages/TeamLegend')),
               page('/clan/member', () => import('./pages/Member')),
               page('/find/member', () => import('./pages/Member')),
               page('/lab/links', () => import('./pages/LabLinks')),

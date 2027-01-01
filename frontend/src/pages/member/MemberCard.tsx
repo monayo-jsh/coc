@@ -12,10 +12,7 @@ import { MemberDetail } from './MemberDetail';
 
 /** 정렬·검색으로 카드가 사라졌다 나타나도 유지하도록 목록이 tag 별로 들고 있는 상태 */
 export interface CardState {
-  /** 없으면 '장비 펼치기'를 따른다 */
   isOpen?: boolean;
-  /** 상세 정보를 요청했는지 */
-  isRequested?: boolean;
   /** 착용 장비를 보고 있는 영웅 */
   hero?: string;
   /** 펼친 진행률 항목. null 이면 모두 접었다 */
@@ -80,7 +77,6 @@ interface MemberCardProps {
   /** 리그가 없는 클랜원에게 표시할 리그 */
   unranked?: League;
   card: CardState;
-  isAllOpen?: boolean;
   /** 별명이 없어도 설정 버튼을 보여준다 */
   canSetNickname?: boolean;
   onChange: (tag: string, change: Partial<CardState>) => void;
@@ -89,11 +85,11 @@ interface MemberCardProps {
   actions?: ReactNode;
 }
 
-export const MemberCard = memo(function MemberCard({ player, unranked, card, isAllOpen = false, canSetNickname, onChange, onRemove, actions }: MemberCardProps) {
+export const MemberCard = memo(function MemberCard({ player, unranked, card, canSetNickname, onChange, onRemove, actions }: MemberCardProps) {
   const { tag, name, nickname, townHallLevel } = player;
   const league = player.league ?? unranked;
   const leagueName = convertLeagueName(league?.name ?? 'Unranked');
-  const isOpen = card.isOpen ?? isAllOpen;
+  const isOpen = !!card.isOpen;
   const heroes = getHomeHeroes(player.heroes);
   const selectedHero = heroes.find((hero) => hero.name === card.hero);
 
@@ -145,12 +141,12 @@ export const MemberCard = memo(function MemberCard({ player, unranked, card, isA
       </div>
       {selectedHero && <WornEquipments equipments={selectedHero.equipments} />}
 
-      {isOpen && <div className="member-detail"><MemberDetail player={player} card={card} isAllOpen={isAllOpen} onChange={onChange} /></div>}
+      {isOpen && <div className="member-detail"><MemberDetail player={player} card={card} onChange={onChange} /></div>}
       <div className="member-actions">
         {actions ?? (
           <>
             <button className="ghost-button detail-button" type="button" aria-expanded={isOpen}
-                    onClick={() => onChange(tag, isOpen ? { isOpen: false } : { isOpen: true, isRequested: true })}>
+                    onClick={() => onChange(tag, { isOpen: !isOpen })}>
               {isOpen ? '접기' : '보유 정보'}
             </button>
             <Link className="ghost-button record-link" to={`/player/record?tag=${enc(tag)}`}>리그 기록</Link>

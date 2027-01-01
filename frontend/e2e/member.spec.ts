@@ -123,7 +123,7 @@ test.describe('클랜원', () => {
       .toEqual(['POST /api/players/#NEW', 'DELETE /api/players/#NEW']);
   });
 
-  test('300명: 검색 도구가 고정되고, 모두 펼친 채 입력해도 멈추지 않는다', async ({ page }) => {
+  test('300명: 검색 도구가 고정되고, 입력해도 멈추지 않는다', async ({ page }) => {
     const many = Array.from({ length: 300 }, (_, index) => createPlayer(`#P${index}`, `${index % 2 ? '가람' : '나래'}${index}`, { trophies: 9000 - index }));
     await mockApi(page, { ...MEMBERS, 'GET /api/players': many });
     await page.goto('/clan/member');
@@ -136,8 +136,6 @@ test.describe('클랜원', () => {
     const gnb = await page.locator('.gnb').boundingBox();
     expect(Math.abs((top ?? -1) - (isPc && gnb ? gnb.height : 0))).toBeLessThanOrEqual(1);
 
-    await page.getByText('장비 펼치기').click();
-    await expect(page.locator('.member-detail')).toHaveCount(300);
     await page.evaluate(() => {
       const state = window as never as { longest: number };
       state.longest = 0;
@@ -147,7 +145,6 @@ test.describe('클랜원', () => {
     await expect(names(page)).toHaveCount(0);
     await search(page).fill('ㄱㄹ');
     await expect(names(page)).toHaveCount(150);
-    await expect(page.locator('.member-detail')).toHaveCount(150);
     const longest = await page.evaluate(() => (window as never as { longest: number }).longest);
     test.info().annotations.push({ type: '가장 긴 입력 반응(ms)', description: String(longest) });
     console.log(`${test.info().project.name} 가장 긴 입력 반응 ${longest}ms`);

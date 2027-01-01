@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { fetchClanWars } from '../api/clanWar';
 import { fetchPostingNotices } from '../api/notice';
-import type { Notice } from '../api/types';
+import type { ClanWar, Notice, WarType } from '../api/types';
 import { Page } from '../layout/Page';
 import { dayjs, formatDayHourMinuteSecond } from '../lib/format';
 import { getRaidStatus } from '../lib/raidSeason';
@@ -66,27 +66,41 @@ function formatRemain(time: number, now: dayjs.Dayjs) {
   return minutes < 60 ? `${minutes}분` : `${Math.floor(minutes / 60)}시간`;
 }
 
-/** 수집된 클랜전 중 준비 또는 진행 중인 전쟁 */
+/** 홈에 보여 주는 순서 */
+const WAR_KINDS: Record<WarType, { kind: string; to: string }> = {
+  LEAGUE: { kind: '리그전', to: '/clan/league/new' },
+  NONE: { kind: '클랜전', to: '/clan/war?type=none' },
+  PARALLEL: { kind: '병행', to: '/clan/war?type=parallel' },
+};
+const WAR_ORDER = Object.keys(WAR_KINDS);
+
+/** 준비 또는 진행 중인 전쟁. 리그전은 다음 라운드 준비가 겹치므로 클랜마다 먼저 끝나는 전쟁만 남긴다 */
+function getActiveWars(wars: ClanWar[], now: dayjs.Dayjs) {
+  const active = wars.filter((war) => now.isBefore(war.endTime))
+    .sort((a, b) => WAR_ORDER.indexOf(a.type) - WAR_ORDER.indexOf(b.type) || a.endTime - b.endTime);
+  return active.filter((war, i) => active.findIndex(({ type, clanName }) => type === war.type && clanName === war.clanName) === i);
+}
+
+/** 수집된 클랜전·병행클랜전·리그전을 클랜마다 한 줄씩 보여 준다 */
 function WarStatus({ now }: { now: dayjs.Dayjs }) {
   const { data, isPending } = useQuery({
     queryKey: ['home', 'wars'],
     queryFn: () => fetchClanWars(dayjs().subtract(3, 'day').valueOf(), dayjs().add(3, 'day').valueOf()),
   });
-  const props = { kind: '클랜전', to: '/clan/war?type=none' };
 
-  if (isPending) return <Status {...props} summary="불러오는 중" isLoading />;
-  if (!data) return <Status {...props} summary="불러오지 못했습니다" />;
+  if (isPending) return <Status {...WAR_KINDS.NONE} summary="불러오는 중" isLoading />;
+  if (!data) return <Status {...WAR_KINDS.NONE} summary="불러오지 못했습니다" />;
 
-  const wars = data.filter((war) => now.isBefore(war.endTime)).sort((a, b) => a.endTime - b.endTime);
-  if (!wars.length) return <Status {...props} summary="진행 중인 전쟁 없음" />;
+  const wars = getActiveWars(data, now);
+  if (!wars.length) return <Status {...WAR_KINDS.NONE} summary="진행 중인 전쟁 없음" />;
 
-  const { clanName, teamSize, startTime, endTime } = wars[0];
-  const others = wars.length > 1 ? ` 외 ${wars.length - 1}` : '';
-  const isStarted = !now.isBefore(startTime);
-  return (
-    <Status {...props} summary={`${clanName} ${teamSize} vs ${teamSize}${others}`} isLive={isStarted}
-            state={isStarted ? `${formatRemain(endTime, now)} 남음` : `${formatRemain(startTime, now)} 후 시작`} />
-  );
+  return wars.map(({ warId, type, clanName, teamSize, startTime, endTime }) => {
+    const isStarted = !now.isBefore(startTime);
+    return (
+      <Status key={warId} {...WAR_KINDS[type]} summary={`${clanName} ${teamSize} vs ${teamSize}`} isLive={isStarted}
+              state={isStarted ? `${formatRemain(endTime, now)} 남음` : `${formatRemain(startTime, now)} 후 시작`} />
+    );
+  });
 }
 
 function RaidStatus({ now }: { now: dayjs.Dayjs }) {
@@ -109,10 +123,10 @@ export default function Home() {
       <div className="page home">
         <div className="logo" />
         {!!notices?.length && <Notices notices={notices} />}
-        <h2 className="section-title">지금</h2>
+        <h2 className="section-title">진행 중인 컨텐츠</h2>
         <div className="status-list panel">
-          <WarStatus now={now} />
           <RaidStatus now={now} />
+          <WarStatus now={now} />
         </div>
       </div>
     </Page>

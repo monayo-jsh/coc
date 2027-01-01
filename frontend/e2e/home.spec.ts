@@ -1,0 +1,43 @@
+import { expect, mockApi, test } from './mock';
+
+const HOUR = 3_600_000;
+const NOW = new Date('2027-01-02T12:00:00+09:00').getTime(); // 습격전이 열려 있는 토요일
+const war = (warId: number, type: string, clanName: string, teamSize: number, startsIn: number) => {
+  const startTime = NOW + startsIn * HOUR + 60_000;
+  return { warId, type, clanName, teamSize, startTime, endTime: startTime + 24 * HOUR, state: 'inWar', attacksPerMember: 2 };
+};
+const open = (wars: unknown[]) => ({ 'GET /api/notices/posting': [], 'GET /api/clan/war/period': wars });
+
+test.describe('홈', () => {
+  test.beforeEach(({ page }) => page.clock.setFixedTime(NOW));
+
+  test('전쟁 중인 클랜을 한 줄씩 보여 주고 종류에 맞는 화면으로 연결한다', async ({ page }) => {
+    await mockApi(page, open([
+      war(1, 'LEAGUE', '아카데미 2.0', 15, 12), // 준비 중인 다음 라운드
+      war(2, 'LEAGUE', '아카데미 2.0', 15, -12),
+      war(3, 'PARALLEL', 'Academe', 35, 4),
+      war(4, 'NONE', '아카데미 3.0', 30, -3),
+      war(5, 'NONE', '아카데미', 45, -21),
+      war(6, 'NONE', '끝난 클랜', 10, -30),
+    ]));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: '진행 중인 컨텐츠' })).toBeVisible();
+    const rows = page.locator('.status');
+    await expect(rows).toHaveText([
+      /^습격전/, '리그전아카데미 2.0 15 vs 1512시간 남음',
+      '클랜전아카데미 45 vs 453시간 남음', '클랜전아카데미 3.0 30 vs 3021시간 남음',
+      '병행Academe 35 vs 354시간 후 시작',
+    ]);
+    await rows.nth(4).click();
+    await expect(page).toHaveURL('/clan/war?type=parallel');
+    await page.goBack();
+    await rows.nth(1).click();
+    await expect(page).toHaveURL('/clan/league/new');
+  });
+
+  test('전쟁이 없으면 없다고 알린다', async ({ page }) => {
+    await mockApi(page, open([war(1, 'NONE', '끝난 클랜', 10, -30)]));
+    await page.goto('/');
+    await expect(page.locator('.status').last()).toHaveText('클랜전진행 중인 전쟁 없음');
+  });
+});

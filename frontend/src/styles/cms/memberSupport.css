@@ -101,3 +101,8 @@
   border-radius: 6px;
   width: 60%;
 }
+
+.icon-button {
+  all: unset;
+  cursor: pointer;
+}

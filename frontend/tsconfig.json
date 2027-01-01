@@ -1,5 +1,7 @@
 {
   "compilerOptions": {
+    // 패키지의 exports 에 타입이 빠져 있다
+    "paths": { "@toast-ui/calendar": ["./node_modules/@toast-ui/calendar/types/index.d.ts"] },
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",

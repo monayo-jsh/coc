@@ -7,6 +7,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   background-color: var(--bg-color);
   color: var(--font-color);
 }
@@ -80,4 +81,9 @@
       color: red;
     }
   }
+}
+
+.icon-button {
+  all: unset;
+  cursor: pointer;
 }

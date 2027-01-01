@@ -34,6 +34,7 @@
 .section-wrapper {
   position: relative;
   width: 100%;
+  overflow-x: auto;
   display: flex;
   flex-direction: column;
 

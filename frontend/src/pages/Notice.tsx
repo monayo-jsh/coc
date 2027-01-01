@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { fetchPostingNotices } from '../api/notice';
 import type { Notice as NoticeData } from '../api/types';
 import { ErrorMessage, Loading } from '../components/common';
+import { LinkedText } from '../components/LinkedText';
 import { Page } from '../layout/Page';
 import { dayjs, formatDate, formatDayHourMinuteSecond } from '../lib/format';
 import { convertNoticeName } from '../lib/names';
@@ -12,12 +13,6 @@ import noticeManagerCss from '../styles/cms/noticeManager.css?inline';
 import commonCss from '../styles/common.css?inline';
 import lightCss from '../styles/light.css?inline';
 import noticeCss from '../styles/notice.css?inline';
-
-const URL_PATTERN = /(\bhttps?:\/\/[-A-Z0-9+&@#/%?=~_|!:,.;]*[-A-Z0-9+&@#/%=~_|])/gi;
-
-/** 글 안의 http(s) 주소를 링크로 바꾼다. 괄호로 묶어 나누면 홀수 번째가 주소이다 */
-const LinkedText = ({ text }: { text: string }) =>
-  text.split(URL_PATTERN).map((part, i) => (i % 2 ? <a key={i} className="link" href={part}>{part}</a> : part));
 
 function Timer({ endDate }: { endDate: string }) {
   const [remain, setRemain] = useState(() => dayjs(endDate).diff(dayjs()));

@@ -238,3 +238,8 @@ i {
   }
 
 }
+
+.text-button {
+  all: unset;
+  cursor: pointer;
+}

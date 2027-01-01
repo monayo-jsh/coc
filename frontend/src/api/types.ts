@@ -20,7 +20,8 @@ export interface Clan {
   warLeague?: { name: string };
   capitalLeague?: { name: string };
   clanCapitalPoints?: number;
-  clanCapital?: { capitalHallLevel?: number };
+  /** tier 1 은 상위 리그 */
+  clanCapital?: { capitalHallLevel?: number; tier?: number };
   isMaxWar?: boolean;
   isOccupy?: boolean;
   isLeagueOccupy?: boolean;

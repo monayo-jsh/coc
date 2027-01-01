@@ -115,3 +115,13 @@
   justify-content: center;
   align-items: center;
 }
+.input {
+  width: calc(100% - 29px);
+  height: 100%;
+  border: 0 transparent;
+  font-size: 12px;
+  padding-right: 0;
+  color: var(--input-line);
+  background: var(--input-bg-color);
+  outline: none;
+}

@@ -226,6 +226,9 @@
 
 /*Button*/
 .card-button {
+  border: 0;
+  background: none;
+  color: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;

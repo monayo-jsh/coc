@@ -137,11 +137,15 @@ div.cms {
 }
 
 /* 로그인 */
-div.cms-Login {
+/* 공용 테마의 .page-body.theme-dark 가 display: block 이라 우선순위를 맞춘다 */
+.page-body.cms-Login {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  /* 모바일 주소창을 뺀 실제 보이는 높이 */
+  min-height: 100dvh;
+  padding: 0 12px;
 
   .login {
     display: flex;
@@ -150,6 +154,7 @@ div.cms-Login {
     width: 100%;
     max-width: 340px;
     padding: 28px 22px;
+    border: 0;
   }
 
   .login img { width: 110px; margin: 0 auto; }

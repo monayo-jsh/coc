@@ -80,3 +80,17 @@ test('로그인하지 않고 운영 화면을 열면 로그인 뒤 보던 화면
   await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL('/clan/cms/scheduler');
 });
+
+test('로그인 화면은 테두리 없이 화면 가운데에 놓인다', async ({ page }) => {
+  await mockApi(page, {});
+  await page.goto('/clan/cms/login');
+  const form = page.locator('form.login');
+  await expect(form).toBeVisible();
+  await expect(form).toHaveCSS('border-top-width', '0px');
+  await expect.poll(async () => {
+    const box = (await form.boundingBox())!;
+    // PC 는 스크롤바 자리를 비워 두므로 그만큼 뺀 너비를 기준으로 한다
+    const { width, height } = await page.evaluate(() => ({ width: document.body.clientWidth, height: innerHeight }));
+    return Math.max(Math.abs(box.x + box.width / 2 - width / 2), Math.abs(box.y + box.height / 2 - height / 2));
+  }).toBeLessThanOrEqual(1);
+});

@@ -17,6 +17,9 @@ import org.springframework.web.client.RestClientResponseException;
 @Component
 public class SlackNotifier {
 
+    // 멘션이 없으면 Slack 기본 설정에서 휴대폰 푸시가 오지 않는다
+    private static final String MENTION = "<!channel> ";
+
     private final String webhookUrl;
     private final ObjectMapper objectMapper;
 
@@ -43,7 +46,7 @@ public class SlackNotifier {
                       .uri(webhookUrl)
                       .contentType(MediaType.APPLICATION_JSON)
                       // 객체로 넘기면 길이를 알 수 없어 나눠 전송(chunked)되므로 문자열로 보낸다
-                      .body(objectMapper.writeValueAsString(Map.of("text", text)))
+                      .body(objectMapper.writeValueAsString(Map.of("text", MENTION + text)))
                       .retrieve()
                       .toBodilessEntity();
             return true;
